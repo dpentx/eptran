@@ -3,7 +3,7 @@ name: Convert to EPUB
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Translate Novel"]
+    workflows: ["Review Translation"]
     types:
       - completed
 
@@ -33,7 +33,9 @@ jobs:
           try:
               with open('status.json') as f:
                   s = json.load(f)
-              if s.get('status') == 'completed' and s.get('convert_status') not in ('running', 'completed'):
+              if (s.get('status') == 'completed'
+                      and s.get('review_status') == 'completed'
+                      and s.get('convert_status') not in ('running', 'completed')):
                   print('yes')
               else:
                   print('no')
