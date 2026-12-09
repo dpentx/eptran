@@ -95,7 +95,7 @@ yeni bir dersi bulunca buraya ekle.
   `POST /api/ingest-library` ile yeniden okutur. Library'ye doğrudan yazmaz.
   Link, HTML, başlığa dokunan ya da belirsiz öneriler otomatik uygulanmaz.
 - Repo içeriğine (dosya, commit, PR başlığı/gövdesi, yorum) repo sahibinin kişisel adı
-  yazılmaz; "repo sahibi" de.
+  yazılmaz; bunun yerine "repo sahibi" denir.
 - Groq: `qwen/qwen3.8-27b` (preview), free planda TPM tavanı ~8K (prompt+completion).
   `GROQ_API_KEY_1..4` dört AYRI hesaptır. Few-shot/prompt eklerken token bütçesine dikkat.
 - Kalite ölçümü: `eval/` (altın set şu an boş). Prompt/model değiştirmeden önce ölç.
