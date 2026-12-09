@@ -47,6 +47,51 @@ bir GitHub Actions + Vercel aracı.
   check olarak ayarlamak istersen workflow adı **"Kitap Bütünlük
   Kontrolü"**.
 
+## Üç Repo, Tek Akış
+
+| Repo | Rolü |
+|---|---|
+| **eptran** (bu repo) | Actions ve secret'lar burada kalır. `book/<slug>` dalında çalışma durumu durur: asıl `status.json`, `memory.json`, İngilizce kaynak parçalar. |
+| [eptran-library](https://github.com/dpentx/eptran-library) | Biten çevirilerin halka açık deposu (yalnız Türkçe metin). Süren kitap `staging/<slug>` dalında, onaylanan `main`'de; epub git'te değil Release'te. |
+| [eptran-web](https://github.com/dpentx/eptran-web) | Okuyucu sitesi (Astro + Turso). Metni bot'tan ya da library'den alır; okuyucu önerilerini toplar. |
+
+```
+book/<slug> (eptran) ──git_push()──► staging/<slug> (library)   [LIBRARY_SYNC=1]
+        │ PR merge                         │ library-promote.yml
+        │                                  ▼
+        │                          main (library) + Release yayımlanır
+        └─ web-ingest-on-merge.yml ──► eptran-web  (POST /api/ingest)
+
+okuyucu önerisi ──► eptran-web ──apply-suggestions.yml (6 saatte bir)──► library'de düzeltme PR'ı
+                                                           │ PR merge
+                                                           ▼
+                                   eptran-web  POST /api/ingest-library (bölüm yeniden okunur)
+```
+
+- **Senkron (`LIBRARY_SYNC`):** Repo değişkeni `LIBRARY_SYNC=1` ise `git_push()`
+  önce library'ye, sonra eptran'a yazar (`scripts/lib/library_sync.py`). Sadece
+  EKLER/GÜNCELLER, asla silmez ve sadece `book/*` dallarında çalışır. İngilizce
+  kaynak parçalar library'ye girmez. Review, QA, convert, pr-check ve web-ingest
+  job'ları başlarında `scripts/library_pull.py` ile bölümleri library'den çeker.
+  Değişken tanımsızsa her şey eskisi gibi çalışır. **Açık (çevrilen) kitap yokken
+  aç**; yarım kalmış bir kitabın bölümleri eptran'da kalır.
+- **Yayın biçimi:** Library'de `staging/*` çalışma biçimini (`# <orijinal başlık>`,
+  çevrilmiş başlık, gövde), `main` yayın biçimini (ilk satır başlık, boş satır,
+  gövde) tutar. Dönüşüm `scripts/lib/chapter_format.py`'dedir; promote sırasında
+  uygulanır.
+- **Merge sonrası:** `library-promote.yml` (staging → library `main`, Release
+  yayımlanır, staging silinir) ve `web-ingest-on-merge.yml` (siteye gönderim) aynı
+  anda tetiklenir; ikisi birbirini beklemez. Web-ingest bölümleri staging varsa
+  oradan, yoksa library `main`'inden okur. Promote için `staging/<slug>` dalı
+  library'de bulunmalıdır; yoksa job başarısız olur.
+- **Okuyucu önerileri:** `apply-suggestions.yml` bekleyen önerileri
+  (`GET /api/suggestions`) çeker, library'de bölüm başına düzeltme PR'ı açar ve
+  durumu siteye (`PATCH /api/suggestions`) bildirir. Link, HTML, başlığa dokunan
+  ya da belirsiz öneriler otomatik uygulanmaz. Library'ye hiçbir şey doğrudan
+  girmez; her düzeltme insan onayı ister.
+- **Gizli bilgiler:** Aynı GitHub App hem eptran hem library için kullanılır;
+  siteye giden istekler `WEB_INGEST_URL` / `WEB_INGEST_SECRET` ile yapılır.
+
 ## Dosya Yapısı
 
 ```
@@ -68,6 +113,12 @@ eptran/
 │   ├── pr_check.py                # main'e giden PR'ı kontrol eder ("Kitap
 │   │                               # Bütünlük Kontrolü" — zorunlu status check)
 │   ├── convert.py                 # Bölümleri epub'a ciltler, PR açar
+│   ├── library_pull.py            # Job başında library'den bölümleri çeker (LIBRARY_SYNC=1)
+│   ├── library_promote.py         # Merge sonrası staging → library main, Release yayımlar
+│   ├── publish_library.py         # Ciltlenmiş epub'ı library Release'ine (draft) yükler
+│   ├── web_ingest_book.py         # Merge sonrası kitabı eptran-web'e gönderir
+│   ├── apply_suggestions.py       # Okuyucu önerilerini library'de düzeltme PR'ına çevirir
+│   ├── backfill_ingest.py         # Eski kitapları siteye yeniden gönderir (elle)
 │   └── lib/
 │       ├── groq_client.py           # Groq API istemcisi (key rotasyonu, retry)
 │       ├── gemini_client.py         # Gemini API istemcisi
@@ -87,7 +138,11 @@ eptran/
 │   ├── review.yml                 # İkinci geçiş workflow'u
 │   ├── qa.yml                     # Gemini denetimi + Qwen düzeltme workflow'u
 │   ├── pr-check.yml               # "Kitap Bütünlük Kontrolü"
-│   └── convert.yml                # Ciltleme + PR açma workflow'u
+│   ├── convert.yml                # Ciltleme + PR açma workflow'u
+│   ├── library-promote.yml        # book/* PR'ı merge olunca library'ye alır
+│   ├── web-ingest-on-merge.yml    # book/* PR'ı merge olunca siteye gönderir
+│   ├── apply-suggestions.yml      # Okuyucu önerileri → library PR'ı (6 saatte bir)
+│   └── web-purge.yml              # Siteden kitap siler (elle tetiklenir)
 ├── series/
 │   └── <seri-adı>.json            # Kitaba/seriye özel karakter+terim sözlüğü
 ├── dictionary/
@@ -141,7 +196,10 @@ Repo → **Settings → Secrets and variables → Actions**:
 
 Ayrıca **Settings → Secrets and variables → Actions → Variables**
 kısmına `GEMINI_MODEL` (örn. güncel bir Gemini model adı) eklemen
-gerekir.
+gerekir. Biten bölümlerin eptran-library'ye yazılmasını istiyorsan
+aynı yere `LIBRARY_SYNC=1` ekle (açık kitap yokken; ayrıntı için
+"Üç Repo, Tek Akış"). Okuyucu sitesi için `WEB_INGEST_URL` ve
+`WEB_INGEST_SECRET` secret'ları gerekir.
 
 ### 5. Vercel'e Deploy Et
 
@@ -168,7 +226,8 @@ tavanı düşük olabilir, çok bölümlü kitaplarda çeviri birden fazla
 
 Çeviri tamamlanınca `output/<kitap-adı>/<kitap-adı>_tr.epub` olarak
 üretilir. Bölümler ayrıca `output/<kitap-adı>/001_<kitap-adı>.txt`
-şeklinde de mevcuttur.
+şeklinde de mevcuttur. `LIBRARY_SYNC=1` iken bölüm txt'leri ve ciltlenmiş epub
+eptran'a commit'lenmez: txt'ler eptran-library'de, epub library Release'indedir.
 
 ## Bilinen İstisna Listeleri
 
