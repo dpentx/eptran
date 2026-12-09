@@ -660,6 +660,37 @@
         gap: 0.75rem;
       }
     }
+
+    /* ── v2: hafif köşeli görünüm, çalışan ilerleme çubuğu, kapaklar, repo bağlantıları ── */
+    .card, #drop-zone, .epub-download, .epub-converting, .output-item, .queue-item,
+    #file-info, #feedback-box { border-radius: 8px; }
+    #submit-btn, .epub-download a, .output-item a { border-radius: 6px; }
+    .status-badge { border-radius: 4px; }
+    .progress-bar-track { height: 10px; border-radius: 5px; margin-bottom: .75rem; }
+    .progress-bar-fill { height: 100%; width: 0; border-radius: 4px; background: var(--md-primary); transition: width .8s ease; }
+    #review-fill { background: var(--md-tertiary); }
+    .progress-bar-fill.ok { background: var(--md-success); }
+    .progress-bar-fill.live {
+      background-image: linear-gradient(115deg, rgba(255,255,255,.28) 25%, transparent 25% 50%, rgba(255,255,255,.28) 50% 75%, transparent 75%);
+      background-size: 22px 22px; animation: stripes 1s linear infinite;
+    }
+    @keyframes stripes { to { background-position: 22px 0; } }
+    .book-head { display: flex; gap: 14px; align-items: flex-start; }
+    .book-head .book-info { flex: 1; min-width: 0; }
+    .cover { flex: none; width: 72px; aspect-ratio: 2/3; border-radius: 4px; overflow: hidden;
+      border: 1px solid var(--md-outline-variant);
+      background: linear-gradient(150deg, hsl(var(--h,210) 55% 42%), hsl(calc(var(--h,210) + 50) 55% 32%)); }
+    .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover.sm { width: 34px; }
+    .cover.empty { display: none; }
+    .queue-item { align-items: center; gap: 12px; }
+    .epub-download .dl-draft { opacity: .85; }
+    footer .repos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
+    footer .repos a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px;
+      border: 1px solid var(--md-outline-variant); border-radius: 6px; text-decoration: none;
+      color: var(--md-on-surface); font-size: 13px; font-weight: 500; transition: .15s; }
+    footer .repos a:hover { border-color: var(--md-primary); color: var(--md-primary); }
+    footer .repos svg { width: 18px; height: 18px; fill: currentColor; }
   </style>
 </head>
 <body>
@@ -703,6 +734,9 @@
 <div class="card" id="status-card">
   <div class="card-title">çeviri durumu</div>
 
+  <div class="book-head">
+  <div class="cover empty" id="status-cover"></div>
+  <div class="book-info">
   <div class="status-row">
     <div class="progress-book" id="status-book">—</div>
     <span class="status-badge badge-idle" id="status-badge">
@@ -720,6 +754,8 @@
   </div>
 
   <div class="updated-at" id="updated-at"></div>
+  </div>
+  </div>
 </div>
 
 <div class="card" id="queue-card">
@@ -754,8 +790,11 @@
 </div>
 
 <footer>
-  <a href="https://github.com/search?q=eptran" target="_blank">github</a>
-  &nbsp;·&nbsp;
+  <div class="repos">
+    <a href="https://github.com/dpentx/eptran" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="gh-mark" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>eptran</a>
+    <a href="https://github.com/dpentx/eptran-library" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#gh-mark"/></svg>eptran-library</a>
+    <a href="https://github.com/dpentx/eptran-web" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#gh-mark"/></svg>eptran-web</a>
+  </div>
   <span>groq qwen3.8-27b</span>
 </footer>
 
@@ -964,6 +1003,26 @@
     }
   }
 
+  // Kapak: library'den gelen URL; yüklenemezse (henüz yok/404) gizlenir.
+  function setCover(el, url) {
+    if (!el) return;
+    if (!url) { el.classList.add('empty'); el.innerHTML = ''; delete el.dataset.src; return; }
+    if (el.dataset.src === url) return;
+    el.dataset.src = url;
+    const img = new Image();
+    img.alt = '';
+    img.onload = () => { el.innerHTML = ''; el.appendChild(img); el.classList.remove('empty'); };
+    img.onerror = () => { el.classList.add('empty'); el.innerHTML = ''; };
+    img.src = url;
+  }
+
+  // Kuyruktaki kitabın kapağı henüz yok: slug'dan sabit bir renk tonu üretilir.
+  function hueOf(str) {
+    let h = 0;
+    for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return h;
+  }
+
   function updateStatusUI(data) {
     const badge     = document.getElementById('status-badge');
     const bookEl    = document.getElementById('status-book');
@@ -996,13 +1055,16 @@
     const completed = data.completed || 0;
     countEl.textContent = `${completed} / ${total}`;
     fill.style.width = total > 0 ? `${(completed / total) * 100}%` : '0%';
+    fill.classList.toggle('live', data.status === 'running');
+    fill.classList.toggle('ok', data.status === 'completed');
+    setCover(document.getElementById('status-cover'), data.cover_url);
 
     if (data.updated_at) {
       const d = new Date(data.updated_at);
       updatedAt.textContent = 'güncellendi: ' + d.toLocaleString('tr-TR');
     }
 
-    if (data.epubFile || (data.outputFiles && data.outputFiles.length > 0) || data.convert_status === 'running') {
+    if (data.epubFile || data.library_release || (data.outputFiles && data.outputFiles.length > 0) || data.convert_status === 'running') {
       outputSection.classList.add('visible');
     }
 
@@ -1012,6 +1074,12 @@
           <span><i class="ti ti-book"></i> ${data.epubFile.name}</span>
           <a href="${data.epubFile.download_url}" target="_blank">İndir</a>
         </div>`;
+    } else if (data.library_release && data.library_release.name) {
+      // LIBRARY_SYNC=1: epub library Release'inde. Taslakken sadece repo sahibi görür.
+      const r = data.library_release;
+      epubArea.innerHTML = r.download_url
+        ? `<div class="epub-download"><span><i class="ti ti-book"></i> ${escapeHtml(r.name)}</span><a href="${r.download_url}" target="_blank">İndir</a></div>`
+        : `<div class="epub-download dl-draft"><span><i class="ti ti-book"></i> ${escapeHtml(r.name)} (taslak)</span><a href="${r.url}" target="_blank">Release</a></div>`;
     } else if (data.status === 'completed' && data.convert_status === 'running') {
       epubArea.innerHTML = `<div class="epub-converting"><i class="ti ti-loader"></i> epub oluşturuluyor...</div>`;
     } else if (data.status === 'completed' && !data.epubFile) {
@@ -1054,6 +1122,7 @@
       .map(item => `
         <div class="queue-item">
           <span class="queue-pos">${item.position}</span>
+          <div class="cover sm" style="--h:${hueOf(item.slug)}"></div>
           <span>${escapeHtml(String(item.slug).replace(/_/g, ' '))}</span>
         </div>`)
       .join('');
@@ -1094,6 +1163,8 @@
     const completed = data.review_completed || 0;
     countEl.textContent = `${completed} / ${total}`;
     fill.style.width = total > 0 ? `${(completed / total) * 100}%` : '0%';
+    fill.classList.toggle('live', data.review_status === 'running');
+    fill.classList.toggle('ok', data.review_status === 'completed');
   }
 
   function showFeedback(msg, state = 'uploading', keepProgress = false) {

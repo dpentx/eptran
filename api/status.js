@@ -30,6 +30,47 @@ export default async function handler(req, res) {
       headers: { Authorization: `token ${TOKEN}` },
     });
 
+  // eptran-library: kapak ve Release bilgisi buradan gelir. Slug kuralı
+  // scripts/lib/library_publish.py'deki _slug() ile birebir aynı olmalı.
+  const LIB_REPO = process.env.LIBRARY_REPO || "dpentx/eptran-library";
+  const libSlug = (v) =>
+    String(v || "").trim().toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "") || "kitap";
+
+  // Kapak: çeviri sürerken staging/<slug>, merge sonrası library main'inde
+  // <seri>/<cilt>/cover.jpg (bkz. lib/cover.py save_cover). Yoksa arayüz
+  // yer tutucu gösterir; burada varlık denetimi yapmıyoruz.
+  function coverUrl(st, onBranch) {
+    if (!st || !st.book) return null;
+    const slug = libSlug(st.book);
+    const series = st.library_series || libSlug(st.series || st.book);
+    const ref = onBranch ? `staging/${slug}` : "main";
+    return `https://raw.githubusercontent.com/${LIB_REPO}/${ref}/${series}/${slug}/cover.jpg`;
+  }
+
+  // Ciltlenmiş epub artık eptran'a değil library Release'ine gidiyor
+  // (LIBRARY_SYNC=1). Yayımlanmışsa doğrudan indirme, taslaksa Release sayfası.
+  async function libraryRelease(st) {
+    if (!st || !st.book) return null;
+    try {
+      const tag = libSlug(st.book);
+      const r = await fetch(`https://api.github.com/repos/${LIB_REPO}/releases?per_page=30`, {
+        headers: { Authorization: `token ${TOKEN}` },
+      });
+      if (!r.ok) return null;
+      const rel = (await r.json()).find((x) => x.tag_name === tag);
+      if (!rel) return null;
+      const asset = (rel.assets || []).find((a) => a.name.endsWith(".epub"));
+      return {
+        url: rel.html_url,
+        draft: !!rel.draft,
+        name: asset ? asset.name : null,
+        download_url: !rel.draft && asset ? asset.browser_download_url : null,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   async function readStatus(ref) {
     const r = await gh(`/contents/status.json?ref=${encodeURIComponent(ref)}`);
     if (!r.ok) return null;
@@ -129,10 +170,17 @@ export default async function handler(req, res) {
       }
     }
 
+    const shown = status.book && status.status !== "idle";
+    const cover_url = shown ? coverUrl(status, !!displayBranch) : null;
+    const library_release =
+      shown && status.status === "completed" && !epubFile ? await libraryRelease(status) : null;
+
     return res.json({
       ...status,
       outputFiles,
       epubFile,
+      cover_url,
+      library_release,
       queue,
       active_branch: activeBranch,
       finishing: finishing.map((b) => b.name.slice("book/".length)),

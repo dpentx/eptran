@@ -60,3 +60,30 @@ def load_cover(book_slug: str, originals_dir: str = "input/.originals"):
     except Exception as e:
         print(f"  Uyarı: kapak çıkarılamadı: {e}")
         return None
+
+
+COVER_FILES = ("cover.jpg", "cover.png")
+
+
+def save_cover(book_slug: str, dest_dir: str, originals_dir: str = "input/.originals") -> bool:
+    """Kapağı library'deki cilt klasörüne <dest_dir>/cover.jpg olarak yazar.
+
+    Kapak zaten oradaysa dokunmaz (her push'ta yeniden hesaplanmasın). Yazıldıysa
+    True. Fail-soft: hata/kapak yok durumunda sadece False döner, akışı bozmaz.
+    Okuyucu/izleme siteleri kapağı library'den (raw URL) okur.
+    """
+    try:
+        if any(os.path.exists(os.path.join(dest_dir, n)) for n in COVER_FILES):
+            return False
+        found = load_cover(book_slug, originals_dir)
+        if not found:
+            return False
+        data, mime = found
+        ext = "png" if mime == "image/png" else "jpg"
+        os.makedirs(dest_dir, exist_ok=True)
+        with open(os.path.join(dest_dir, f"cover.{ext}"), "wb") as f:
+            f.write(data)
+        return True
+    except Exception as e:
+        print(f"  Uyarı: kapak library'ye yazılamadı: {e}")
+        return False
