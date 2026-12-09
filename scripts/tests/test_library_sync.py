@@ -256,6 +256,52 @@ class LibrarySyncTest(unittest.TestCase):
         body = sh("git", "show", "staging/test:demo-seri/test/001.txt", cwd=self.lib_bare)
         self.assertEqual(body, "B\n\nx")
 
+    def _make_epub(self, path):
+        """Kapaklı küçük bir epub üretir (ebooklib + Pillow)."""
+        import io
+        from ebooklib import epub
+        from PIL import Image
+        book = epub.EpubBook()
+        book.set_identifier("cover-test")
+        book.set_title("T")
+        book.set_language("en")
+        buf = io.BytesIO()
+        Image.new("RGB", (600, 900), (200, 30, 30)).save(buf, "PNG")
+        book.set_cover("cover.png", buf.getvalue())
+        chap = epub.EpubHtml(title="c", file_name="c.xhtml", content="<p>x</p>")
+        book.add_item(chap)
+        book.add_item(epub.EpubNcx())
+        book.add_item(epub.EpubNav())
+        book.spine = ["cover", chap]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        epub.write_epub(path, book)
+
+    def test_cover_is_written_next_to_chapters_once(self):
+        """Orijinal epub'ın kapağı <seri>/<cilt>/cover.jpg olarak library'ye gider;
+        ikinci push'ta yeniden yazılmaz."""
+        try:
+            self._make_epub(os.path.join(self.ep, "input", ".originals", "test.epub"))
+        except ImportError:
+            self.skipTest("ebooklib/Pillow yok")
+        self.enable()
+        self.push_status()
+        self.assertIn("demo-seri/test/cover.jpg", self.lib_files())
+        blob = subprocess.run(["git", "show", "staging/test:demo-seri/test/cover.jpg"],
+                              cwd=self.lib_bare, check=True, capture_output=True).stdout
+        self.assertTrue(blob.startswith(b"\xff\xd8"))  # JPEG
+        path = "demo-seri/test/cover.jpg"
+        before = sh("git", "rev-list", "--count", "staging/test", "--", path, cwd=self.lib_bare)
+        self.push_status()
+        after = sh("git", "rev-list", "--count", "staging/test", "--", path, cwd=self.lib_bare)
+        self.assertEqual(before, "1")
+        self.assertEqual(before, after)  # kapağa ikinci kez dokunulmadı
+
+    def test_missing_original_epub_means_no_cover_and_no_error(self):
+        self.enable()
+        self.push_status()
+        self.assertNotIn("demo-seri/test/cover.jpg", self.lib_files())
+        self.assertIn("demo-seri/test/001.txt", self.lib_files())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

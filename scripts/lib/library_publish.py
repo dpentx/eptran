@@ -150,6 +150,13 @@ def publish_to_library(book_slug: str, chapters: list, epub_path: str,
                 with open(os.path.join(cilt_dir, f"{i:03d}.txt"), "w", encoding="utf-8") as f:
                     f.write(f"{ch['title']}\n\n{ch['body']}\n")
 
+        # 3b) Kapak (varsa) cilt klasörüne; artımlı modda zaten yazılmış olabilir.
+        try:
+            from lib.cover import save_cover
+            save_cover(book_slug, cilt_dir)
+        except Exception as e:
+            print(f"  Uyarı: kapak atlandı: {e}")
+
         # 4) Seri index.json'ı güncelle.
         index_path = os.path.join(work, series_slug, "index.json")
         index = _load_index(index_path, series_slug)

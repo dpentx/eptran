@@ -179,6 +179,15 @@ def _sync_once(book: str, lib_book: str, series: str, staging: str) -> bool:
         if _copy_if_changed(STATUS_FILE, os.path.join(dest, STATUS_FILE)):
             changed += 1
 
+    # Kapak: orijinal epub'tan bir kez çıkarılıp <seri>/<cilt>/cover.jpg olarak yazılır
+    # (siteler buradan okur). Fail-soft; kapak yoksa/çıkarılamazsa atlanır.
+    try:
+        from lib.cover import save_cover
+        if save_cover(book, dest):
+            changed += 1
+    except Exception as e:  # ebooklib/Pillow yoksa bile senkron bozulmasın
+        print(f"  Uyarı: kapak atlandı: {e}")
+
     _run(["git", "add", "-A"], cwd=work)
     if not _run(["git", "status", "--porcelain"], cwd=work):
         return False
