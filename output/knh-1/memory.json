@@ -50,13 +50,17 @@
     "sawbones": "halka açık doktor / şarlatan",
     "Office of Serving Women": "Hizmetçi Kadınlar Dairesi",
     "Office of the Interior": "İç Dairesi",
-    "Domestic Service Department": "Ev Hizmetleri Dairesi"
+    "Domestic Service Department": "Ev Hizmetleri Dairesi",
+    "shang": "Bölüm/Daire",
+    "shang fu": "Daire Hizmeti",
+    "Wardrobe Service": "Gardırop Dairesi"
   },
   "style_notes": "Anlatıcı, Maomao'nun acımasız ve alaycı iç sesini yansıtan, kuru ve zeki bir ton kullanır; cümleler kısa, keskin ve karakterin çevresindeki sahte zarafeti eleştiren bir üslupla ilerler.",
   "summaries": [
     "Chapter 1: Maomao: Eczacı Maomao, üç kaçırıcı tarafından zorla Arka Saray'a getirilir ve burada hadım edilmiş hizmetlilerle birlikte çamaşır yıkama işinde çalışmaya başlar. Metin, Maomao'nun bu boğucu ve zehirli ortamda hayatta kalma mücadelesini ve sarayın gizemli yapısını keşfetmesini anlatır.",
     "Chapter 2: The Two Consorts: Maomao, sarayda İmparator'un iki eşi Gyokuyou ve Lihua'nın bebeklerinin ölümü ve doktorun ziyaretleri hakkındaki söylentileri dinlerken, olayın bir lanet değil de olası bir hastalık olduğunu düşünür. Bu sırada hizmetçi Xiaolan, İmparatoriçe Lihua'nın durumunun daha kötü olduğunu ve hastalığın \"erime\" şeklinde tezahür ettiğini iddia eden yeni bir dedikodu paylaşır.",
     "Chapter 3: Jinshi: Jinshi, genç prenslerin gizemli bir hastalıktan ölmesinin ardından saraydaki gerginliği yönetirken, Prenses Lingli'nin aynı hastalıktan kurtulmasının nedenini araştırmak için annesi Gyokuyou Hanım'ı ziyaret eder. Gyokuyou Hanım, Jinshi'ye, Lihua Hanım'ın yüz pudrasının zehirli olduğunu ve bebeğiyle temas etmemesi gerektiğini belirten gizemli bir notu gösterir.",
-    "Chapter 4: The Nymph’s Smile: Maomao, prensin pahalı pudra nedeniyle ölümünü ve yas süresince etin kaldırılmasını öğrenir; ardından İmparator'un yas tutan Lihua Hanım'ı görmezden gelip Gyokuyou Hanım'a yönelmesiyle ilgili söylentiler yayılır. Maomao, bu gelişmelerin ardından çamaşır işi sırasında bir hadım tarafından Hizmetçi Kadınlar Matronu'nun ofisine çağrılır."
+    "Chapter 4: The Nymph’s Smile: Maomao, prensin pahalı pudra nedeniyle ölümünü ve yas süresince etin kaldırılmasını öğrenir; ardından İmparator'un yas tutan Lihua Hanım'ı görmezden gelip Gyokuyou Hanım'a yönelmesiyle ilgili söylentiler yayılır. Maomao, bu gelişmelerin ardından çamaşır işi sırasında bir hadım tarafından Hizmetçi Kadınlar Matronu'nun ofisine çağrılır.",
+    "Chapter 5: Attendant: Maomao, el yazısı üzerinden kimliğini ifşa etme riski taşıyan gizemli hadım Jinshi tarafından Gyokuyou Eşinin köşküne götürülür. Bu karşılaşmada, Maomao'nun okuma yazma bilmediği izlenimini koruma çabası ve Jinshi'nin art niyetli tavrı öne çıkar."
   ]
 }
