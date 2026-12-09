@@ -21,9 +21,13 @@ yeni bir dersi bulunca buraya ekle.
   Kitap verisinden tek dosya lazımsa `git show origin/main:output/<slug>/001_x.txt`
   (yalnızca o blob inen) ya da `get_file_contents` ile TEK dosya yolu. Bir kitabın
   klasörünü `sparse-checkout add` ile açma: epub ve görseller de iner.
-- Kalıcı çözüm henüz yapılmadı: epub/görselleri git'ten çıkarıp Releases/
-  eptran-library'ye taşımak ve geçmişi temizlemek (`git filter-repo` TÜM dalların
-  geçmişini yeniden yazar → yalnızca repo sahibi açıkça isterse).
+- Kalıcı çözüm yarım: `LIBRARY_SYNC=1` ile YENİ kitapların bölümleri library'ye,
+  epub'ı library Release'ine gidiyor (aşağıda §3). Eski kitaplar (`output/`,
+  `input/`) hâlâ git'te; onları library'ye aktarmak (backfill), sonra `main`'den
+  kaldırmak ve geçmişi temizlemek (`git filter-repo` TÜM dalların geçmişini yeniden
+  yazar → yalnızca repo sahibi açıkça isterse) yapılmadı. `backfill_ingest.py`
+  `output/` içinden okur; `output/` kaldırılırsa library'den okuyacak şekilde
+  uyarlanmalı.
 
 ## 2. Çalışma biçimi
 
@@ -72,6 +76,26 @@ yeni bir dersi bulunca buraya ekle.
   içindeki `push_book()` `book/*` dalındayken bilerek hiçbir şey göndermez.
 - Siteden kitap silmek: `web-purge.yml` workflow'unu `source_keys` (virgüllü slug'lar,
   hepsi için `ALL`) ile tetikle. Sır (`WEB_INGEST_SECRET`) yalnızca Actions'ta.
+- Library (`dpentx/eptran-library`, halka açık, yalnız Türkçe metin): Actions ve
+  secret'lar eptran'da kalır. `LIBRARY_SYNC=1` (repo değişkeni) iken `git_push()` önce
+  library'nin `staging/<slug>` dalına, sonra eptran'a yazar (`scripts/lib/library_sync.py`):
+  sadece ekler/günceller, ASLA silmez, sadece `book/*` dallarında. Asıl `status.json`,
+  `memory.json` ve İngilizce kaynak parçalar eptran'da kalır; library'ye `status.json`
+  aynası gider. Job başında (review, qa, convert, pr-check, web-ingest)
+  `scripts/library_pull.py` bölümleri library'den çeker. Değişkeni AÇIK KİTAP YOKKEN aç:
+  yarım kalan kitabın bölümleri aksi halde eptran'da kalır.
+- Merge sonrası iki workflow aynı anda çalışır ve birbirini beklemez:
+  `library-promote.yml` (`staging/<slug>` → library `main`, **yayın biçimine** çevirir,
+  Release'i yayımlar, staging'i siler; staging dalı yoksa kırmızı olur) ve
+  `web-ingest-on-merge.yml`. Web-ingest metni staging varsa oradan, yoksa library
+  `main`'inden okur. Promote'tan önce kitabın `staging/<slug>` dalının library'de
+  durduğunu kontrol et.
+- Okuyucu önerileri: `apply-suggestions.yml` (6 saatte bir) siteden bekleyenleri çeker,
+  library'de bölüm başına düzeltme PR'ı açar; PR birleşince siteyi
+  `POST /api/ingest-library` ile yeniden okutur. Library'ye doğrudan yazmaz.
+  Link, HTML, başlığa dokunan ya da belirsiz öneriler otomatik uygulanmaz.
+- Repo içeriğine (dosya, commit, PR başlığı/gövdesi, yorum) repo sahibinin kişisel adı
+  yazılmaz; "repo sahibi" de.
 - Groq: `qwen/qwen3.8-27b` (preview), free planda TPM tavanı ~8K (prompt+completion).
   `GROQ_API_KEY_1..4` dört AYRI hesaptır. Few-shot/prompt eklerken token bütçesine dikkat.
 - Kalite ölçümü: `eval/` (altın set şu an boş). Prompt/model değiştirmeden önce ölç.
@@ -79,10 +103,15 @@ yeni bir dersi bulunca buraya ekle.
 ## 4. İlgili repolar ve Vercel projeleri
 
 - `dpentx/eptran-web` — okuyucu sitesi (Astro + Turso). Vercel: `eptran-web`
-  (https://eptran-web-virid.vercel.app). `/api/ingest`, `/api/purge`, `/api/suggestions`.
+  (https://eptran-web-virid.vercel.app). `/api/ingest` (bot dosyaları gönderir),
+  `/api/ingest-library` (site metni library'den okur; başlık/kapağı ezmez),
+  `/api/purge`, `/api/suggestions` (`GET` ince liste, `PATCH` durum). Hepsi
+  `Authorization: Bearer $INGEST_SECRET` ister. Sözleşme: eptran-web README'si.
 - `dpentx/web-writer-dpentx` — Kehribar Writer (Vercel: `web-writer-dpentx`);
   `/eptran.html` eptran depolarını mobilden düzenler. Aynı origin'de `gh_token` kullanır.
-- `dpentx/eptran-library` — halka açık kütüphane (staging/ana dal + Releases).
+- `dpentx/eptran-library` — halka açık kütüphane: `staging/<slug>` (süren kitap, çalışma
+  biçimi), `main` (onaylı, yayın biçimi), epub'lar Releases'te. Biçim tanımı: library
+  README'si; kural `scripts/lib/chapter_format.py`'de.
 - `dpentx/eptran-mcp` — "M mcp" GitHub MCP sunucusu (private).
 
 ## 5. Dikkat edilecekler
