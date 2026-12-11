@@ -172,8 +172,12 @@ export default async function handler(req, res) {
 
     const shown = status.book && status.status !== "idle";
     const cover_url = shown ? coverUrl(status, !!displayBranch) : null;
+    // Release yalnızca ciltleme bitince gösterilir; yoksa aynı slug'lı eski bir
+    // (taslak) Release yeni çevirinin epub'ıymış gibi görünür.
     const library_release =
-      shown && status.status === "completed" && !epubFile ? await libraryRelease(status) : null;
+      shown && status.status === "completed" && status.convert_status === "completed" && !epubFile
+        ? await libraryRelease(status)
+        : null;
 
     return res.json({
       ...status,
