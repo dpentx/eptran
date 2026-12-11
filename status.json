@@ -10,10 +10,10 @@
   "started_at": "2026-12-09T21:09:21.599595+00:00",
   "queue_mode": true,
   "series": "kusuriya",
-  "updated_at": "2026-12-11T05:31:10.184012+00:00",
+  "updated_at": "2026-12-11T05:31:29.079123+00:00",
   "library_series": "kusuriya",
   "review_status": "running",
   "review_total": 34,
-  "review_completed": 16,
-  "review_current": "016_knh-1.txt"
+  "review_completed": 17,
+  "review_current": "017_knh-1.txt"
 }
