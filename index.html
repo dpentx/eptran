@@ -983,18 +983,26 @@
     pollInterval = setInterval(fetchStatus, 10000);
   }
 
+  // İş sürüyor mu? Çeviri bitmiş olsa bile inceleme/QA/ciltleme sürerken (status="completed",
+  // epub henüz yok) ya da kitap dalı açıkken yoklama durmamalı; yoksa sayfa bayat kalır.
+  function isWorking(data) {
+    const hasQueue = Array.isArray(data.queue) && data.queue.length > 0;
+    return data.status === 'running'
+      || data.convert_status === 'running'
+      || data.review_status === 'running'
+      || data.qa_status === 'running'
+      || hasQueue
+      || (!!data.active_branch && data.convert_status !== 'completed')
+      || (data.status === 'completed' && !data.epubFile && data.convert_status !== 'completed' && !!data.active_branch);
+  }
+
   async function fetchStatus() {
     try {
       const res = await fetch('/api/status');
       const data = await res.json();
       updateStatusUI(data);
 
-      const done = data.status === 'completed' && (data.epubFile || data.convert_status === 'completed');
-      const idle = data.status === 'idle';
-      const hasQueue = Array.isArray(data.queue) && data.queue.length > 0;
-      // Sırada bekleyen kitap varsa bir sonrakinin başlamasını görmek için
-      // yoklamaya devam ediyoruz.
-      if ((done || idle) && !hasQueue) {
+      if (!isWorking(data)) {
         clearInterval(pollInterval);
         pollInterval = null;
       }
@@ -1197,7 +1205,7 @@
       if (data.status === 'running' || data.status === 'completed' || hasQueue) {
         if (data.status !== 'idle') statusCard.classList.add('visible');
         updateStatusUI(data);
-        if (data.status === 'running' || data.convert_status === 'running' || hasQueue) {
+        if (isWorking(data)) {
           startPolling();
         }
       }
