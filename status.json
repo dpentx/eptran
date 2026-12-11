@@ -10,11 +10,12 @@
   "started_at": "2026-12-09T21:09:21.599595+00:00",
   "queue_mode": true,
   "series": "kusuriya",
-  "updated_at": "2026-12-11T05:39:54.327381+00:00",
+  "updated_at": "2026-12-11T05:40:31.364138+00:00",
   "library_series": "kusuriya",
   "review_status": "completed",
   "review_total": 34,
   "review_completed": 34,
   "review_current": "",
-  "qa_status": "completed"
+  "qa_status": "completed",
+  "convert_status": "running"
 }
