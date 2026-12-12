@@ -1,7 +1,7 @@
 """
 eptran — lib/intake.py
 
-ÇERİYE BAŞLAMADAN ÖNCE (translate.py, kitap dalı açılmadan) Gemini ile kitabı tanır:
+ÇEVİRİYE BAŞLAMADAN ÖNCE (translate.py, kitap dalı açılmadan) Gemini ile kitabı tanır:
 
   1. Hangi seriye ait? (series/<slug>.json'daki bilinen serilerle eşleşir; yoksa
      yeni bir seri slug'ı önerir.)
@@ -33,7 +33,7 @@ MAX_SLUG_LEN = 32
 MAX_CHARACTERS = 40
 MAX_TERMS = 30
 
-_SYSTEM = """Sen bir kitap serisi editörüsün. Sana bir İngilizce kitabın (epub) metadata'.sı,
+_SYSTEM = """Sen bir kitap serisi editörüsün. Sana bir İngilizce kitabın (epub) metadata'sı,
 dosya adı, bölüm başlıkları ve ilk bölümlerinden örnekler verilecek. Ayrıca "bilinen_seriler"
 listesi var. Görevin:
 
@@ -160,7 +160,7 @@ def normalize(raw: dict, catalog: list, hint_series, taken: list) -> dict | None
 
 
 def _default_llm():
-    """Gemini anahtarı varsa (system, user) -> str|None çağırılabilir, yoksa None."""
+    """Gemini anahtarı varsa (system, user) -> str|None çağrılabilir, yoksa None."""
     from . import gemini_client as gem
     clients = gem.get_clients()
     if not clients:
