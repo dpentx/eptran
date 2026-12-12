@@ -33,7 +33,8 @@
     "Dahai": "Dahai",
     "Xiaohong": "Xiaohong",
     "Gyokujun": "Gyokujun",
-    "Yao": "Yao"
+    "Yao": "Yao",
+    "Master Shikyou": "Shikyou Hoca"
   },
   "terms": {
     "western capital": "Batı Başkenti",
@@ -49,14 +50,15 @@
     "The Quack Doctor": "şartlatan doktor",
     "Master Gyokuen": "Gyokuen Efendi",
     "Master Gyoku-ou": "Gyoku-ou Efendi",
-    "royal capital": "Kraliyet Başkenti"
+    "royal capital": "Kraliyet Başkenti",
+    "outlander changeling": "yabancı değişen"
   },
   "style_notes": "Üçüncü şahıs gözünden, Maomao'nun pragmatik ve meraklı bakış açısını yansıtan mizahi ve detaycı bir anlatım üslubuna sahiptir.",
   "summaries": [
-    "Character Profiles: Maomao, Batı Başkenti'nde hekim yardımcısı olarak görev yaparken, İmparator'un küçük kardeşi Jinshi ve çevresindeki Basen, Gaoshun gibi karakterler etrafında gelişen siyasi tehlikeler ve kişisel dinamikler anlatılır. Metin, zehir takıntılı Maomao ile Jinshi'nin koruyucuları arasındaki etkileşimleri ve Rikuson gibi figürlerin gizli geçmişlerini vurgular.",
     "Prologue: Annesi tarafından değersiz ve değiştirilebilir bir araç olarak görülen karakter, babasının kaybının ardından hayatta bir yeri olduğunu kanıtlamak için annesini aramaya başlar.",
     "Chapter 1: The Princeling of the Main House: Gyoku-ou’nun ölümünün ardından yorgun ve öfkeli bir halde işlerini yürüten Ay Prensi Jinshi’yi, Maomao ve Gaoshun düzenli olarak muayene eder. Metin, Jinshi’nin Rikuson’a duyduğu öfkeyi ve Maomao’nun onun yaralarını sarmasıyla geçen günlük rutinini anlatır.",
     "Chapter 2: The Greenhouse and the Chapel: Maomao, Batı Başkenti'nde nadir bulunan salatalıkları tıbbi malzeme olarak kullanmak istediği için seradaki bahçıvanla tartışmaya girer. Chue ve Lihaku'nun endişeli müdahalesine rağmen Maomao, yaklaşan soğuk hava ve ilaç krizi nedeniyle bitkilerin acilen toplanması gerektiğinde ısrar eder.",
-    "Chapter 3: Gyoku-ou’s Children: Gyoku-ou’nun üçüncü oğlu You Hulan, Ay Prensi’ne hizmet etmek üzere atandığını bildirmek ve yeğeninin başhekimlere verdiği zarar için özür dilemek amacıyla Maomao’nun muayenehanesine gelir. Maomao, babasının tam zıttı gibi görünen ve beklediğinden çok daha alçakgönüllü davranan Hulan’ın bu tavrından şaşkınlık duyar."
+    "Chapter 3: Gyoku-ou’s Children: Gyoku-ou’nun üçüncü oğlu You Hulan, Ay Prensi’ne hizmet etmek üzere atandığını bildirmek ve yeğeninin başhekimlere verdiği zarar için özür dilemek amacıyla Maomao’nun muayenehanesine gelir. Maomao, babasının tam zıttı gibi görünen ve beklediğinden çok daha alçakgönüllü davranan Hulan’ın bu tavrından şaşkınlık duyar.",
+    "Chapter 4: The Sheltered Wife: Maomao, şarlatan doktor rolüyle Gyoku-ou’nun torunu Xiaohong’u muayene etmek için Hulan ve ekibiyle birlikte evine gider. Hulan’ın annesi ve ablasıyla tanışan Maomao, hastanın değişen görünümünü gözlemleyerek muayeneye başlar."
   ]
 }
