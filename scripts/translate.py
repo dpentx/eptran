@@ -744,6 +744,27 @@ def main():
         print("Hiç bölüm çıkarılamadı.")
         return
 
+    # Gemini ön tanıma (lib/intake.py): seri + cilt + library uyumlu kısa ad + hafıza
+    # tohumu. Tek istek; FAIL-SOFT — anahtar yok/kota bitti/güven düşükse None döner ve
+    # her şey eskisi gibi (dosya adından türetilmiş slug, Groq ile hafıza) devam eder.
+    # Dal açılmadan ÖNCE çalışmalı: kısa ad dal adını (book/<slug>) belirler.
+    intake_info = None
+    try:
+        from lib import intake
+        taken = [b.removeprefix("book/") for b in list_active_book_branches()]
+        intake_info = intake.run(chapters, book_meta, input_file, series_slug, taken)
+    except Exception as e:  # ön tanıma asla çeviriyi başlatmayı engellememeli
+        print(f"Uyarı: Gemini ön tanıma atlandı ({type(e).__name__}: {e}).")
+    source_name = book_slug
+    if intake_info:
+        if intake_info.get("series") and not series_slug:
+            series_slug = intake_info["series"]
+        new_slug = intake_info.get("book_slug")
+        if new_slug and new_slug != book_slug:
+            print(f"Kitap kısa adı: {book_slug} -> {new_slug}")
+            book_slug = new_slug
+            branch = f"book/{book_slug}"
+
     # Orijinal dosyanın baytlarını sil MEDEN önce belleğe al — az sonra
     # kitap dalına yedek olarak yazılacak.
     with open(file_path, "rb") as f:
@@ -765,9 +786,24 @@ def main():
     # hiçbir şey yansımaz.
     create_book_branch(branch)
 
+    # Kısa ad değişmiş olabilir; translate.yml'deki "Remove spent queue branch" adımı
+    # eski queue/<slug> dalını silebilmek için gerçek kitap slug'ına ihtiyaç duyar.
+    gh_out = os.environ.get("GITHUB_OUTPUT")
+    if gh_out:
+        with open(gh_out, "a", encoding="utf-8") as f:
+            f.write(f"book_slug={book_slug}\n")
+
     output_dir = f"output/{book_slug}"
     originals_dir = f"{output_dir}/.originals"
     os.makedirs(originals_dir, exist_ok=True)
+
+    # Gemini'nin çıkardığı hafıza tohumu: karakter/terim doluysa queue_worker.py Groq ile
+    # yeniden çıkarmaz (hafıza zaten dolu sayılır). Seri glossary'si her çalıştırmada
+    # üstüne bindirilir ve kazanır (bkz. lib/series.py). Boşsa eski yol (Groq) çalışır.
+    if intake_info and intake_info.get("memory"):
+        from lib import memory as mem
+        mem.save(output_dir, intake_info["memory"])
+        subprocess.run(["git", "add", os.path.join(output_dir, mem.MEMORY_FILE)])
 
     # Görselleri ANCAK ŞİMDİ (kitap dalındayken) diske yaz — extract_epub/
     # extract_pdf bunları bilerek diske yazmadı (bkz. o fonksiyonların
@@ -821,6 +857,10 @@ def main():
     }
     if series_slug:
         status["series"] = series_slug
+    if intake_info:
+        # Yüklenen dosya adı ile kısa ad farklıysa izlenebilsin diye.
+        status["source_name"] = source_name
+        status["intake"] = "gemini"
     subprocess.run(["git", "add", originals_dir])
 
     # Bu dalın ilk push'u — git_utils.git_push() remote'ta bu dal henüz
