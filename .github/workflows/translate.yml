@@ -92,8 +92,15 @@ jobs:
           git config user.email "${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com"
 
       - name: Run pre-split (and/or nudge queue-worker)
+        id: presplit
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          # Gemini ön tanıma (seri/cilt/kısa ad/hafıza tohumu): lib/intake.py. Anahtar
+          # yoksa ya da kota bittiyse atlanır, çeviri eskisi gibi başlar.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         run: python "$MAIN_CODE/scripts/translate.py"
 
       # translate.py bu run'da kitabı queue/<slug> dalından book/<slug>'a
@@ -106,7 +113,9 @@ jobs:
       - name: Remove spent queue branch
         if: startsWith(github.ref, 'refs/heads/queue/')
         run: |
-          slug="${GITHUB_REF_NAME#queue/}"
+          # Gemini ön tanıma kısa adı değiştirmiş olabilir: gerçek slug translate.py'den gelir.
+          slug="${{ steps.presplit.outputs.book_slug }}"
+          if [ -z "$slug" ]; then slug="${GITHUB_REF_NAME#queue/}"; fi
           if git ls-remote --exit-code --heads origin "book/${slug}" >/dev/null 2>&1; then
             git push origin --delete "${GITHUB_REF_NAME}" \
               || echo "Uyarı: ${GITHUB_REF_NAME} silinemedi (önemli değil)."

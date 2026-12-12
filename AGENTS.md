@@ -90,6 +90,16 @@ yeni bir dersi bulunca buraya ekle.
   `web-ingest-on-merge.yml`. Web-ingest metni staging varsa oradan, yoksa library
   `main`'inden okur. Promote'tan önce kitabın `staging/<slug>` dalının library'de
   durduğunu kontrol et.
+- Gemini adımları (2, ikisi de FAIL-SOFT; kota ~20 istek/gün/proje, bu yüzden az çağrı):
+  (1) Çeviri BAŞLAMADAN (`translate.py` → `lib/intake.py`, tek istek): seri, cilt, library uyumlu
+  kısa ad (`<önek>-<cilt>`, önek `series/<slug>.json`'daki `book_prefix`'ten, yoksa seri slug'ı)
+  ve `memory.json` tohumu. Mevcut seri yalnızca güven "high" ise uygulanır; `series/*.json`'a
+  ASLA yazmaz. Kısa ad değişirse dal `book/<yeni-slug>` olur ve `translate.yml` gerçek slug'ı
+  `GITHUB_OUTPUT`'tan alıp eski `queue/` dalını siler. Anahtar yok/kota bitti/belirsizse eski
+  davranış (dosya adı + Groq ile hafıza). (2) PR AÇILINCA (`pr-check.yml` →
+  `consistency_report.py`): bölümleri gruplar halinde okuyup tutarsız ad, kalmış İngilizce ve
+  anlam kayması bulgularını PR'a DANIŞMANLIK yorumu olarak bırakır; dosya değiştirmez, merge'i
+  engellemez.
 - Okuyucu önerileri: `apply-suggestions.yml` (6 saatte bir) siteden bekleyenleri çeker,
   library'de bölüm başına düzeltme PR'ı açar; PR birleşince siteyi
   `POST /api/ingest-library` ile yeniden okutur. Library'ye doğrudan yazmaz.

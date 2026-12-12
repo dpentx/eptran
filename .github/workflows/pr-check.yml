@@ -21,6 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     if: startsWith(github.head_ref, 'book/')
+    # Gemini tutarlılık raporu PR'a yorum bırakır (pull-requests: write); geri kalan
+    # adımlar yalnızca okuma gerektirir.
+    permissions:
+      contents: read
+      pull-requests: write
     # Repo değişkeni LIBRARY_SYNC=1 ise biten bölümler eptran-library'ye yazılır
     # (bkz. scripts/lib/library_sync.py). Tanımsızsa/0 ise eski davranış.
     env:
@@ -67,3 +72,24 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
         run: python "$MAIN_CODE/scripts/pr_check.py" "${{ steps.slug.outputs.slug }}"
+
+      # DANIŞMANLIK (merge'i etkilemez): Gemini bölümleri gruplar halinde okuyup
+      # tutarsız ad/terim, kalmış İngilizce ve anlam kayması bulgularını PR'a yorum
+      # olarak bırakır (bkz. scripts/consistency_report.py). Kota tasarrufu için yalnızca
+      # PR ilk açıldığında; kontrol kırmızı olsa bile çalışır, kendisi asla başarısız saymaz.
+      - name: Gemini consistency report
+        if: always() && github.event.action == 'opened'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          report="$RUNNER_TEMP/consistency.md"
+          python "$MAIN_CODE/scripts/consistency_report.py" "${{ steps.slug.outputs.slug }}" --out "$report"
+          if [ -s "$report" ]; then
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file "$report"
+          fi
