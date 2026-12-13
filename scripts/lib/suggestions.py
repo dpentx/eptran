@@ -144,9 +144,9 @@ def golden_record(slug: str, series: str, nnn: str, chapter_title: str, branch: 
     Kayıt, öneri PR'ının İÇİNE konur; yani yalnızca PR birleşince (= insan onayı) library
     ana dalına girer, kapatılan/reddedilen PR'lar havuza hiçbir şey bırakmaz. Bu havuz
     HİÇBİR prompta kendiliğinden girmez; hangi çiftin fewshot.json / common_pitfalls.json'a
-    taşınacağına insan karar verir (otomatik öğrenme hatayı çoğaltaz: tek bir kişinin
+    taşınacağına insan karar verir (otomatik öğrenme hatayı çoğaltır: tek bir kişinin
     tercihi ya da yanlış düzeltmesi çıta sayılmasın). Anonim formdan geldiği için kişi
-    bilgisi yoktur; serbest not kısaltilır.
+    bilgisi yoktur; serbest not kısaltılır.
     """
     def clip(v, n):
         v = (v or "").strip()
