@@ -242,6 +242,23 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(by["s4"]["status"], "pr_open")
         # Başka cilde (diger) dokunulmadı.
         self.assertEqual(self.lib_file("main", "demo-seri/diger/002.txt"), CH.rstrip("\n"))
+        # Altın set aday havuzu: kayıt PR dalında (birleşince havuza girer), main'de YOK.
+        stamp = branch2.rsplit("-", 1)[1]
+        rec = json.loads(self.lib_file(branch2, f".golden/demo/002-{stamp}.json"))
+        self.assertEqual([p["id"] for p in rec["pairs"]], ["s1", "s2"])  # sadece uygulananlar
+        self.assertEqual(rec["pairs"][0]["before"], "herkes eve döndü")
+        self.assertEqual(rec["pairs"][0]["after"], "herkes evine döndü")
+        self.assertEqual((rec["slug"], rec["series"], rec["chapter"]), ("demo", "demo-seri", "002"))
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.lib_file("main", f".golden/demo/002-{stamp}.json")
+
+    def test_golden_dir_is_invisible_to_series_lookup(self):
+        """.golden/ klasörü seri taramasında seri sanılmamalı."""
+        work = tempfile.mkdtemp(prefix="eptran-golden-")
+        os.makedirs(os.path.join(work, ".golden", "demo"))
+        with open(os.path.join(work, ".golden", "demo", "001.txt"), "w") as f:
+            f.write("x")
+        self.assertIsNone(sg.find_series(work, "demo"))
 
     def test_unknown_book_or_missing_chapter_is_rejected(self):
         FakeWeb.state["suggestions"] = [
