@@ -6,7 +6,7 @@ değiştirmek gibi): kapak, görseller, içindekiler, stil ve diğer bölümler 
 Orijinal epub'a ihtiyaç yoktur.
 
 Neden mümkün: convert.py her bölümü `Text/chapter_NNN.xhtml` adıyla ve her zaman
-`text_to_xhtml(başlık, gövde)` ile üretir; NNN, library'deki NNN.txt ile aynı sıradadır.
+`text_to_xhtml(başlık, gövde)` ile üretir; NNN, library'deki NNN.txt ile aynı sıradır.
 Burada o dosyanın <body> içeriği aynı kuralla yeniden üretilip yerine konur. <head> (başlık
 dahil) dokunulmaz; öneriler başlık satırını zaten değiştiremez.
 
