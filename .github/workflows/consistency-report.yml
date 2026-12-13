@@ -1,0 +1,89 @@
+name: Gemini Consistency Report
+
+# Kitap PR'ı ilk açıldığında (ya da elle) Gemini ile TÜRKCE TUTARLILIK RAPORU üretir ve
+# PR'a yorum bırakır (bkz. scripts/consistency_report.py). DANIŞMANLIKTIR: dosya değiştirmez,
+# merge'i engellemez.
+#
+# AYRI bir workflow olmasının nedeni: Gemini ücretsiz kotası dakika bazlı hatalarda istemciyi
+# 20-100 sn bekletir. Bu bekleme zorunlu "Kitap Bütünlük Kontrolü" işini (pr-check.yml)
+# zaman aşımına uğratmış ve iptal ettirmişti.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Kitap dalı (örn. book/knh-12)"
+        required: true
+        type: string
+      pr:
+        description: "Yorumun bırakılacağı PR numarası"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: eptran-consistency-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Gemini Tutarlılık Raporu
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'book/')
+    env:
+      BRANCH: ${{ github.head_ref || inputs.branch }}
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+      LIBRARY_SYNC: ${{ vars.LIBRARY_SYNC || '0' }}
+
+    steps:
+      - name: Checkout book branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || inputs.branch }}
+          fetch-depth: 0
+
+      # Kod HER ZAMAN main'den gelir (bkz. pr-check.yml).
+      - name: Use scripts from main
+        run: |
+          git fetch origin main
+          mkdir -p "$RUNNER_TEMP/main-code"
+          git archive FETCH_HEAD scripts series requirements.txt | tar -x -C "$RUNNER_TEMP/main-code"
+          echo "MAIN_CODE=$RUNNER_TEMP/main-code" >> "$GITHUB_ENV"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r "$MAIN_CODE/requirements.txt"
+
+      # LIBRARY_SYNC açıkken bölümler eptran-library'de durur (public, okuma için github.token yeter).
+      - name: Pull chapters from library
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python "$MAIN_CODE/scripts/library_pull.py"
+
+      - name: Gemini consistency report
+        timeout-minutes: 12
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          slug="${BRANCH#book/}"
+          report="$RUNNER_TEMP/consistency.md"
+          python "$MAIN_CODE/scripts/consistency_report.py" "$slug" --out "$report"
+          if [ -s "$report" ]; then
+            gh pr comment "$PR_NUMBER" --body-file "$report"
+          fi
