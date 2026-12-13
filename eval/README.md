@@ -10,7 +10,8 @@ eval/
 ├── results/         # koşu çıktıları (git'e girmez; workflow artifact yükler)
 ├── baseline.json    # (isteğe bağlı) beğendiğin bir sonucun kopyası
 ├── run_eval.py      # altın seti hattan geçirip puanlar
-└── add_pair.py      # çift ekle / listele / few-shot'a kopyala
+├── add_pair.py      # çift ekle / listele / few-shot'a kopyala
+└── golden_pool.py   # okuyucu önerilerinden gelen aday havuzunu listele / çifti common_pitfalls.json'a taşı
 ```
 
 ## Akış
