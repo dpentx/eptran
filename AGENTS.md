@@ -104,6 +104,14 @@ yeni bir dersi bulunca buraya ekle.
   library'de bölüm başına düzeltme PR'ı açar; PR birleşince siteyi
   `POST /api/ingest-library` ile yeniden okutur. Library'ye doğrudan yazmaz.
   Link, HTML, başlığa dokunan ya da belirsiz öneriler otomatik uygulanmaz.
+  Aynı bölüm için açık bir öneri PR'ı varken gelen yeni öneriler beklemede kalır (çakışma olmasın).
+  PR birleşince Release'teki epub'ta değişen bölümler YERİNDE güncellenir (`lib/epub_patch.py`:
+  `Text/chapter_NNN.xhtml`'in gövdesi yeniden üretilir, diğer her şey aynı kalır); başarısız
+  olursa site yine güncellenir, epub eski kalır.
+- Altın set ADAY havuzu: her öneri PR'ı library'ye `.golden/<slug>/<NNN>-<damga>.json` ekler
+  (önce/sonra çiftleri + bağlam). Kayıt PR'ın içinde olduğu için yalnızca birleşince (insan onayı)
+  havuza girer. Havuz HİÇBİR prompta kendiliğinden girmez; çiftleri `fewshot.json` ya da
+  `common_pitfalls.json`'a taşımak insan kararıdır (tek kişinin tercihi çıta sayılmasın).
 - Repo içeriğine (dosya, commit, PR başlığı/gövdesi, yorum) repo sahibinin kişisel adı
   yazılmaz; bunun yerine "repo sahibi" denir.
 - Groq: `qwen/qwen3.8-27b` (preview), free planda TPM tavanı ~8K (prompt+completion).
