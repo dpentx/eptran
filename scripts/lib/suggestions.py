@@ -134,6 +134,45 @@ def apply_to_text(text: str, suggestions: list):
     return text, applied, rejected
 
 
+GOLDEN_DIR = ".golden"   # nokta öneki: find_series ve diğer klasör taramaları atlar
+
+
+def golden_record(slug: str, series: str, nnn: str, chapter_title: str, branch: str,
+                  stamp: str, applied: list) -> tuple:
+    """Birleşen öneriler için "altın set ADAY havuzu" kaydı: (göreli yol, json metni).
+
+    Kayıt, öneri PR'ının İÇİNE konur; yani yalnızca PR birleşince (= insan onayı) library
+    ana dalına girer, kapatılan/reddedilen PR'lar havuza hiçbir şey bırakmaz. Bu havuz
+    HİÇBİR prompta kendiliğinden girmez; hangi çiftin fewshot.json / common_pitfalls.json'a
+    taşınacağına insan karar verir (otomatik öğrenme hatayı çoğaltaz: tek bir kişinin
+    tercihi ya da yanlış düzeltmesi çıta sayılmasın). Anonim formdan geldiği için kişi
+    bilgisi yoktur; serbest not kısaltilır.
+    """
+    def clip(v, n):
+        v = (v or "").strip()
+        return v if len(v) <= n else v[:n] + "…"
+
+    record = {
+        "version": 1,
+        "slug": slug,
+        "series": series,
+        "chapter": nnn,
+        "chapter_title": clip(chapter_title, 200),
+        "branch": branch,
+        "created": stamp,
+        "pairs": [{
+            "id": str(a["id"]),
+            "before": clip(a["selectedText"], 600),
+            "after": clip(a["suggestedText"], 600),
+            "context_before": clip(a.get("contextBefore"), 120),
+            "context_after": clip(a.get("contextAfter"), 120),
+            "note": clip(a.get("note"), 300),
+        } for a in applied],
+    }
+    rel = f"{GOLDEN_DIR}/{slug}/{nnn}-{stamp}.json"
+    return rel, json.dumps(record, ensure_ascii=False, indent=2) + "\n"
+
+
 def _code(s: str, limit: int = 300) -> str:
     """Kullanıcı metnini PR gövdesine güvenle koymak için tek satırlık kod aralığı."""
     s = re.sub(r"\s+", " ", s).replace("`", "'").strip()
@@ -335,6 +374,13 @@ def process_pending(suggestions: list, repo: str, web, gh, tmp: str,
             _run(["git", "checkout", "--quiet", "-B", branch], cwd=work)
             with open(path, "w", encoding="utf-8") as f:
                 f.write(new_text)
+            # Altın set aday havuzu: kayıt PR'ın içinde gider, birleşince havuza girer.
+            g_rel, g_text = golden_record(slug, series, nnn, group[0].get("chapterTitle", ""),
+                                          branch, stamp, applied)
+            g_path = os.path.join(work, g_rel)
+            os.makedirs(os.path.dirname(g_path), exist_ok=True)
+            with open(g_path, "w", encoding="utf-8") as f:
+                f.write(g_text)
             name, mail = _identity()
             _run(["git", "add", "-A"], cwd=work)
             _run(["git", "-c", f"user.name={name}", "-c", f"user.email={mail}", "commit", "--quiet",
