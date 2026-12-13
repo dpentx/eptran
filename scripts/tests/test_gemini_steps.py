@@ -156,6 +156,24 @@ class Consistency(unittest.TestCase):
         self.assertIn(cr.MARKER, out)
         self.assertIn("kısmi", out)
 
+    def test_time_budget_stops_before_next_group_with_partial_report(self):
+        calls = {"n": 0}
+
+        def llm(system, user):
+            calls["n"] += 1
+            return json.dumps({"issues": []})
+        big = [(i, f"B{i}", "a" * 50_000) for i in range(1, 5)]
+        issues, done, total, stopped = cr.analyze(big, "", llm, budget=0)  # bütçe daha baştan dolu
+        self.assertEqual((calls["n"], done, stopped), (0, 0, "time"))
+        out = cr.render("kitap", issues, done, total, stopped)
+        self.assertIn("Süre bütçesi doldu", out)
+        self.assertNotIn("günlük kotası", out)
+
+    def test_quota_reason_is_distinguished_from_time(self):
+        issues, done, total, stopped = cr.analyze(self.CHAPTERS, "", lambda s, u: None)
+        self.assertEqual(stopped, "quota")
+        self.assertIn("günlük kotası", cr.render("k", issues, done, total, stopped))
+
     def test_group_count_is_bounded(self):
         many = [(i, f"B{i}", "a" * 30_000) for i in range(1, 60)]
         self.assertLessEqual(len(cr._groups(many)), cr.MAX_GROUPS + 1)

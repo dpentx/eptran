@@ -24,11 +24,16 @@ import json
 import os
 import re
 import sys
+import time
 
 MARKER = "<!-- eptran-consistency-report -->"
 GROUP_CHARS = 70_000
 MAX_GROUPS = 8
 MAX_ISSUES_PER_GROUP = 15
+# Toplam süre bütçesi (sn): Gemini dakika-kotası hatalarında istemci 20-100 sn bekleyip
+# yeniden dener; bütçe dolunca yeni grup başlatılmaz, o ana kadarki bulgularla kısmi
+# rapor yazılır. (Workflow zaman aşımından önce temiz çıkmak için.)
+DEFAULT_BUDGET_SECONDS = 240
 
 _SYSTEM = """Sen bir Türkçe çeviri editörüsün. Sana bir kitabın Türkçe çevirisinden birkaç bölüm
 ve (varsa) kitabın sözlüğü verilecek. Görevin YALNIZCA şu sorunları bulmak:
@@ -113,16 +118,24 @@ def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
-def analyze(chapters: list, glossary: str, llm) -> tuple:
-    """(bulgular, tamamlanan_grup, toplam_grup, kota_bitti_mi)."""
+def analyze(chapters: list, glossary: str, llm, budget: float = DEFAULT_BUDGET_SECONDS) -> tuple:
+    """(bulgular, tamamlanan_grup, toplam_grup, durma_nedeni).
+
+    durma_nedeni: False (hepsi tarandı), "quota" (Gemini günlük kotası bitti) ya da
+    "time" (süre bütçesi doldu).
+    """
     issues, done, quota_hit = [], 0, False
     groups = _groups(chapters)
+    started = time.monotonic()
     for group in groups:
+        if time.monotonic() - started >= budget:
+            quota_hit = "time"
+            break
         body = "\n\n".join(f"=== BÖLÜM {no} ===\n{text}" for no, _, text in group)
         user = (f"SÖZLÜK:\n{glossary or '(yok)'}\n\nBÖLÜMLER:\n{body}")
         raw = llm(_SYSTEM, user)
         if raw is None:
-            quota_hit = True
+            quota_hit = "quota"
             break
         done += 1
         try:
@@ -160,7 +173,10 @@ def analyze(chapters: list, glossary: str, llm) -> tuple:
 def render(slug: str, issues: list, done: int, total_groups: int, quota_hit: bool) -> str:
     lines = [MARKER, f"### Gemini tutarlılık raporu — `{slug}`", "",
              "_Danışmanlıktır: hiçbir dosya değiştirilmedi, merge'i etkilemez._", ""]
-    if quota_hit:
+    if quota_hit == "time":
+        lines += [f"> Süre bütçesi doldu (Gemini yavaş/kota beklemesi): {total_groups} gruptan "
+                  f"{done}'i tarandı, rapor kısmi.", ""]
+    elif quota_hit:
         lines += [f"> Gemini günlük kotası doldu: {total_groups} gruptan {done}'i tarandı, "
                   "rapor kısmi.", ""]
     if not issues:
@@ -203,7 +219,8 @@ def main():
     if not chapters:
         print(f"output/{args.slug}/ altında bölüm bulunamadı, rapor atlandı.")
         return 0
-    issues, done, total, quota_hit = analyze(chapters, _glossary(args.slug), llm)
+    budget = float(os.environ.get("CONSISTENCY_BUDGET_SECONDS") or DEFAULT_BUDGET_SECONDS)
+    issues, done, total, quota_hit = analyze(chapters, _glossary(args.slug), llm, budget=budget)
     report = render(args.slug, issues, done, total, quota_hit)
     with open(args.out, "w", encoding="utf-8") as f:
         f.write(report)
