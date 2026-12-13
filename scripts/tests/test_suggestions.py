@@ -344,6 +344,56 @@ class FlowTest(unittest.TestCase):
         self.assertGreater(errors, 0)
         self.assertEqual(FakeWeb.state["patches"], [])   # merged işaretlenmedi
 
+    def _release_gh(self, fail=False):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import test_epub_patch as tep  # make_epub yardımcısı
+
+        class ReleaseGh(FakeGh):
+            def __init__(inner):
+                super().__init__()
+                inner.uploads = []
+
+            def release_download_epub(inner, tag, dest_dir):
+                if fail:
+                    raise RuntimeError("release bulunamadı")
+                path = os.path.join(dest_dir, f"{tag}_tr.epub")
+                tep.make_epub(path)
+                return path
+
+            def release_upload(inner, tag, path):
+                with open(path, "rb") as f:
+                    inner.uploads.append((tag, os.path.basename(path), f.read()))
+        return ReleaseGh()
+
+    def test_reconcile_merged_refreshes_release_epub_in_place(self):
+        import io
+        import zipfile
+        url = "https://github.com/o/r/pull/7"
+        FakeWeb.state["suggestions"] = [S("e1", "a", "b", status="pr_open", prUrl=url, index=1)]
+        gh = self._release_gh()
+        gh.views[url] = {"state": "MERGED", "mergeCommit": {"oid": "abc123"}}
+        errors = sg.run(self.web, "x/y", gh=gh)
+        self.assertEqual(errors, 0)
+        self.assertEqual(len(gh.uploads), 1)
+        tag, name, data = gh.uploads[0]
+        self.assertEqual((tag, name), ("demo", "demo_tr.epub"))  # asset adı korunur
+        z = zipfile.ZipFile(io.BytesIO(data))
+        ch2 = z.read("EPUB/Text/chapter_002.xhtml").decode()
+        self.assertIn("<p>Sis çöktü ve herkes eve döndü.</p>", ch2)  # library'deki güncel metin
+        self.assertIn("Gitmeliyiz", ch2)
+        self.assertIn("<p>bir</p>", z.read("EPUB/Text/chapter_001.xhtml").decode())  # dokunulmadı
+        self.assertEqual(z.namelist()[0], "mimetype")
+
+    def test_epub_refresh_failure_does_not_break_site_update(self):
+        url = "https://github.com/o/r/pull/8"
+        FakeWeb.state["suggestions"] = [S("f1", "a", "b", status="pr_open", prUrl=url, index=1)]
+        gh = self._release_gh(fail=True)
+        gh.views[url] = {"state": "MERGED", "mergeCommit": {"oid": "abc123"}}
+        errors = sg.run(self.web, "x/y", gh=gh)
+        self.assertEqual(errors, 0)  # epub hatası çalıştırmayı başarısız saymaz
+        self.assertEqual([(p["id"], p["status"]) for p in FakeWeb.state["patches"]], [("f1", "merged")])
+        self.assertEqual(len(FakeWeb.state["ingests"]), 1)  # site yine yeniden okutuldu
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
