@@ -32,6 +32,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
+from lib import chapter_format, epub_patch
 from lib.library_publish import DEFAULT_LIBRARY_REPO, _clone_url, _gh, _run
 
 BRANCH_PREFIX = "oneri/"
@@ -218,6 +219,17 @@ class Gh:
     def pr_view(self, url: str) -> dict:
         return json.loads(_gh(["pr", "view", url, "--json", "state,mergeCommit"]))
 
+    def release_download_epub(self, tag: str, dest_dir: str):
+        """Yayımlanmış Release'teki epub'ı indirir, yolunu döner (yoksa None)."""
+        _gh(["release", "download", tag, "--repo", self.repo, "--pattern", "*.epub",
+             "--dir", dest_dir, "--clobber"])
+        files = [f for f in os.listdir(dest_dir) if f.endswith(".epub")]
+        return os.path.join(dest_dir, files[0]) if files else None
+
+    def release_upload(self, tag: str, path: str):
+        """Aynı adlı asset'in üzerine yazar (--clobber)."""
+        _gh(["release", "upload", tag, path, "--clobber", "--repo", self.repo])
+
     def open_suggestion_branches(self) -> list:
         out = _gh(["pr", "list", "--repo", self.repo, "--state", "open", "--limit", "100",
                    "--json", "headRefName"])
@@ -346,6 +358,29 @@ def process_pending(suggestions: list, repo: str, web, gh, tmp: str,
     return stats
 
 
+def refresh_release_epub(gh, work: str, series: str, slug: str, indexes: list, tmp: str) -> list:
+    """Release'teki epub'ta, birleşen düzeltmelerin bölümlerini yerinde değiştirir.
+
+    Bölüm metni library'nin güncel halinden (work) okunur; yani tekrar çalışması zararsızdır
+    (aynı sonucu üretir). indexes 0'dan başlar (öneri chapterIndex'i); epub'ta NNN = index+1.
+    """
+    dl = tempfile.mkdtemp(prefix="epub-", dir=tmp)
+    src = gh.release_download_epub(slug, dl)
+    if not src:
+        raise RuntimeError("Release'te epub yok")
+    chapters = {}
+    for idx in indexes:
+        nnn = f"{idx + 1:03d}"
+        with open(os.path.join(work, series, slug, f"{nnn}.txt"), encoding="utf-8") as f:
+            chapters[idx + 1] = chapter_format.parse_chapter(f"{nnn}.txt", f.read())
+    out_dir = os.path.join(dl, "out")
+    os.makedirs(out_dir)
+    out = os.path.join(out_dir, os.path.basename(src))  # asset adı değişmemeli
+    patched = epub_patch.patch_epub(src, out, chapters)
+    gh.release_upload(slug, out)
+    return patched
+
+
 def _finish(web, s: dict, status: str, dry_run: bool, stats: dict, log, pr_url: str = None):
     if log:
         print(f"  reddedildi: {log}")
@@ -390,6 +425,21 @@ def reconcile_open(suggestions: list, repo: str, web, gh, tmp: str) -> dict:
                 for s in group:
                     web.patch(s["id"], "merged")
                 stats["merged"] += len(group)
+                # İndirilebilir epub'ı da güncelle (yerinde bölüm değişimi). Site zaten
+                # güncel; epub başarısız olursa yalnızca uyarı: epub bir sürüm geride kalır.
+                if getattr(gh, "release_download_epub", None):
+                    by_book = {}
+                    for s in group:
+                        by_book.setdefault(s["sourceKey"], set()).add(s["chapterIndex"])
+                    for slug, idxs in by_book.items():
+                        try:
+                            series = find_series(work, slug)
+                            done_n = refresh_release_epub(gh, work, series, slug, sorted(idxs), tmp)
+                            stats["epub_refreshed"] = stats.get("epub_refreshed", 0) + 1
+                            print(f"  epub yenilendi: {slug}, bölümler {done_n}")
+                        except Exception as e:
+                            stats["epub_failed"] = stats.get("epub_failed", 0) + 1
+                            print(f"  Uyarı: {slug} epub'ı yenilenemedi (site güncel, epub eski kaldı): {e}")
             else:  # CLOSED (birleşmeden)
                 for s in group:
                     web.patch(s["id"], "rejected")
