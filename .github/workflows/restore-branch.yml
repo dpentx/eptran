@@ -13,8 +13,12 @@ on:
         required: true
         type: string
       pr:
-        description: "SHA'nın alınacağı PR numarası (refs/pull/<n>/head)"
-        required: true
+        description: "SHA'nın alınacağı PR numarası (refs/pull/<n>/head); sha verildiyse boş bırakılabilir"
+        required: false
+        type: string
+      sha:
+        description: "Doğrudan commit SHA (GitHub unreachable commit'i bir süre tutar; tam 40 karakter)"
+        required: false
         type: string
 
 permissions:
@@ -34,10 +38,18 @@ jobs:
         env:
           BRANCH: ${{ inputs.branch }}
           PR: ${{ inputs.pr }}
+          SHA: ${{ inputs.sha }}
         run: |
-          git fetch origin "+refs/pull/${PR}/head:refs/remotes/pr/${PR}"
-          sha="$(git rev-parse "refs/remotes/pr/${PR}")"
-          echo "PR #${PR} head: ${sha}"
-          git log -3 --format='%h %ad %s' --date=iso "${sha}"
+          if [ -n "$SHA" ]; then
+            # Dal silinince refs/pull/<n>/head da yeni dalın SHA'sına kayabilir; bu durumda
+            # eski commit'i SHA ile çekeriz.
+            git fetch --depth 1 origin "$SHA"
+            sha="$(git rev-parse FETCH_HEAD)"
+          else
+            git fetch origin "+refs/pull/${PR}/head:refs/remotes/pr/${PR}"
+            sha="$(git rev-parse "refs/remotes/pr/${PR}")"
+          fi
+          echo "head: ${sha}"
+          git log -3 --format='%h %ad %s' --date=iso "${sha}" || true
           git push --force origin "${sha}:refs/heads/${BRANCH}"
           echo "Geri getirildi: ${BRANCH} -> ${sha}"
