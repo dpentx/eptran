@@ -1,0 +1,43 @@
+name: Restore branch
+
+# Yanlışlıkla silinen bir dalı (özellikle PR kapanınca delete-merged-book-branch.yml'in
+# sildiği book/<slug> dalını) geri getirir. Bir PR'ın son commit'i GitHub'da
+# refs/pull/<n>/head altında kalır; SHA o ref'ten alınır (git ls-remote origin 'refs/pull/*/head').
+#
+# DAL VARSA ÜZERİNE YAZAR (--force). Yalnızca elle tetiklenir.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Geri getirilecek dal (örn. book/knh-12)"
+        required: true
+        type: string
+      pr:
+        description: "SHA'nın alınacağı PR numarası (refs/pull/<n>/head)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Restore branch from PR head
+        env:
+          BRANCH: ${{ inputs.branch }}
+          PR: ${{ inputs.pr }}
+        run: |
+          git fetch origin "+refs/pull/${PR}/head:refs/remotes/pr/${PR}"
+          sha="$(git rev-parse "refs/remotes/pr/${PR}")"
+          echo "PR #${PR} head: ${sha}"
+          git log -3 --format='%h %ad %s' --date=iso "${sha}"
+          git push --force origin "${sha}:refs/heads/${BRANCH}"
+          echo "Geri getirildi: ${BRANCH} -> ${sha}"
