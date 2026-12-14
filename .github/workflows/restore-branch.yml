@@ -51,5 +51,23 @@ jobs:
           fi
           echo "head: ${sha}"
           git log -3 --format='%h %ad %s' --date=iso "${sha}" || true
-          git push --force origin "${sha}:refs/heads/${BRANCH}"
-          echo "Geri getirildi: ${BRANCH} -> ${sha}"
+          if git push --force origin "${sha}:refs/heads/${BRANCH}"; then
+            echo "Geri getirildi: ${BRANCH} -> ${sha}"
+            exit 0
+          fi
+
+          # GitHub App'in 'workflows' izni yok: dal, main'den farklı bir .github/workflows
+          # içeriği taşıyorsa (eski bir dal main'in güncel workflow'larından geride kalır) doğrudan
+          # geri yazılamaz. Dalın VERİ dosyalarını (.github dışı) güncel main üzerine yeniden
+          # uygularız: sonuç = main + dalın değiştirdiği dosyalar (workflow'lara dokunulmaz).
+          echo "Doğrudan push reddedildi; veri dosyaları main üzerine yeniden uygulanıyor."
+          git fetch --unshallow --filter=blob:none origin main
+          git fetch --filter=blob:none origin "${sha}"
+          base="$(git merge-base origin/main "${sha}")"
+          echo "ortak ata: ${base}"
+          git checkout -B restored origin/main
+          git diff --name-only -z --diff-filter=ACMRT --no-renames "${base}" "${sha}" -- . ':(exclude).github' | xargs -0 -r git checkout "${sha}" --
+          git diff --name-only -z --diff-filter=D --no-renames "${base}" "${sha}" -- . ':(exclude).github' | xargs -0 -r git rm -q
+          git -c user.name="eptran-restore" -c user.email="restore@users.noreply.github.com" commit -m "restore: ${BRANCH} (veri dosyaları main üzerine yeniden uygulandı, kaynak ${sha})"
+          git push --force origin "restored:refs/heads/${BRANCH}"
+          echo "Geri getirildi (yeniden uygulanarak): ${BRANCH}"
