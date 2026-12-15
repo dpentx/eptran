@@ -25,7 +25,10 @@
     "Consort Lishu": "Lishu Hanım",
     "Vice Minister Lu": "Bakan Yardımcısı Lu",
     "Lihaku": "Lihaku",
-    "Haku-u": "Haku-u"
+    "Haku-u": "Haku-u",
+    "Small Lin": "Küçük Lin",
+    "Big Lin": "Büyük Lin",
+    "Onsou": "Onsou"
   },
   "terms": {
     "pleasure district": "zevk mahallesi",
@@ -43,13 +46,15 @@
     "Master Gyoku-ou": "Gyoku-ou Efendi",
     "Gold General": "Altın General",
     "Moon Prince": "Ay Prens",
-    "swertia tea": "swertia çayı"
+    "swertia tea": "swertia çayı",
+    "Yi clan": "Yi Klanı"
   },
   "style_notes": "Metin, karakterlerin fiziksel özelliklerini, sosyal statülerini ve kişilik dinamiklerini tanımlayan nesnel ve bilgilendirici bir biyografi tonu taşır. Çeviride unvanların ve ailevi ilişkilerin (evlatlık, biyolojik baba vb.) Türkçede doğal ve anlaşılır karşılıklarıyla aktarılmasına dikkat edilmelidir.",
   "summaries": [
     "Character Profiles: Maomao, eczacı geçmişiyle tanınan ve İmparator'un küçük kardeşi Jinshi'nin çevresinde yer alan ana karakterlerdir. Metin, bu iki ismin yanı sıra Basen, Gaoshun, İmparatoriçe Gyokuyou ve Lakan gibi saray ve orduyla bağlantılı diğer önemli figürlerin kişiliklerini ve aralarındaki ilişkileri tanımlar.",
     "Prologue: Çocuk, annesinin öğütleriyle kasabayı korumaya ve babası gibi güçlü olmaya kararlıdır. Bu prolog, kurak bir toprakta cesurca yaşayan ailenin, batı başkentini zenginleştirmek ve düşmanlardan korumak için büyüme ve güçlenme arzusunu anlatır.",
     "Chapter 1: Dried Fruit: Maomao, çekirge istilası sonrası yaşanan ilaç ve gıda kıtlığıyla başa çıkmak için Lihaku ve Chue ile birlikte çalışırken, yaklaşan hasat dönemine kadar sürecek açlık ve toplumsal gerilim risklerini değerlendirir.",
-    "Chapter 2: The Strategist Strikes!: Maomao, gece yarısı Jinshi’nin odasına çağrılır ve burada stratejistin yüzlerce yarım kalmış mektup taslağı arasında yoğun bir çalışma yürüttüğünü görür. Suiren, Maomao’dan Ay Prensini çağırmasını isterken, Jinshi’nin imparatorluk ailesi ve bürokrasiyle ilgili acil yazışmaları tamamlama çabası vurgulanır."
+    "Chapter 2: The Strategist Strikes!: Maomao, gece yarısı Jinshi’nin odasına çağrılır ve burada stratejistin yüzlerce yarım kalmış mektup taslağı arasında yoğun bir çalışma yürüttüğünü görür. Suiren, Maomao’dan Ay Prensini çağırmasını isterken, Jinshi’nin imparatorluk ailesi ve bürokrasiyle ilgili acil yazışmaları tamamlama çabası vurgulanır.",
+    "Chapter 3: Big Lin: Maomao, Chue tarafından Büyük Lin'in evine götürülür ve burada yaşlı, titrek ama otoriter bir adamla shogi oynayan tuhaf stratejisti tanır. Maomao, çekirge istilası nedeniyle kısıtlı olan lüks ortamda, stratejistin oyun esnasındaki iştahlı davranışını ve Chue'nin hamle yorumlarını gözlemleyerek bekler."
   ]
 }
