@@ -28,7 +28,8 @@
     "Haku-u": "Haku-u",
     "Small Lin": "Küçük Lin",
     "Big Lin": "Büyük Lin",
-    "Onsou": "Onsou"
+    "Onsou": "Onsou",
+    "Yao": "Yao"
   },
   "terms": {
     "pleasure district": "zevk mahallesi",
@@ -50,14 +51,15 @@
     "Yi clan": "Yi Klanı",
     "Board of Rites": "Ritler Kurulu",
     "freak strategist": "deli stratejist",
-    "I-sei Province": "I-sei Eyaleti"
+    "I-sei Province": "I-sei Eyaleti",
+    "Kaou": "Kaou"
   },
   "style_notes": "Metin, karakterlerin fiziksel özelliklerini, sosyal statülerini ve kişilik dinamiklerini tanımlayan nesnel ve bilgilendirici bir biyografi tonu taşır. Çeviride unvanların ve ailevi ilişkilerin (evlatlık, biyolojik baba vb.) Türkçede doğal ve anlaşılır karşılıklarıyla aktarılmasına dikkat edilmelidir.",
   "summaries": [
-    "Prologue: Çocuk, annesinin öğütleriyle kasabayı korumaya ve babası gibi güçlü olmaya kararlıdır. Bu prolog, kurak bir toprakta cesurca yaşayan ailenin, batı başkentini zenginleştirmek ve düşmanlardan korumak için büyüme ve güçlenme arzusunu anlatır.",
     "Chapter 1: Dried Fruit: Maomao, çekirge istilası sonrası yaşanan ilaç ve gıda kıtlığıyla başa çıkmak için Lihaku ve Chue ile birlikte çalışırken, yaklaşan hasat dönemine kadar sürecek açlık ve toplumsal gerilim risklerini değerlendirir.",
     "Chapter 2: The Strategist Strikes!: Maomao, gece yarısı Jinshi’nin odasına çağrılır ve burada stratejistin yüzlerce yarım kalmış mektup taslağı arasında yoğun bir çalışma yürüttüğünü görür. Suiren, Maomao’dan Ay Prensini çağırmasını isterken, Jinshi’nin imparatorluk ailesi ve bürokrasiyle ilgili acil yazışmaları tamamlama çabası vurgulanır.",
     "Chapter 3: Big Lin: Maomao, Chue tarafından Büyük Lin'in evine götürülür ve burada yaşlı, titrek ama otoriter bir adamla shogi oynayan tuhaf stratejisti tanır. Maomao, çekirge istilası nedeniyle kısıtlı olan lüks ortamda, stratejistin oyun esnasındaki iştahlı davranışını ve Chue'nin hamle yorumlarını gözlemleyerek bekler.",
-    "Chapter 4: Small Lin: Maomao, harita üzerinde ilerlemeyi sürdürürken Onsou, Ay Prens’in konuğu olan Bakan Yardımcısı Lu’nun gecikmesini bildirir. Maomao, tuhaf stratejist olan yaşlı adamla aralarına atıştırmalık tepsi koyarak sınır çizer ve on yedi yıl önceki batı başkentine dair bilgi ister."
+    "Chapter 4: Small Lin: Maomao, harita üzerinde ilerlemeyi sürdürürken Onsou, Ay Prens’in konuğu olan Bakan Yardımcısı Lu’nun gecikmesini bildirir. Maomao, tuhaf stratejist olan yaşlı adamla aralarına atıştırmalık tepsi koyarak sınır çizer ve on yedi yıl önceki batı başkentine dair bilgi ister.",
+    "Chapter 6: From the Capital: Batı başkentindeki beklenmedik böcek istilası nedeniyle Lahan, I-sei Eyaleti'ne acil destek sağlamak zorunda kalır ve bu durum iş yükünü ciddi şekilde artırır. Lahan, batılılara yönelik önyargılı şikayetlerde bulunan Birinci Meslektaş'ı, onun için kritik olan bir bürokratik bağlantıyı devralma teklifiyle ikna eder."
   ]
 }
