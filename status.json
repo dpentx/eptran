@@ -1,15 +1,15 @@
 {
-  "status": "running",
+  "status": "completed",
   "book": "knh-11",
   "epub_file": "knh-11.epub",
   "branch": "book/knh-11",
   "source_type": "epub",
   "total": 27,
   "completed": 27,
-  "current_chapter": "Copyright",
+  "current_chapter": "",
   "started_at": "2026-12-15T14:15:11.094198+00:00",
   "queue_mode": true,
   "series": "kusuriya",
-  "updated_at": "2026-12-16T09:08:42.481498+00:00",
+  "updated_at": "2026-12-16T09:08:46.273295+00:00",
   "library_series": "kusuriya"
 }
