@@ -10,12 +10,13 @@
   "started_at": "2026-12-15T14:15:11.094198+00:00",
   "queue_mode": true,
   "series": "kusuriya",
-  "updated_at": "2026-12-16T09:27:20.543505+00:00",
+  "updated_at": "2026-12-16T09:27:25.278078+00:00",
   "library_series": "kusuriya",
   "review_status": "completed",
   "review_total": 27,
   "review_completed": 27,
   "review_current": "",
   "qa_status": "completed",
-  "convert_status": "running"
+  "convert_status": "completed",
+  "epub_output": "output/knh-11/knh-11_tr.epub"
 }
