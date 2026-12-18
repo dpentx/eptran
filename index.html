@@ -880,12 +880,21 @@
       // bize kısa ömürlü (yaklaşık 1 saat), SADECE bu repoya, SADECE
       // Contents+Actions iznine sahip bir GitHub App token'ı döner.
       // Kalıcı GH_PAT hiçbir zaman tarayıcıya çıkmıyor.
-      const startRes = await fetch('/api/upload', {
+      const startUpload = (overwrite) => fetch('/api/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: selectedFile.name, secret }),
+        body: JSON.stringify({ filename: selectedFile.name, secret, overwrite: !!overwrite }),
       });
-      const startData = await startRes.json();
+      let startRes = await startUpload(false);
+      let startData = await startRes.json();
+      // Bu cilt zaten çevrilmişse eski çevirinin üstüne sessizce yazmayalım: onay iste.
+      if (startRes.status === 409 && startData.code === 'exists') {
+        if (!window.confirm(startData.error + '\n\nEski çeviri yeni çeviriyle değiştirilecek.')) {
+          throw new Error('Yükleme iptal edildi (mevcut çeviri korundu).');
+        }
+        startRes = await startUpload(true);
+        startData = await startRes.json();
+      }
       if (startRes.status === 401) {
         sessionStorage.removeItem('eptran_upload_secret');
         throw new Error('Şifre yanlış — tekrar dene.');
