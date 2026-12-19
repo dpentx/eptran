@@ -14,7 +14,7 @@ import re
 import subprocess
 
 DEFAULT_LIBRARY_REPO = "dpentx/eptran-library"
-_CHAPTER_RE = re.compile(r"^([^/.][^/]*)/([^/]+)/\d{3}\.txt$")  # nokta öneklilerı (.golden) atla
+_CHAPTER_RE = re.compile(r"^([^/.][^/]*)/([^/]+)/\d{3}\.txt$")  # nokta öneklileri (.golden) atla
 
 
 def slugs_from_library_tree(paths: list) -> set:
