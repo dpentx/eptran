@@ -17,7 +17,7 @@ import ebooklib
 from ebooklib import epub
 from bs4 import BeautifulSoup
 
-from lib import boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls
+from lib import boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books
 from lib.git_utils import (
     write_status, trigger_workflow, create_book_branch,
     list_active_book_branches, peek_remote_file, is_stale_running, git_push,
@@ -640,6 +640,14 @@ def _scan_and_nudge_active_books() -> None:
         # kota ertesi gün sıfırlanınca qa_audit.py checkpoint'ten
         # (.qa_progress.json) devam eder, elle müdahale gerekmez.
         qa_status = status.get("qa_status")
+        qa_auto = qa_mode.qa_auto_enabled()
+        if not qa_auto:
+            # QA otomatik değil (QA_AUTO=1 değil): review bitince ciltleme doğrudan başlar.
+            # Bu tarama, tetiklemenin kaçırıldığı durumlarda güvenlik ağıdır.
+            if qa_mode.convert_due(status):
+                print(f"[{branch}] ciltleme (epub) bekliyor (QA kapalı) — convert dürtülüyor.")
+                trigger_workflow("convert.yml", branch=branch)
+            continue
         if review_status == "completed" and qa_status != "completed":
             if qa_status == "running" and not is_stale_running(status):
                 continue  # aktif çalışıyor, dokunma
@@ -752,6 +760,9 @@ def main():
     try:
         from lib import intake
         taken = [b.removeprefix("book/") for b in list_active_book_branches()]
+        # Aynı cilt daha önce çevrilip yayımlanmışsa Gemini'nin seçtiği kısa ad onun üstüne
+        # yazmasın (eptran main output/ ve library main).
+        taken += sorted(existing_books.existing_slugs())
         intake_info = intake.run(chapters, book_meta, input_file, series_slug, taken)
     except Exception as e:  # ön tanıma asla çeviriyi başlatmayı engellememeli
         print(f"Uyarı: Gemini ön tanıma atlandı ({type(e).__name__}: {e}).")
