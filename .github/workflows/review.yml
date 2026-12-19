@@ -29,6 +29,9 @@ jobs:
     # (bkz. scripts/lib/library_sync.py). Tanımsızsa/0 ise eski davranış.
     env:
       LIBRARY_SYNC: ${{ vars.LIBRARY_SYNC || '0' }}
+      # QA (Gemini) otomatik zincirde mi? Varsayılan HAYIR: review bitince doğrudan ciltleme.
+      # QA_AUTO=1 ile review sonrası qa.yml çalışır (bkz. scripts/lib/qa_mode.py).
+      QA_AUTO: ${{ vars.QA_AUTO || '0' }}
 
     steps:
       - name: Generate app token

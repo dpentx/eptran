@@ -26,6 +26,36 @@ function slugify(filename) {
   return noExt.replace(/[^\w-]/g, "_");
 }
 
+// Library ağacında '<seri>/<slug>/NNN.txt' yollarını eşleyen regex (nokta öneklileri, ör.
+// .golden/, seri sayılmaz). slug içindeki özel karakterler kaçırılır.
+export function bookChapterRegex(slug) {
+  const esc = slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp("^[^/.][^/]*/" + esc + "/\\d{3}\\.txt$");
+}
+
+// Aynı cilt daha önce çevrilip yayımlanmış mı? (eptran main output/<slug>/ ya da library main
+// <seri>/<slug>/NNN.txt.) Tekrar yükleme eski çeviriyi sessizce ezmesin diye start aşamasında
+// onay istenir. Kontrol yapılamazsa (ağ/izin) boş döner: yükleme kilitlenmesin.
+async function existingBookLocations(gh, token, slug) {
+  const found = [];
+  try {
+    const r = await gh(`/contents/output/${encodeURIComponent(slug)}?ref=${process.env.GH_BRANCH || "main"}`);
+    if (r.ok) found.push("eptran (output/)");
+  } catch {}
+  try {
+    const lib = process.env.LIBRARY_REPO || "dpentx/eptran-library";
+    const r = await fetch(`https://api.github.com/repos/${lib}/git/trees/main?recursive=1`, {
+      headers: { Authorization: `token ${token}` },
+    });
+    if (r.ok) {
+      const data = await r.json();
+      const re = bookChapterRegex(slug);
+      if ((data.tree || []).some((t) => re.test(t.path || ""))) found.push("eptran-library");
+    }
+  } catch {}
+  return found;
+}
+
 function base64url(buf) {
   return Buffer.from(buf)
     .toString("base64")
@@ -237,6 +267,18 @@ export default async function handler(req, res) {
 
     if (names.includes(`book/${slug}`))
       return res.status(409).json({ error: "Bu kitap zaten çevriliyor" });
+
+    // Daha önce çevrilip yayımlanmış bir cilt mi? Onay (overwrite: true) olmadan üstüne yazma.
+    if (!body.overwrite) {
+      const existing = await existingBookLocations(gh, TOKEN, slug);
+      if (existing.length)
+        return res.status(409).json({
+          code: "exists",
+          slug,
+          locations: existing,
+          error: `"${slug}" zaten çevrilmiş (${existing.join(", ")}). Üzerine yazılsın mı?`,
+        });
+    }
 
     const hasActiveBook = await hasBookInProgress(gh, names);
     const otherQueue = names.filter((n) => n.startsWith("queue/") && n !== queueBranch);

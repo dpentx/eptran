@@ -22,6 +22,7 @@ import os
 import time
 
 from lib import boilerplate, groq_client as gc, memory as mem, review_fix
+from lib import qa_mode
 from lib.git_utils import read_status, write_status, is_stale_running, trigger_workflow, current_branch
 from lib import dictionary
 
@@ -193,14 +194,21 @@ def main():
     # bitince önce qa.yml tetikleniyor; o da (denetim + Qwen düzeltmeleri +
     # seri önerisi bitince) convert.yml'i kendisi tetikliyor — böylece
     # epub, QA düzeltmeleri UYGULANMIŞ haliyle ciltleniyor.
-    print("Review tamamlandı. QA denetimi (Gemini) tetikleniyor...")
-    trigger_workflow(
-        "qa.yml",
-        branch=current_branch(),
-        slug=book_slug,
-        apply_fixes="true",
-        run_series_suggest="true",
-    )
+    # QA (Gemini) varsayılan olarak otomatik zincirde DEĞİL (QA_AUTO=1 ile açılır): bir kitapta
+    # bölüm başına bir istek harcayıp günlük kotayı tüketiyor (bkz. lib/qa_mode.py).
+    if qa_mode.qa_auto_enabled():
+        print("Review tamamlandı. QA denetimi (Gemini) tetikleniyor...")
+        trigger_workflow(
+            "qa.yml",
+            branch=current_branch(),
+            slug=book_slug,
+            apply_fixes="true",
+            run_series_suggest="true",
+        )
+    else:
+        print("Review tamamlandı. QA otomatik değil (QA_AUTO=1 değil); ciltleme tetikleniyor. "
+              "QA gerekirse qa.yml elle çalıştırılabilir.")
+        trigger_workflow("convert.yml", branch=current_branch())
 
 
 if __name__ == "__main__":
