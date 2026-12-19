@@ -90,6 +90,14 @@ yeni bir dersi bulunca buraya ekle.
   `web-ingest-on-merge.yml`. Web-ingest metni staging varsa oradan, yoksa library
   `main`'inden okur. Promote'tan önce kitabın `staging/<slug>` dalının library'de
   durduğunu kontrol et.
+- QA (Gemini denetimi) varsayılan olarak otomatik zincirde DEĞİL: `QA_AUTO` repo değişkeni `1` değilse review
+  bitince doğrudan ciltleme (`convert.yml`) başlar, `qa.yml` yalnızca elle çalışır (`lib/qa_mode.py`).
+  Sebep: QA bölüm başına bir Gemini isteği harcar, ücretsiz kota günde ~20/proje; açıkken kota tükenir,
+  kitap QA'da takılır, ön tanıma ve tutarlılık raporuna kota kalmaz.
+- Aynı cildin tekrar yüklenmesi eski çeviriyi sessizce ezmesin: `/api/upload` start aşamasında slug eptran
+  main `output/<slug>/` ya da library main `<seri>/<slug>/` olarak zaten varsa 409 (`code: "exists"`) döner,
+  arayüz onay ister ve `overwrite: true` ile yeniden dener. Gemini ön tanıma da mevcut slug'ları (
+  `lib/existing_books.py`) kullanılmış sayıp çakışan bir kısa ad seçmez.
 - Gemini adımları (2, ikisi de FAIL-SOFT; kota ~20 istek/gün/proje, bu yüzden az çağrı):
   (1) Çeviri BAŞLAMADAN (`translate.py` → `lib/intake.py`, tek istek): seri, cilt, library uyumlu
   kısa ad (`<önek>-<cilt>`, önek `series/<slug>.json`'daki `book_prefix`'ten, yoksa seri slug'ı)
