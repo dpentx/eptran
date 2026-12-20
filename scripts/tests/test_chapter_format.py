@@ -43,6 +43,47 @@ SAMPLES = {
 }
 
 
+# Ön/arka sayfalar (knh-11 hatası): başlık KODLA sözlükten gelir, modelin ilk satırı başlık sayılmaz.
+GENERIC_SAMPLES = {
+    # Alt başlık ünlemle bitiyordu: eskiden başlık İngilizce kaynak başlığı olarak kalıyordu.
+    "026.txt": ("# Translator’s Notes – The Apothecary Diaries vol. 11\n\nŞogi’yi Gösterin!\n\nMerhaba.\n",
+                "Çevirmen Notları", "Şogi’yi Gösterin!\n\nMerhaba."),
+    # Alt satır (kitap adı) eskiden başlık sanılıyordu.
+    "027.txt": ("# Copyright\n\nEczacının Günlükleri: Cilt 11\n\nYazan: Natsu Hyuuga\n",
+                "Telif Hakkı", "Eczacının Günlükleri: Cilt 11\n\nYazan: Natsu Hyuuga"),
+    # Model başlığı doğru yazmış: satır başlık olarak tüketilir, gövdede tekrarlanmaz.
+    "001.txt": ("# Character Profiles\n\nKarakter Tanımları\n\nMaomao: eczacı.\n",
+                "Karakter Tanımları", "Maomao: eczacı."),
+    # Model sözlükteki başlıkla BAŞLAYAN uzun bir başlık yazmış.
+    "028.txt": ("# Translator’s Notes\n\nÇevirmen Notları – 11. Cilt\n\nMetin.\n",
+                "Çevirmen Notları", "Metin."),
+}
+
+
+class GenericPageTitleTest(unittest.TestCase):
+    def test_generic_pages_get_title_from_dictionary(self):
+        for fname, (content, want_title, want_body) in GENERIC_SAMPLES.items():
+            title, body = parse_chapter(fname, content)
+            self.assertEqual(title, want_title, fname)
+            self.assertEqual(body, want_body, fname)
+
+    def test_generic_pages_idempotent_through_published_form(self):
+        for fname, (content, want_title, _) in GENERIC_SAMPLES.items():
+            once = to_published(fname, content)
+            self.assertEqual(to_published(fname, once), once, fname)
+            self.assertTrue(once.startswith(want_title + "\n\n"), fname)
+
+    def test_no_english_title_leaks_for_generic_pages(self):
+        for fname, (content, _, _) in GENERIC_SAMPLES.items():
+            self.assertNotIn("Translator", to_published(fname, content).split("\n")[0])
+            self.assertNotIn("Copyright", to_published(fname, content).split("\n")[0])
+
+    def test_story_chapters_unchanged(self):
+        # Ana hikâye bölümleri sözlükten etkilenmez (eski davranış).
+        title, body = parse_chapter("002.txt", SAMPLES["002.txt"])
+        self.assertEqual(title, "Bölüm 2: Stratejist Hamle Yapıyor!")
+
+
 class ChapterFormatTest(unittest.TestCase):
     def test_working_to_published(self):
         out = to_published("001.txt", WORKING)

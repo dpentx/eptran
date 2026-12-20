@@ -90,6 +90,11 @@ yeni bir dersi bulunca buraya ekle.
   `web-ingest-on-merge.yml`. Web-ingest metni staging varsa oradan, yoksa library
   `main`'inden okur. Promote'tan önce kitabın `staging/<slug>` dalının library'de
   durduğunu kontrol et.
+- Başlık kuralları KODLA çözülür (model ne yazarsa yazsın): numaralı/prolog türü başlıklar `lib/chapter_titles.py`
+  şablonuyla; ÖN/ARKA SAYFALAR (Copyright, Translator's Notes, Character Profiles, ...) ise oradaki `_GENERIC`
+  sözlüğünden (kaynak başlığına göre), modelin ilk satırı başlık sayılmaz. Başlık/gövde ayrıştırması tek
+  yerde: `lib/chapter_format.parse_chapter` (convert.py ve library yayın biçimi onu kullanır). Yeni bir ön/arka
+  sayfa türü İngilizce başlıkla epub'a sızarsa `pr_check.py` "epub başlığı İngilizce görünüyor" der; sözlüğe ekle.
 - QA (Gemini denetimi) varsayılan olarak otomatik zincirde DEĞİL: `QA_AUTO` repo değişkeni `1` değilse review
   bitince doğrudan ciltleme (`convert.yml`) başlar, `qa.yml` yalnızca elle çalışır (`lib/qa_mode.py`).
   Sebep: QA bölüm başına bir Gemini isteği harcar, ücretsiz kota günde ~20/proje; açıkken kota tükenir,

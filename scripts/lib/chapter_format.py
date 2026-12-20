@@ -30,7 +30,7 @@ scripts/tests/test_chapter_format.py ikisini aynı girdilerle karşılaştırır
 """
 import re
 
-from lib.chapter_titles import normalize_title
+from lib.chapter_titles import generic_title, is_generic_title_line, normalize_title
 
 
 def _normalize(s: str) -> str:
@@ -46,6 +46,17 @@ def parse_chapter(fname: str, content: str) -> tuple:
     else:
         raw_title = fname
         body_raw = content.strip()
+
+    # Ön/arka sayfa (Copyright, Translator's Notes, Character Profiles...): başlık KODLA sözlükten
+    # gelir. Eskiden modelin ilk satırı noktalama sezgisiyle başlık sayılıyordu; alt başlık ünlemle
+    # bitince İngilizce kaynak başlığı epub'a gidiyor, "Copyright"ta ise alt satır başlık oluyordu.
+    src_header = lines[0].lstrip("#").strip() if lines[0].startswith("#") else ""
+    gen = generic_title(src_header) if src_header else None
+    if gen:
+        gl = body_raw.split("\n", 1)
+        if is_generic_title_line(gen, gl[0]):
+            body_raw = gl[1].strip() if len(gl) > 1 else ""
+        return gen, body_raw
 
     body_lines = body_raw.split("\n", 1)
     first_line = body_lines[0].strip()
@@ -63,7 +74,6 @@ def parse_chapter(fname: str, content: str) -> tuple:
         raw_title = first_line
         body_raw = body_lines[1].strip() if len(body_lines) > 1 else ""
 
-    src_header = lines[0].lstrip("#").strip() if lines[0].startswith("#") else ""
     raw_title = normalize_title(raw_title, src_header)
     return raw_title, body_raw
 

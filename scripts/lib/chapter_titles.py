@@ -46,6 +46,68 @@ _SPECIAL = [
 ]
 
 
+# ÖN/ARKA SAYFA BAŞLIKLARI (numarasız, hikâye dışı): kaynak başlığı bunlardan biriyse Türkçe
+# karşılığı KODLA belirlenir; modelin ilk satırı başlık sayılmaz (knh-11: "Translator's Notes"
+# için modelin ürettiği ilk satır alt başlıktı ("Şogi'yi Gösterin!") ve ünlemle bittiği için
+# başlık sayılmayıp İngilizce kaynak başlığı epub'a gitti; "Copyright" için de alt satır
+# ("Eczacının Günlükleri: Cilt 11") başlık sanıldı). Sıra önemli: ilk eşleşen kazanır.
+_GENERIC = [
+    (re.compile(r"^\s*character\s+profiles?\b", re.IGNORECASE), "Karakter Tanımları"),
+    (re.compile(r"^\s*cast\s+of\s+characters\b", re.IGNORECASE), "Karakterler"),
+    (re.compile(r"^\s*copyright\b", re.IGNORECASE), "Telif Hakkı"),
+    (re.compile(r"^\s*translator[’']?s?[’']?\s+notes?\b", re.IGNORECASE), "Çevirmen Notları"),
+    (re.compile(r"^\s*editor[’']?s?[’']?\s+notes?\b", re.IGNORECASE), "Editörün Notları"),
+    (re.compile(r"^\s*(?:table\s+of\s+)?contents\b", re.IGNORECASE), "İçindekiler"),
+    (re.compile(r"^\s*introduction\b", re.IGNORECASE), "Giriş"),
+    (re.compile(r"^\s*dedication\b", re.IGNORECASE), "İthaf"),
+    (re.compile(r"^\s*acknowledge?ments?\b", re.IGNORECASE), "Teşekkürler"),
+    (re.compile(r"^\s*about\s+the\s+author\b", re.IGNORECASE), "Yazar Hakkında"),
+    (re.compile(r"^\s*title\s+page\b", re.IGNORECASE), "Başlık Sayfası"),
+    (re.compile(r"^\s*maps?\b", re.IGNORECASE), "Harita"),
+    (re.compile(r"^\s*glossary\b", re.IGNORECASE), "Sözlük"),
+    (re.compile(r"^\s*appendix\b", re.IGNORECASE), "Ek"),
+    (re.compile(r"^\s*credits\b", re.IGNORECASE), "Emeği Geçenler"),
+]
+
+# Modelin bu sayfalar için yazabileceği Türkçe başlık biçimleri (ilk satır bunlardan biriyse
+# o satır başlık satırıdır ve gövdeden çıkarılır). Ayrıca satır sözlük başlığıyla BAŞLIYORSA
+# (örn. "Çevirmen Notları – Eczacının Günlükleri 11. Cilt") da başlık sayılır.
+_GENERIC_ALIASES = {
+    "Karakter Tanımları": ["Karakter Profilleri", "Karakterler", "Karakter Tanıtımları"],
+    "Telif Hakkı": ["Telif Hakları", "Telif", "Telif Hakkı Bilgisi"],
+    "Çevirmen Notları": ["Çevirmenin Notları", "Çevirmen Notu", "Çevirmenin Notu"],
+    "Editörün Notları": ["Editör Notları", "Editörün Notu"],
+    "İçindekiler": ["İçerik", "Fihrist"],
+    "Giriş": ["Tanıtım", "Önsöz"],
+    "Teşekkürler": ["Teşekkür", "Minnettarlık"],
+    "Yazar Hakkında": ["Yazar Üzerine", "Yazarın Hakkında"],
+}
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\W+", "", (s or "").lower())
+
+
+def generic_title(source_title: str):
+    """Kaynak başlığı bilinen bir ön/arka sayfa başlığıysa Türkçe karşılığını, yoksa None döner."""
+    line = (source_title or "").strip().lstrip("#").strip()
+    if not line:
+        return None
+    for rx, tr in _GENERIC:
+        if rx.match(line):
+            return tr
+    return None
+
+
+def is_generic_title_line(tr_title: str, line: str) -> bool:
+    """Modelin ilk satırı bu sayfanın başlık satırı mı? (alias ya da başlıkla başlayan kısa satır)"""
+    n = _norm(line)
+    if not n or len(line.strip()) >= 120:
+        return False
+    names = [tr_title] + _GENERIC_ALIASES.get(tr_title, [])
+    return any(n == _norm(x) or n.startswith(_norm(x)) for x in names)
+
+
 def _to_int(num: str):
     num = num.lower()
     if num.isdigit():
@@ -152,6 +214,15 @@ def enforce_title_line(source_title: str, translation: str, translate_fn=None):
     text = translation.lstrip("\n")
     first, _, rest = text.partition("\n")
     rest = rest.lstrip("\n")
+
+    # Ön/arka sayfa (Copyright, Translator's Notes...): başlık sözlükten gelir; modelin ilk satırı
+    # başlıksa onunla değiştirilir, değilse (alt başlık/gövde) olduğu gibi gövdede kalır.
+    gen = generic_title(source_title)
+    if gen:
+        if is_generic_title_line(gen, first):
+            return gen + ("\n\n" + rest if rest else ""), None
+        return gen + "\n\n" + text, None
+
     sp = parse(source_title) if source_title else None
 
     if parse(first) is not None:
@@ -217,4 +288,13 @@ if __name__ == "__main__":
     assert out == "Bölüm 4: Tilki\n\nMetin" and w is None, out
     out, w = enforce_title_line("* * *", "Metin burada.")
     assert out == "Metin burada." and w is None
+    # ön/arka sayfa: başlık sözlükten gelir, modelin alt başlığı gövdede kalır (knh-11)
+    out, w = enforce_title_line("Copyright", "Eczacının Günlükleri: Cilt 11\n\nYazan: X")
+    assert out == "Telif Hakkı\n\nEczacının Günlükleri: Cilt 11\n\nYazan: X" and w is None, out
+    out, w = enforce_title_line("Translator’s Notes – Vol. 11", "Şogi’yi Gösterin!\n\nMerhaba.")
+    assert out == "Çevirmen Notları\n\nŞogi’yi Gösterin!\n\nMerhaba.", out
+    # model başlığı zaten doğru yazdıysa tekrarlanmaz
+    out, w = enforce_title_line("Character Profiles", "Karakter Tanımları\n\nMaomao")
+    assert out == "Karakter Tanımları\n\nMaomao", out
+    assert generic_title("Chapter 4: The Fox") is None and generic_title("Prologue") is None
     print("chapter_titles: tüm testler geçti")
