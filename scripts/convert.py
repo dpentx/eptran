@@ -9,7 +9,7 @@ from bs4 import BeautifulSoup
 from lxml import etree
 
 from lib.git_utils import read_status, write_status, open_pr, current_branch
-from lib.chapter_titles import normalize_title
+from lib.chapter_format import parse_chapter
 from lib.web_ingest import push_book
 
 STATUS_FILE = "status.json"
@@ -20,7 +20,13 @@ def normalize(s):
 
 
 def load_txt_chapters(output_dir):
-    """Load translated txt files in order."""
+    """Load translated txt files in order.
+
+    Başlık/gövde ayrıştırması lib/chapter_format.parse_chapter'da TEK yerde durur (library'ye
+    yayın biçimi dönüşümü ve epub aynı kuralı kullansın diye; eskiden iki kopya vardı ve
+    ayrışabiliyordu). Kural geçmişi (knh-11 ünlemli başlık, genel ön/arka sayfa başlıkları)
+    orada ve lib/chapter_titles.py'de belgelidir.
+    """
     txt_files = sorted(
         [f for f in os.listdir(output_dir) if f.endswith(".txt")]
     )
@@ -29,47 +35,8 @@ def load_txt_chapters(output_dir):
         path = os.path.join(output_dir, fname)
         with open(path, encoding="utf-8") as f:
             content = f.read()
-
-        lines = content.split("\n", 2)
-        if lines[0].startswith("#"):
-            raw_title = lines[0].lstrip("#").strip()
-            body_raw = lines[2].strip() if len(lines) > 2 else ""
-        else:
-            raw_title = fname
-            body_raw = content.strip()
-
-        body_lines = body_raw.split("\n", 1)
-        first_line = body_lines[0].strip()
-
-        # NOT (Ağustos 2026, gerçek üretim hatası — knh-11): Eskiden
-        # burada SADECE "satır nokta/ünlem/soru işaretiyle bitmiyor mu"
-        # kontrolüne bakılıyordu — bu, "Bölüm 2: Stratejist Hamle
-        # Yapıyor!" gibi ÜNLEMLE BİTEN meşru bir başlığı "gerçek bir
-        # cümle, başlık değil" sanıp reddediyordu; sonuç: Türkçe başlık
-        # yerine İngilizcesi ("# " satırı) epub'a öyle gidiyordu. Artık
-        # "Bölüm N:" / "Chapter N:" kalıbına uyan satırlar, sonunda
-        # noktalama olsa bile HER ZAMAN başlık sayılıyor — bu, projede
-        # zaten kurulu olan tek geçerli başlık biçimiyle birebir örtüşüyor.
-        looks_like_chapter_heading = bool(
-            re.match(r'^(bölüm|chapter)\s+\S+', first_line, re.IGNORECASE)
-        )
-
-        if normalize(first_line) and normalize(first_line) == normalize(raw_title):
-            body_raw = body_lines[1].strip() if len(body_lines) > 1 else ""
-        elif normalize(first_line) and len(first_line) < 120 and (
-            looks_like_chapter_heading
-            or not first_line.endswith((".", "!", "?", "…"))
-        ):
-            raw_title = first_line
-            body_raw = body_lines[1].strip() if len(body_lines) > 1 else ""
-
-        # Başlığı TEK şablona oturt ("Bölüm N: Başlık") — eski/elle düzenlenmiş
-        # dosyalarda "Chapter N" ya da farklı ayraçlar kalmış olabilir.
-        # Başlık kalıbına uymayanlara ("* * *", "Çevirmen Notları") dokunmaz.
-        src_header = lines[0].lstrip("#").strip() if lines[0].startswith("#") else ""
-        raw_title = normalize_title(raw_title, src_header)
-
-        chapters.append({"filename": fname, "title": raw_title, "body": body_raw})
+        title, body = parse_chapter(fname, content)
+        chapters.append({"filename": fname, "title": title, "body": body})
     return chapters
 
 

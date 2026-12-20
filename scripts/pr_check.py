@@ -106,6 +106,19 @@ def check_book(slug: str) -> list:
         problems.append(f"input/.originals/{slug}.epub|.pdf bulunamadı — "
                         f"epub yeniden derlenip doğrulanamadı.")
 
+    # 2b) epub'a GERÇEKTEN giden (çözümlenmiş) başlıklar. Madde 3 yalnızca dosyadaki Türkçe başlık
+    #     satırına bakar ve ana hikâye dışı sayfaları (çevirmen notu, telif...) kasıtlı atlar; bu
+    #     yüzden knh-11'de "Translator's Notes" başlığı İngilizce kalıp epub'ın içindekiler
+    #     listesine girdi, kimse fark etmedi. Burada hiçbir sayfa atlanmaz.
+    english_nav = [(c["filename"], c["title"]) for c in chapters if _english_looking_title(c["title"])]
+    if english_nav:
+        listed = "; ".join(f"{f}: {t!r}" for f, t in english_nav[:8])
+        more = f" (+{len(english_nav) - 8} tane daha)" if len(english_nav) > 8 else ""
+        problems.append(
+            f"{len(english_nav)} bölümün epub başlığı İngilizce görünüyor — {listed}{more}. "
+            f"Ön/arka sayfa başlıkları lib/chapter_titles.py'deki sözlükten gelir; yeni bir başlık "
+            f"türüyse oraya eklenmeli.")
+
     # 3) Her dosyanın başlığını ve gövdesini kontrol et
     memory = mem.load(output_dir)
     whitelist = _build_whitelist(memory)
