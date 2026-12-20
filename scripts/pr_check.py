@@ -107,7 +107,7 @@ def check_book(slug: str) -> list:
                         f"epub yeniden derlenip doğrulanamadı.")
 
     # 2b) epub'a GERÇEKTEN giden (çözümlenmiş) başlıklar. Madde 3 yalnızca dosyadaki Türkçe başlık
-    #     satırına bakar ve ana hikâye dışı sayfaları (çevirmen notu, telif...) kasrıtlı atlar; bu
+    #     satırına bakar ve ana hikâye dışı sayfaları (çevirmen notu, telif...) kasıtlı atlar; bu
     #     yüzden knh-11'de "Translator's Notes" başlığı İngilizce kalıp epub'ın içindekiler
     #     listesine girdi, kimse fark etmedi. Burada hiçbir sayfa atlanmaz.
     english_nav = [(c["filename"], c["title"]) for c in chapters if _english_looking_title(c["title"])]
