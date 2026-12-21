@@ -106,6 +106,25 @@ def _series_display_name(series_slug: str) -> str | None:
         return None
 
 
+def _copy_context_files(book_slug: str, cilt_dir: str) -> None:
+    src = os.path.join("output", book_slug)
+    summary = os.path.join(src, "ozet.json")
+    if os.path.isfile(summary):
+        shutil.copyfile(summary, os.path.join(cilt_dir, "ozet.json"))
+    mem_path = os.path.join(src, "memory.json")
+    if os.path.isfile(mem_path):
+        try:
+            with open(mem_path, encoding="utf-8") as f:
+                m = json.load(f)
+            slim = {k: m.get(k) for k in ("characters", "terms", "style_notes") if m.get(k)}
+            if slim:
+                with open(os.path.join(cilt_dir, "hafiza.json"), "w", encoding="utf-8") as f:
+                    json.dump(slim, f, ensure_ascii=False, indent=2)
+                    f.write("\n")
+        except (OSError, ValueError) as e:
+            print(f"  Uyarı: hafiza.json yazılamadı: {e}")
+
+
 def publish_to_library(book_slug: str, chapters: list, epub_path: str,
                        title: str, author: str | None = None,
                        series: str | None = None) -> dict | None:
@@ -161,6 +180,10 @@ def publish_to_library(book_slug: str, chapters: list, epub_path: str,
             save_cover(book_slug, cilt_dir)
         except Exception as e:
             print(f"  Uyarı: kapak atlandı: {e}")
+
+        # 3c) Ciltler arası bağlam (bkz. lib/previous_volume.py): cilt özeti (convert.yml'de
+        # volume_summary.py üretir, yoksa atlanır) ve çeviri hafızası (yalnız karşılıklar).
+        _copy_context_files(book_slug, cilt_dir)
 
         # 4) Seri index.json'ı güncelle.
         index_path = os.path.join(work, series_slug, "index.json")
