@@ -68,9 +68,8 @@ body { font-family: serif; margin: 0 4%; text-align: justify; line-height: 1.45;
 h1 { text-align: center; margin: 2em 0 1.2em; line-height: 1.25;
      hyphens: none; -webkit-hyphens: none; -epub-hyphens: none; page-break-after: avoid; }
 h2 { margin: 1.5em 0 0.6em; hyphens: none; -epub-hyphens: none; page-break-after: avoid; }
-p { margin: 0; text-indent: 1.4em; }
-h1 + p, h2 + p, p.sahne + p { text-indent: 0; }
-p.sahne { text-align: center; text-indent: 0; margin: 1em 0; }
+p { margin: 0 0 0.9em; text-indent: 0; }
+p.sahne { text-align: center; margin: 1.2em 0; }
 img { max-width: 100%; display: block; margin: 1em auto; }
 """
 
