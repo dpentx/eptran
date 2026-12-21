@@ -1,0 +1,72 @@
+"""
+eptran — lib/library_catalog.py
+
+eptran-library'nin kökündeki catalog.json'ı üretir: tüm serilerin index.json'larını
+tek dosyada toplar. KOReader eklentisi ve başka okuyucular tek bir istekle (raw URL,
+GitHub API kotası harcamadan) bütün kütüphaneyi görebilsin diye.
+
+Kaynak her zaman serilerin kendi index.json'larıdır; catalog.json elle düzenlenmez,
+her yayın adımında (library_promote.py, library_backfill.py) baştan yazılır. Bu yüzden
+tekrar çalıştırmak zararsızdır.
+
+Biçim:
+  {
+    "surum": 1,
+    "repo": "dpentx/eptran-library",
+    "seriler": [
+      {"klasor": "kusuriya", "seri": "kusuriya", "ad": "...",
+       "ciltler": [{"slug": "knh-1", "baslik": "...", "yazar": "...", "bolum_sayisi": 34,
+                    "epub": "https://...", "kapak": "kusuriya/knh-1/cover.jpg"}, ...]}
+    ]
+  }
+
+"kapak" library köküne göre yoldur (yoksa null). Ciltler doğal sırayla dizilir
+(knh-2, knh-11'den önce gelir).
+"""
+import json
+import os
+import re
+
+CATALOG_FILE = "catalog.json"
+COVER_FILES = ("cover.jpg", "cover.png")
+
+
+def natural_key(slug: str) -> list:
+    return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", slug or "")]
+
+
+def build_catalog(work_dir: str, repo: str) -> dict:
+    series = []
+    for name in sorted(os.listdir(work_dir)):
+        if name.startswith("."):
+            continue
+        index_path = os.path.join(work_dir, name, "index.json")
+        if not os.path.isfile(index_path):
+            continue
+        try:
+            with open(index_path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError) as e:
+            print(f"  Uyarı: {index_path} okunamadı, katalogda atlandı: {e}")
+            continue
+        volumes = []
+        for entry in data.get("ciltler") or []:
+            slug = entry.get("slug") if isinstance(entry, dict) else None
+            if not slug:
+                continue
+            cover = next((f"{name}/{slug}/{c}" for c in COVER_FILES
+                          if os.path.isfile(os.path.join(work_dir, name, slug, c))), None)
+            volumes.append({**entry, "kapak": cover})
+        volumes.sort(key=lambda v: natural_key(v["slug"]))
+        series.append({"klasor": name, "seri": data.get("seri") or name,
+                       "ad": data.get("ad") or name, "ciltler": volumes})
+    return {"surum": 1, "repo": repo, "seriler": series}
+
+
+def write_catalog(work_dir: str, repo: str) -> str:
+    """catalog.json'ı work_dir'e yazar, yolunu döner."""
+    path = os.path.join(work_dir, CATALOG_FILE)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(build_catalog(work_dir, repo), f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return path
