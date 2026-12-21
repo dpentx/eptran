@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -69,6 +70,7 @@ def main(argv=None) -> int:
     try:
         work = os.path.join(tmp, "lib")
         _run(["git", "clone", "--quiet", _clone_url(args.repo), work])
+        asked = 0
         for slug in (_slug(s) for s in args.slugs):
             book_dir = volume_summary._find_library_book(work, slug)
             if not book_dir:
@@ -77,6 +79,11 @@ def main(argv=None) -> int:
             summary_path = os.path.join(book_dir, "ozet.json")
             if llm and (args.force or not os.path.exists(summary_path)):
                 files = sorted(f for f in os.listdir(book_dir) if f[:3].isdigit() and f.endswith(".txt"))
+                # Bir cilt ~50-60K girdi token'ı; ücretsiz katmanın dakikalık girdi sınırı (250K)
+                # arka arkaya çağrılarda yeniden denemelerle aşılıyordu. Ciltler arasında bir dakika bekle.
+                if asked:
+                    time.sleep(65)
+                asked += 1
                 result = volume_summary.summarize(slug, [os.path.join(book_dir, f) for f in files], llm)
                 if result:
                     with open(summary_path, "w", encoding="utf-8") as f:
