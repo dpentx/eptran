@@ -1,0 +1,72 @@
+name: Library remove
+
+# Ciltleri kütüphaneden tamamen kaldırır: library klasörü + index/katalog girdisi, Release ve
+# etiketi (draft dahil), staging dalı ve okuyucu sitesindeki kayıt (bkz. scripts/library_remove.py).
+# eptran'daki output/ ve orijinallere dokunmaz (onlar için cleanup.yml). Yalnızca elle tetiklenir;
+# varsayılan dry-run.
+on:
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: "Boşlukla ayrılmış slug'lar (örn. knh-13 knh-14)"
+        required: true
+        type: string
+      dry_run:
+        description: "Yalnızca ne yapılacağını yaz"
+        required: false
+        type: boolean
+        default: true
+      web:
+        description: "Okuyucu sitesinden de kaldır"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-write
+  cancel-in-progress: false
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: eptran-library
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure git
+        run: |
+          git config --global user.name "${{ steps.app-token.outputs.app-slug }}[bot]"
+          git config --global user.email "${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com"
+
+      - name: Remove
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          WEB_INGEST_URL: ${{ secrets.WEB_INGEST_URL }}
+          WEB_INGEST_SECRET: ${{ secrets.WEB_INGEST_SECRET }}
+          SLUGS: ${{ inputs.slugs }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          WEB: ${{ inputs.web }}
+        run: |
+          set -f
+          for s in $SLUGS; do
+            if ! printf '%s' "$s" | grep -Eq '^[a-z0-9][a-z0-9-]*$'; then
+              echo "Geçersiz slug: $s"; exit 1
+            fi
+          done
+          args=()
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          [ "$WEB" != "true" ] && args+=(--no-web)
+          python3 scripts/library_remove.py "${args[@]}" $SLUGS
