@@ -45,3 +45,15 @@ def test_broken_index_is_skipped_and_write_is_idempotent(tmp_path):
 
 def test_natural_key():
     assert sorted(["x-10", "x-9", "x-1"], key=natural_key) == ["x-1", "x-9", "x-10"]
+
+
+def test_short_summary_from_ozet_json(tmp_path):
+    root = str(tmp_path)
+    _series(root, "s", [{"slug": "s-1"}, {"slug": "s-2"}, {"slug": "s-3"}], covers=["s-1", "s-2", "s-3"])
+    with open(os.path.join(root, "s", "s-1", "ozet.json"), "w", encoding="utf-8") as f:
+        json.dump({"kisa": "  Maomao saraya girer.  ", "uzun": "..."}, f)
+    with open(os.path.join(root, "s", "s-2", "ozet.json"), "w", encoding="utf-8") as f:
+        f.write("{bozuk")
+    vols = build_catalog(root, "o/r")["seriler"][0]["ciltler"]
+    assert vols[0]["ozet"] == "Maomao saraya girer."
+    assert "ozet" not in vols[1] and "ozet" not in vols[2]

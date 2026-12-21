@@ -20,7 +20,8 @@ Biçim:
     ]
   }
 
-"kapak" library köküne göre yoldur (yoksa null). Ciltler doğal sırayla dizilir
+"kapak" library köküne göre yoldur (yoksa null). "ozet", cildin ozet.json'undaki kısa özettir
+(varsa; OPDS ve okuyucular kitap bilgisinde gösterir). Ciltler doğal sırayla dizilir
 (knh-2, knh-11'den önce gelir).
 """
 import json
@@ -28,9 +29,21 @@ import os
 
 CATALOG_FILE = "catalog.json"
 COVER_FILES = ("cover.jpg", "cover.png")
+SUMMARY_FILE = "ozet.json"
+SUMMARY_MAX = 800
 
 
 from lib.library_publish import natural_key  # noqa: E402  (tek kaynak)
+
+
+def _summary(path: str) -> str | None:
+    """ozet.json'daki kısa özet (bkz. scripts/volume_summary.py); yoksa/bozuksa None."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = (json.load(f).get("kisa") or "").strip()
+    except (OSError, ValueError, AttributeError):
+        return None
+    return text[:SUMMARY_MAX] or None
 
 
 def build_catalog(work_dir: str, repo: str) -> dict:
@@ -54,7 +67,11 @@ def build_catalog(work_dir: str, repo: str) -> dict:
                 continue
             cover = next((f"{name}/{slug}/{c}" for c in COVER_FILES
                           if os.path.isfile(os.path.join(work_dir, name, slug, c))), None)
-            volumes.append({**entry, "kapak": cover})
+            item = {**entry, "kapak": cover}
+            summary = _summary(os.path.join(work_dir, name, slug, SUMMARY_FILE))
+            if summary:
+                item["ozet"] = summary
+            volumes.append(item)
         volumes.sort(key=lambda v: natural_key(v["slug"]))
         series.append({"klasor": name, "seri": data.get("seri") or name,
                        "ad": data.get("ad") or name, "ciltler": volumes})

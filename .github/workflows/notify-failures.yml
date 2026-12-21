@@ -1,0 +1,53 @@
+name: Notify on failure
+
+# Ana hattaki bir iş akışı HATA ile biterse telefona bildirim gönderir (ntfy; bkz.
+# scripts/lib/notify.py). NTFY_TOPIC secret'ı tanımlı değilse hiçbir şey yapmaz.
+# İptal edilen ya da atlanan çalıştırmalar bildirilmez.
+on:
+  workflow_run:
+    workflows:
+      - "Translate Novel"
+      - "Queue Worker"
+      - "Review Translation"
+      - "Convert to EPUB"
+      - "QA Audit (Gemini)"
+      - "Promote to library"
+      - "Apply Reader Suggestions"
+      - "Retranslate chapters"
+      - "Rebuild release epub"
+      - "Volume context"
+      - "Re-ingest from library"
+      - "Library health check"
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/lib/notify.py
+          sparse-checkout-cone-mode: false
+
+      - name: Send notification
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_URL: ${{ vars.NTFY_URL }}
+          WF_NAME: ${{ github.event.workflow_run.name }}
+          WF_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WF_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "scripts")
+          from lib import notify
+          name, branch = os.environ["WF_NAME"], os.environ.get("WF_BRANCH") or "?"
+          notify.send(f"Hata: {name}", f"{name} başarısız oldu (dal: {branch}). Log'a bak.",
+                      url=os.environ.get("WF_URL"), tags=["warning"], priority=4)
+          PY

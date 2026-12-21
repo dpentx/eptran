@@ -31,6 +31,7 @@ scripts/tests/test_chapter_format.py ikisini aynı girdilerle karşılaştırır
 import re
 
 from lib.chapter_titles import generic_title, is_generic_title_line, normalize_title
+from lib.typography import turkish as _typography
 
 
 def _normalize(s: str) -> str:
@@ -38,7 +39,17 @@ def _normalize(s: str) -> str:
 
 
 def parse_chapter(fname: str, content: str) -> tuple:
-    """(başlık, gövde) döner. convert.load_txt_chapters'ın tek dosya mantığı."""
+    """(başlık, gövde) döner; ikisine de Türkçe tipografi (lib/typography.py) uygulanmış.
+
+    Epub, library yayın biçimi, okuyucu sitesi ve epub yamaları hep buradan geçtiği için
+    tipografi kuralı da burada: hepsi aynı metni gösterir, okuyucunun seçtiği metin library'deki
+    metinle birebir eşleşir."""
+    title, body = _parse(fname, content)
+    return _typography(title), _typography(body)
+
+
+def _parse(fname: str, content: str) -> tuple:
+    """convert.load_txt_chapters'ın tek dosya mantığı (tipografisiz)."""
     lines = content.split("\n", 2)
     if lines[0].startswith("#"):
         raw_title = lines[0].lstrip("#").strip()
