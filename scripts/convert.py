@@ -1,7 +1,5 @@
 import os
-import posixpath
 import re
-from urllib.parse import unquote
 
 import ebooklib
 from ebooklib import epub
@@ -117,62 +115,12 @@ def get_spine_order(original_book):
     return ordered
 
 
-def _image_from_spine_pages(book, pages=3):
-    """Spine'ın ilk birkaç sayfasında (tipik olarak cover.xhtml) referans
-    verilen ilk resmi döner — yayıncı kapağı metadata'ya işaretlememişse bile
-    kapak sayfası neredeyse hep spine'ın başındadır."""
-    for idref, _ in book.spine[:pages]:
-        page = book.get_item_with_id(idref)
-        if page is None or page.get_type() != ebooklib.ITEM_DOCUMENT:
-            continue
-        soup = BeautifulSoup(page.get_content(), "html.parser")
-        refs = [t.get("src") for t in soup.find_all("img")]
-        refs += [t.get("xlink:href") or t.get("href") for t in soup.find_all("image")]
-        for ref in refs:
-            if not ref:
-                continue
-            target = posixpath.normpath(
-                posixpath.join(posixpath.dirname(page.get_name()), unquote(ref))
-            )
-            img = book.get_item_with_href(target)
-            if img is not None and str(getattr(img, "media_type", "")).startswith("image/"):
-                return img
-    return None
-
-
 def extract_cover_image(original_book):
-    """
-    Orijinal epub'ın GERÇEK kapak resmini bulur; bulamazsa None (yanlış bir
-    resim seçmektense kapaksız kalmak daha iyi).
-
-    NOT (Eylül 2026, gerçek üretim hatası — knh-15): Eski hâli sadece
-    ITEM_IMAGE tipine bakıyordu. EPUB3'te kapak (properties="cover-image")
-    ebooklib'de ITEM_COVER olarak okunur — yani gerçek kapak
-    (Images/Cover.jpg) hiç aday değildi; adında "cover" geçen bir ITEM_IMAGE
-    de olmayınca "ilk resim" seçiliyordu: manifest sırasına göre rastgele bir
-    ek illüstrasyon (Insert6.jpg).
-
-    Öncelik: 1) ITEM_COVER  2) EPUB2 <meta name="cover">  3) adında "cover"
-    geçen resim  4) spine'ın ilk sayfalarının (cover.xhtml) referans verdiği
-    resim.
-    """
-    for item in original_book.get_items_of_type(ebooklib.ITEM_COVER):
-        return item
-
-    try:
-        for _, attrs in original_book.get_metadata("OPF", "cover"):
-            cid = (attrs or {}).get("content")
-            item = original_book.get_item_with_id(cid) if cid else None
-            if item is not None and str(getattr(item, "media_type", "")).startswith("image/"):
-                return item
-    except Exception:
-        pass
-
-    for item in original_book.get_items_of_type(ebooklib.ITEM_IMAGE):
-        if "cover" in os.path.basename(item.get_name()).lower():
-            return item
-
-    return _image_from_spine_pages(original_book)
+    """Orijinal epub'ın gerçek kapak resmi (yoksa None). Kural lib/cover.find_cover_item'da
+    TEK yerde durur: library'deki cover.jpg ve sitedeki kapak da aynı kuralı kullanır (eskiden
+    ayrı bir kopya vardı ve knh-15'in yanlış kapak düzeltmesi oraya ulaşmamıştı)."""
+    from lib.cover import find_cover_item
+    return find_cover_item(original_book)
 
 
 def build_epub(book_slug, chapters, original_epub_path, output_path):
@@ -432,14 +380,49 @@ def main():
 
     # Kitap tamamen bitti: çeviri + review + ciltleme. Bu, tüm sürecin TEK
     # onay noktası — kitap dalından (book/<slug>) main'e bir PR açılıyor.
-    # Sen PR'ı inceleyip merge edene kadar main'de hiçbir şey değişmiyor.
+    # convert.yml PR'ı library yayınından SONRA açar (CONVERT_DEFER_PR=1); elle
+    # çalıştırmada eskisi gibi burada açılır.
+    if os.environ.get("CONVERT_DEFER_PR") != "1":
+        open_completion_pr()
+
+
+def _library_note() -> str:
+    """publish_library.py'nin sonucunu (LIBRARY_PUBLISH_RESULT) PR gövdesine çevirir."""
+    import json
+    path = os.environ.get("LIBRARY_PUBLISH_RESULT")
+    if not path:
+        return ""
+    try:
+        with open(path, encoding="utf-8") as f:
+            info = json.load(f)
+    except (OSError, ValueError):
+        info = {"ok": False}
+    if not info.get("ok"):
+        return ("\n\n⚠️ **Library'ye yayın başarısız** (convert workflow logu). Bölümler/epub "
+                "library'de eksik olabilir; merge'den önce convert.yml'i yeniden çalıştır. "
+                "Kitap Bütünlük Kontrolü bu durumda kırmızıdır.")
+    return (f"\n\n📚 Library: bölümler {info.get('branch_url')}, epub (draft) {info.get('release_url')}. "
+            "Merge olunca staging ana dala alınır ve Release yayımlanır.")
+
+
+def open_completion_pr() -> None:
+    """book/<slug> dalından main'e tamamlanma PR'ını açar (zaten açıksa dokunmaz)."""
+    status = read_status()
+    book_slug = status.get("book")
+    if not book_slug or status.get("convert_status") != "completed":
+        print("PR açılmadı: ciltleme tamamlanmamış.")
+        return
+    output_dir = f"output/{book_slug}"
+    count = len([f for f in os.listdir(output_dir) if f.endswith(".txt")]) if os.path.isdir(output_dir) else 0
+    epub_out = status.get("epub_output") or f"output/{book_slug}/{book_slug}_tr.epub"
     branch = current_branch()
     title_line = f"📖 {book_slug.replace('_', ' ')} — çeviri tamamlandı"
     body = (
-        f"**{len(chapters)} bölüm** çevrildi, review edildi ve `{epub_out}` "
+        f"**{count} bölüm** çevrildi, review edildi ve `{epub_out}` "
         f"olarak ciltlendi.\n\n"
         f"Bu PR, `{branch}` dalındaki TÜM süreci (çeviri + review + epub) "
         f"main'e taşıyor — merge etmeden önce dilediğin kadar inceleyebilirsin."
+        + _library_note()
     )
     open_pr(branch, title_line, body)
 

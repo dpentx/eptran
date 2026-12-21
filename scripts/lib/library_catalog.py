@@ -25,14 +25,12 @@ Biçim:
 """
 import json
 import os
-import re
 
 CATALOG_FILE = "catalog.json"
 COVER_FILES = ("cover.jpg", "cover.png")
 
 
-def natural_key(slug: str) -> list:
-    return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", slug or "")]
+from lib.library_publish import natural_key  # noqa: E402  (tek kaynak)
 
 
 def build_catalog(work_dir: str, repo: str) -> dict:
