@@ -5,7 +5,7 @@
   "branch": "book/knh-02",
   "source_type": "epub",
   "total": 24,
-  "completed": 2,
+  "completed": 3,
   "current_chapter": "Chapter 2: The Pipe",
   "started_at": "2026-12-21T18:42:12.809760+00:00",
   "queue_mode": true,
@@ -149,6 +149,6 @@
       "Kusuriya No Hitorigoto": "Eczacının Günlükleri"
     }
   },
-  "updated_at": "2026-12-21T19:01:40.361583+00:00",
+  "updated_at": "2026-12-21T19:01:47.692389+00:00",
   "library_series": "kusuriya"
 }
