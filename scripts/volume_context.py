@@ -55,6 +55,27 @@ def memory_from_history(slug: str) -> dict | None:
     return slim or None
 
 
+def _missing_summaries(work: str) -> list:
+    """index.json'larda yayımlı olup ozet.json'u olmayan ciltler (doğal sırada)."""
+    from lib.library_catalog import natural_key
+    out = []
+    for name in sorted(os.listdir(work)):
+        index = os.path.join(work, name, "index.json")
+        if name.startswith(".") or not os.path.isfile(index):
+            continue
+        try:
+            with open(index, encoding="utf-8") as f:
+                volumes = json.load(f).get("ciltler") or []
+        except (OSError, ValueError):
+            continue
+        for v in volumes:
+            slug = v.get("slug") if isinstance(v, dict) else None
+            if slug and os.path.isdir(os.path.join(work, name, slug)) \
+                    and not os.path.isfile(os.path.join(work, name, slug, "ozet.json")):
+                out.append(slug)
+    return sorted(out, key=natural_key)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("slugs", nargs="+")
@@ -70,8 +91,16 @@ def main(argv=None) -> int:
     try:
         work = os.path.join(tmp, "lib")
         _run(["git", "clone", "--quiet", _clone_url(args.repo), work])
+        slugs = [_slug(s) for s in args.slugs]
+        if slugs == ["missing"]:
+            # Zamanlanmış çalıştırma: özeti olmayan bütün yayımlı ciltler (Gemini kotası dolduğu
+            # gün üretilemeyenler ertesi gün kendiliğinden tamamlanır).
+            slugs = _missing_summaries(work)
+            print(f"Özeti eksik ciltler: {', '.join(slugs) or '-'}")
+            if not slugs:
+                return 0
         asked = 0
-        for slug in (_slug(s) for s in args.slugs):
+        for slug in slugs:
             book_dir = volume_summary._find_library_book(work, slug)
             if not book_dir:
                 print(f"{slug}: library'de yok, atlandı.")
@@ -113,7 +142,7 @@ def main(argv=None) -> int:
         name = _run(["git", "config", "user.name"], check=False) or "eptran-bot"
         mail = _run(["git", "config", "user.email"], check=False) or "eptran-bot@users.noreply.github.com"
         _run(["git", "-c", f"user.name={name}", "-c", f"user.email={mail}", "commit", "--quiet",
-              "-m", "Ciltler arası bağlam: özet ve hafıza (" + ", ".join(args.slugs) + ")"], cwd=work)
+              "-m", "Ciltler arası bağlam: özet ve hafıza (" + ", ".join(slugs) + ")"], cwd=work)
         _run(["git", "push", "--quiet", "origin", "HEAD"], cwd=work)
         print("library main güncellendi.")
     finally:

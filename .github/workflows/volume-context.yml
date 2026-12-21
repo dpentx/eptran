@@ -2,13 +2,18 @@ name: Volume context
 
 # Yayımlanmış ciltler için ciltler arası bağlam dosyalarını library'ye yazar: ozet.json (tek
 # Gemini isteği / cilt) ve hafiza.json (çeviri hafızası; eski kitaplarda eptran geçmişinden).
-# Yeni ciltlerde bunu convert.yml kendisi yapar. Yalnızca elle tetiklenir.
+# Yeni ciltlerde bunu convert.yml kendisi yapar. Her gün bir kez, özeti eksik ciltler için
+# kendiliğinden çalışır (Gemini günlük kotası dolduğu için üretilemeyenler ertesi gün tamamlanır;
+# eksik yoksa Gemini'ye hiç gidilmez). Elle de tetiklenebilir; "missing" = özeti eksik hepsi.
 on:
+  schedule:
+    - cron: "41 8 * * *"   # 08:41 UTC (11:41 TSİ), Gemini kotası sıfırlandıktan sonra
   workflow_dispatch:
     inputs:
       slugs:
-        description: "Boşlukla ayrılmış slug'lar (örn. knh-1 knh-11 knh-12 knh-15)"
+        description: "Boşlukla ayrılmış slug'lar (örn. knh-1 knh-11) ya da missing"
         required: true
+        default: missing
         type: string
       force:
         description: "Var olan özet/hafıza dosyalarının üzerine yaz"
@@ -69,7 +74,7 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          SLUGS: ${{ inputs.slugs }}
+          SLUGS: ${{ inputs.slugs || 'missing' }}
           FORCE: ${{ inputs.force }}
           DRY_RUN: ${{ inputs.dry_run }}
           PYTHONUNBUFFERED: "1"

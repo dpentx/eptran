@@ -151,3 +151,20 @@ class VolumeSummaryTest(unittest.TestCase):
         self.assertNotIn("Karakter Tanımları", seen["user"])
         self.assertIsNone(vs.summarize("k-1", files, lambda s, u: None))
         self.assertIsNone(vs.summarize("k-1", files, lambda s, u: '{"uzun": "kisa yok"}'))
+
+
+class MissingSummariesTest(unittest.TestCase):
+    def test_lists_published_volumes_without_summary_in_natural_order(self):
+        import tempfile
+        import volume_context as vc
+        with tempfile.TemporaryDirectory() as work:
+            d = os.path.join(work, "kusuriya")
+            for slug in ("knh-11", "knh-2", "knh-1"):
+                os.makedirs(os.path.join(d, slug))
+            with open(os.path.join(d, "knh-1", "ozet.json"), "w") as f:
+                f.write("{}")
+            with open(os.path.join(d, "index.json"), "w") as f:
+                json.dump({"ciltler": [{"slug": "knh-11"}, {"slug": "knh-2"}, {"slug": "knh-1"},
+                                       {"slug": "yok"}]}, f)
+            os.makedirs(os.path.join(work, ".golden", "x"))
+            self.assertEqual(vc._missing_summaries(work), ["knh-2", "knh-11"])
