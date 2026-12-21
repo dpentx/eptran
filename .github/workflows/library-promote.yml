@@ -1,7 +1,13 @@
 name: Promote to library
 
-# book/<slug> PR'ı merge olunca: eptran-library'deki staging/<slug>
-# dalını ana dala alır, draft Release'i yayımlar, staging'i siler.
+# book/<slug> PR'ı merge olunca:
+#   1) promote: eptran-library'deki staging/<slug> dalını ana dala alır (yayın biçimi),
+#      draft Release'i yayımlar, staging'i siler. Tekrar çalıştırmak zararsızdır.
+#   2) ingest: kitabı okuyucu sitesine gönderir — promote BİTTİKTEN SONRA.
+# Eskiden ingest ayrı bir workflow'du (web-ingest-on-merge.yml) ve promote ile AYNI ANDA
+# çalışıyordu: biri staging dalını silerken öbürü ondan okuyabiliyordu (yarış). Artık
+# ingest, promote'u bekler ve metni library ana dalından (yayın biçimi) okur. Promote
+# başarısız olsa da ingest çalışır (staging varsa oradan okur), site geride kalmasın.
 on:
   pull_request:
     types: [closed]
@@ -39,3 +45,45 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: python3 scripts/library_promote.py "${HEAD_REF#book/}"
+
+  ingest:
+    needs: promote
+    if: >-
+      always() &&
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'book/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      LIBRARY_SYNC: ${{ vars.LIBRARY_SYNC || '0' }}
+
+    steps:
+      # Kod ve veri main'in merge commit'inden gelir (dal merge sonrası silinse bile çalışır).
+      - name: Checkout merge commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # LIBRARY_SYNC açıkken bölümler library'de durur (promote sonrası ana dalda); public
+      # repo olduğu için okumaya github.token yeter.
+      - name: Pull chapters from library
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/library_pull.py
+
+      - name: Send book to eptran-web
+        env:
+          WEB_INGEST_URL: ${{ secrets.WEB_INGEST_URL }}
+          WEB_INGEST_SECRET: ${{ secrets.WEB_INGEST_SECRET }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python scripts/web_ingest_book.py "${HEAD_REF#book/}"
