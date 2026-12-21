@@ -821,7 +821,10 @@ def main():
     # extract_pdf bunları bilerek diske yazmadı (bkz. o fonksiyonların
     # docstring'i): main dalındayken yazılsaydı, az önceki git_push()'un
     # 'git add -A'sı bunları main'e commit'leyebilirdi.
-    if images:
+    # YALNIZCA PDF'te: epub kitaplarda ciltleme görselleri orijinal epub'tan alır (yer
+    # tutucular dahil, bkz. convert._placeholder_images); images/'ı dala yazmak her merge'de
+    # main'e onlarca MB taşıyordu ve hiçbir yerde okunmuyordu.
+    if images and file_ext == ".pdf":
         images_dir = f"{output_dir}/images"
         os.makedirs(images_dir, exist_ok=True)
         for name, data in images.items():
@@ -869,6 +872,21 @@ def main():
     }
     if series_slug:
         status["series"] = series_slug
+    if intake_info and intake_info.get("volume"):
+        status["volume"] = intake_info["volume"]  # epub seri numarası, önceki cilt bağlamı
+    # Ciltler arası bağlam (lib/previous_volume.py): aynı serinin yayımlı önceki cildinin özeti ve
+    # çeviri hafızası. FAIL-SOFT; bulunamazsa çeviri eskisi gibi başlar.
+    try:
+        from lib import previous_volume
+        from lib.library_publish import _slug as _lib_slug
+        prev = previous_volume.load(_lib_slug(series_slug) if series_slug else None,
+                                    book_slug, status.get("volume"))
+        if prev:
+            status["onceki_cilt"] = prev
+            print(f"Önceki cilt bağlamı: {prev['slug']} ({len(prev['characters'])} karakter, "
+                  f"{len(prev['terms'])} terim, özet {'var' if prev['ozet'] else 'yok'})")
+    except Exception as e:
+        print(f"Uyarı: önceki cilt bağlamı alınamadı ({e}).")
     if intake_info:
         # Yüklenen dosya adı ile kısa ad farklıysa izlenebilsin diye.
         status["source_name"] = source_name
