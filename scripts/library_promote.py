@@ -21,7 +21,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib.chapter_format import to_published  # noqa: E402
-from lib.library_catalog import write_catalog  # noqa: E402
+from lib.library_catalog import natural_key, write_catalog  # noqa: E402
 from lib.library_publish import (  # noqa: E402
     DEFAULT_LIBRARY_REPO, _run, _clone_url, _gh, _load_index, _slug,
 )
@@ -39,12 +39,37 @@ def _find_series_dir(work: str, staging_ref: str, book: str) -> str:
     raise RuntimeError(f"{staging_ref} içinde '{book}' klasörü bulunamadı")
 
 
+def _already_promoted(work: str, book: str) -> bool:
+    return _series_of(work, book) is not None
+
+
+def _series_of(work: str, book: str):
+    """Ana dalda <seri>/<book>/001.txt ve index girdisi olan seri klasörü; yoksa None."""
+    for name in sorted(os.listdir(work)):
+        index_path = os.path.join(work, name, "index.json")
+        if name.startswith(".") or not os.path.isfile(os.path.join(work, name, book, "001.txt")):
+            continue
+        try:
+            with open(index_path, encoding="utf-8") as f:
+                if any(c.get("slug") == book for c in json.load(f).get("ciltler", [])):
+                    return name
+        except (OSError, ValueError):
+            continue
+    return None
+
+
 def _attempt(repo: str, book: str, tmp: str, n: int) -> str:
     work = os.path.join(tmp, f"lib{n}")
     _run(["git", "clone", _clone_url(repo), work])
     default = _run(["git", "symbolic-ref", "--short", "HEAD"], cwd=work)
     staging_ref = f"origin/staging/{book}"
-    _run(["git", "rev-parse", "--verify", staging_ref], cwd=work)  # yoksa hata
+    if not _run(["git", "rev-parse", "--verify", "--quiet", staging_ref], cwd=work, check=False):
+        # Tekrar çalıştırma: staging dalı önceki promote'ta silinmiş olabilir. Kitap ana dalda
+        # zaten varsa iş yapılmıştır; yalnızca Release'in yayımda olduğundan emin olunur.
+        if _already_promoted(work, book):
+            print(f"  library: {book} zaten ana dalda (staging yok), içerik adımı atlandı.")
+            return _series_of(work, book)
+        raise RuntimeError(f"staging/{book} dalı yok ve kitap ana dalda da değil")
 
     series = _find_series_dir(work, staging_ref, book)
 
@@ -73,9 +98,10 @@ def _attempt(repo: str, book: str, tmp: str, n: int) -> str:
     index = _load_index(index_path, series)
     if staged.get("ad") and staged["ad"] != series:
         index["ad"] = staged["ad"]
+    # Doğal sıra: knh-2, knh-11'den önce (düz alfabetik sıra knh-2'yi knh-15'in arkasına atardı).
     index["ciltler"] = sorted(
         [c for c in index["ciltler"] if c.get("slug") != book] + [entry],
-        key=lambda c: c.get("slug", ""))
+        key=lambda c: natural_key(c.get("slug", "")))
     with open(index_path, "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=2)
         f.write("\n")

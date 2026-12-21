@@ -183,6 +183,40 @@ def check_book(slug: str) -> list:
     return problems
 
 
+def check_library(slug: str, work_dir: str = ".library") -> list:
+    """LIBRARY_SYNC=1 iken kitabın library'de yayına hazır olduğunu doğrular.
+
+    Merge sonrası library_promote.py staging dalındaki <seri>/index.json girdisini ve bölümleri
+    ana dala alır; girdi yoksa promote kırmızıya düşer ve kitap library'ye HİÇ girmez (yayın
+    adımı fail-soft olduğu için bu eskiden fark edilmiyordu). Girdi, Release oluşturulduktan
+    SONRA yazılır; yani girdinin varlığı epub'ın da draft Release'te olduğunu gösterir.
+    library_pull.py klonu work_dir'e staging dalında bırakır."""
+    if os.environ.get("LIBRARY_SYNC") != "1":
+        return []
+    if not os.path.isdir(work_dir):
+        return [f"library klonu ({work_dir}) yok: library_pull çalışmadı ya da staging/{slug} dalı yok."]
+    for name in sorted(os.listdir(work_dir)):
+        index_path = os.path.join(work_dir, name, "index.json")
+        if name.startswith(".") or not os.path.isfile(index_path):
+            continue
+        try:
+            with open(index_path, encoding="utf-8") as f:
+                vols = json.load(f).get("ciltler") or []
+        except (OSError, ValueError):
+            continue
+        entry = next((v for v in vols if v.get("slug") == slug), None)
+        if entry is None:
+            continue
+        lib_chapters = [f for f in os.listdir(os.path.join(work_dir, name, slug))
+                        if re.match(r"^\d{3}\.txt$", f)] if os.path.isdir(os.path.join(work_dir, name, slug)) else []
+        if entry.get("bolum_sayisi") != len(lib_chapters):
+            return [f"library staging/{slug}: index.json {entry.get('bolum_sayisi')} bölüm diyor, "
+                    f"klasörde {len(lib_chapters)} bölüm var."]
+        return []
+    return [f"library staging/{slug} dalında index.json girdisi yok: library'ye yayın (publish_library) "
+            f"başarısız olmuş. Merge edilirse kitap library'ye girmez; convert.yml'i yeniden çalıştır."]
+
+
 def _check_gemini_report(output_dir: str) -> tuple:
     """
     Daha önce (qa_audit.py ile) üretilmiş bir Gemini denetim raporu
@@ -253,7 +287,7 @@ if __name__ == "__main__":
                         help="Var olan qa_report.md'yi bile kontrole dahil etme")
     args = parser.parse_args()
 
-    problems = check_book(args.slug)
+    problems = check_book(args.slug) + check_library(args.slug)
     info = []
 
     if not args.skip_gemini_report:

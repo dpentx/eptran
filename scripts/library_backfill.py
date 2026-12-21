@@ -35,7 +35,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from convert import build_epub, find_original_epub, get_book_metadata, load_txt_chapters  # noqa: E402
-from lib.library_catalog import write_catalog  # noqa: E402
+from lib.library_catalog import natural_key, write_catalog  # noqa: E402
 from lib.library_publish import (  # noqa: E402
     DEFAULT_LIBRARY_REPO, _clone_url, _gh, _gh_ok, _load_index, _run, _series_display_name, _slug,
 )
@@ -107,7 +107,7 @@ def write_book(work: str, series: str, book: dict, epub_url: str) -> None:
              "bolum_sayisi": len(book["chapters"]), "epub": epub_url}
     index["ciltler"] = sorted(
         [c for c in index["ciltler"] if c.get("slug") != slug] + [entry],
-        key=lambda c: c.get("slug", ""))
+        key=lambda c: natural_key(c.get("slug", "")))
     with open(index_path, "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=2)
         f.write("\n")
@@ -172,7 +172,7 @@ def main(argv=None) -> int:
                 if not series:
                     raise RuntimeError("seri bulunamadı (--series ver)")
                 if work and library_has(work, slug) and not args.force:
-                    print(f"  library'de zaten var, atlandı (--force ile yeniden yazılır).")
+                    print("  library'de zaten var, atlandı (--force ile yeniden yazılır).")
                     continue
                 book = prepare_book(slug, out_dir)
                 print(f"  seri={series} başlık={book['title']!r} bölüm={len(book['chapters'])}")
