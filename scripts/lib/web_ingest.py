@@ -24,7 +24,7 @@ MERGE SONRASINA ERTELEME (Ekim 2026): Eskiden convert.py kitabı siteye PR
 henüz onaylanmadan, ciltleme biter bitmez gönderiyordu — yani repo sahibinin
 reddedeceği kalitesiz bir çeviri bile sitede yayınlanıyordu. Artık
 `book/*` dalındayken push_book() hiçbir şey göndermez (sadece bilgi
-basar); gönderim PR MERGE EDİLİNCE .github/workflows/web-ingest-on-merge.yml
+basar); gönderim PR MERGE EDİLİNCE library-promote.yml (ingest işi)
 tarafından scripts/web_ingest_book.py ile main'den yapılır. Dal tespiti:
 `git rev-parse --abbrev-ref HEAD` "book/" ile başlıyorsa ertelenir. main'de
 ya da detached HEAD'de (merge workflow'u, backfill_ingest.py) normal çalışır.
@@ -73,7 +73,7 @@ def push_book(book_slug: str, chapters: list, title: str,
     """
     if _on_book_branch():
         print("  eptran-web'e gönderim PR merge edilene kadar ertelendi "
-              "(bkz. .github/workflows/web-ingest-on-merge.yml).")
+              "(bkz. library-promote.yml (ingest işi)).")
         return
 
     url = os.environ.get("WEB_INGEST_URL")
