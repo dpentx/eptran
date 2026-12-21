@@ -255,6 +255,10 @@ def main():
     # (knh-10'da "Lahan'ın Kardeşi"nin "Lakan'ın Kardeşi"ye dönüşüp 10
     # bölüme yayılması tam olarak böyle önlenmek isteniyor).
     series_data = series_lib.load(status["series"]) if status.get("series") else {}
+    # Ciltler arası bağlam (bkz. lib/previous_volume.py): önceki cildin karşılıkları kitabın
+    # kendi tahminini ezer; seri dosyası ikisini de ezer (sıra önemli).
+    previous = status.get("onceki_cilt")
+    memory = series_lib.apply_previous_volume(memory, previous)
     if series_data:
         memory = series_lib.apply_overlay(memory, series_data)
 
@@ -273,6 +277,7 @@ def main():
             print(f"Tüm keyler kilitli ({e.wait_seconds}s) — hafıza çıkarılamadı, "
                   f"bu run'da self-trigger yapılmıyor.")
             return
+        memory = series_lib.apply_previous_volume(memory, previous)
         memory = series_lib.apply_overlay(memory, series_data)  # seri her zaman kazanır
         memory["_book_memory_seeded"] = True
         mem.save(output_dir, memory)
@@ -297,7 +302,7 @@ def main():
         if protected_str:
             print(f"  Korunan: {len(chapter_entities)} isim/terim")
         meta["protected_str"] = protected_str
-        meta["memory_ctx"] = mem.build_context(memory)
+        meta["memory_ctx"] = mem.build_context(memory, source_text=full_source)
         _save_chapter_meta(originals_dir, chapter_idx, meta)
         subprocess.run(["git", "add", _chapter_meta_path(originals_dir, chapter_idx)])
 
@@ -418,6 +423,7 @@ def main():
         # seriden gelen bir değeri (örn. "Lahan'ın Kardeşi") yanlışlıkla
         # değiştirebilirdi. Bu yüzden bölüm sonunda overlay'i her zaman
         # tekrar (ucuza, LLM çağrısı olmadan) uyguluyoruz.
+        memory = series_lib.apply_previous_volume(memory, previous)
         memory = series_lib.apply_overlay(memory, series_data)
         mem.save(output_dir, memory)
 

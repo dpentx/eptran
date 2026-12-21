@@ -39,38 +39,79 @@ def load_txt_chapters(output_dir):
 
 
 def text_to_xhtml(title, body):
-    paragraphs = []
-    for para in body.split("\n\n"):
-        para = para.strip()
-        if not para:
-            continue
-        if para.startswith("## "):
-            paragraphs.append(f"<h2>{para[3:].strip()}</h2>")
-        elif para.startswith("# "):
-            paragraphs.append(f"<h2>{para[2:].strip()}</h2>")
-        else:
-            if "[EPUB_IMAGE:" in para:
-                para = re.sub(r'\[EPUB_IMAGE:(.*?)\]', r'<img src="../Images/\1" alt="image" />', para)
-
-            lines = para.split("\n")
-            joined = "<br/>".join(line.strip() for line in lines if line.strip())
-            paragraphs.append(f"<p>{joined}</p>")
-
-    body_html = "\n".join(paragraphs)
+    """Bölümün XHTML'i. Gövde kuralı lib/epub_patch.body_to_html'de (yamalanan epub ile aynı)."""
+    from lib.epub_patch import body_to_html, _esc
+    body_html = body_to_html(body)
+    safe_title = _esc(title)
 
     return f"""<?xml version='1.0' encoding='utf-8'?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN"
   "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="tr">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="tr" lang="tr">
 <head>
-  <title>{title}</title>
+  <title>{safe_title}</title>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 </head>
 <body>
-  <h1>{title}</h1>
+  <h1>{safe_title}</h1>
   {body_html}
 </body>
 </html>"""
+
+
+# Okuyucuların çoğu (KOReader dahil) yayıncı CSS'ini kullanıcı ayarıyla ezebilir; bu yüzden
+# yalın: Türkçe heceleme, girintili paragraf (aralık yok), sahne geçişi ortada.
+EPUB_CSS = b"""
+body { font-family: serif; margin: 0 4%; text-align: justify; line-height: 1.45;
+       hyphens: auto; -webkit-hyphens: auto; -epub-hyphens: auto; adobe-hyphenate: auto;
+       widows: 2; orphans: 2; }
+h1 { text-align: center; margin: 2em 0 1.2em; line-height: 1.25;
+     hyphens: none; -webkit-hyphens: none; -epub-hyphens: none; page-break-after: avoid; }
+h2 { margin: 1.5em 0 0.6em; hyphens: none; -epub-hyphens: none; page-break-after: avoid; }
+p { margin: 0; text-indent: 1.4em; }
+h1 + p, h2 + p, p.sahne + p { text-indent: 0; }
+p.sahne { text-align: center; text-indent: 0; margin: 1em 0; }
+img { max-width: 100%; display: block; margin: 1em auto; }
+"""
+
+
+def _add_series_metadata(book, series) -> None:
+    """Calibre (calibre:series) ve EPUB3 (belongs-to-collection) seri bilgisi. KOReader, Calibre
+    ve çoğu okuyucu ciltleri bununla tek seri altında sıralı gruplar. series: {"name", "index"}."""
+    if not series or not series.get("name"):
+        return
+    name, index = series["name"], series.get("index")
+    book.add_metadata(None, "meta", "", {"name": "calibre:series", "content": name})
+    book.add_metadata("OPF", "meta", name, {"property": "belongs-to-collection", "id": "seri"})
+    book.add_metadata("OPF", "meta", "series", {"refines": "#seri", "property": "collection-type"})
+    if index is not None:
+        book.add_metadata(None, "meta", "", {"name": "calibre:series_index", "content": str(index)})
+        book.add_metadata("OPF", "meta", str(index), {"refines": "#seri", "property": "group-position"})
+
+
+def _placeholder_images(chapters, original_epub_path) -> dict:
+    """Bölümlerde [EPUB_IMAGE:img_NNN] yer tutucusu varsa resimleri orijinal epub'tan çözer.
+
+    translate.extract_epub resimleri belirlenimci adlarla (img_001, img_002, ... spine sırası)
+    yer tutucuya çevirir; aynı fonksiyon aynı orijinalde aynı adları üretir. Böylece epub
+    kitaplarda görselleri kitap dalına yazmaya (ve merge ile main'e taşımaya) gerek kalmaz.
+    Yer tutucu yoksa (bugünkü kitapların hepsi) hiçbir şey yapılmaz."""
+    from lib.epub_patch import image_names
+    wanted = []
+    for ch in chapters:
+        wanted += image_names(ch.get("body", ""))
+    if not wanted or not original_epub_path:
+        return {}
+    try:
+        from translate import extract_epub
+        _, images, _ = extract_epub(original_epub_path)
+    except Exception as e:
+        print(f"Uyarı: metin içi görseller orijinalden çözülemedi: {e}")
+        return {}
+    missing = [n for n in wanted if n not in images]
+    if missing:
+        print(f"Uyarı: {len(missing)} metin içi görsel orijinalde bulunamadı: {missing[:5]}")
+    return {n: images[n] for n in dict.fromkeys(wanted) if n in images}
 
 
 def find_original_epub(book_slug):
@@ -123,11 +164,13 @@ def extract_cover_image(original_book):
     return find_cover_item(original_book)
 
 
-def build_epub(book_slug, chapters, original_epub_path, output_path):
+def build_epub(book_slug, chapters, original_epub_path, output_path, series=None):
+    """series: {"name": ..., "index": ...} (bkz. lib/epub_meta.series_info); None ise seri
+    bilgisi yazılmaz."""
     book = epub.EpubBook()
     book.set_identifier(f"eptran-{book_slug}-tr")
     book.set_language("tr")
-    book.add_author("eptran")
+    _add_series_metadata(book, series)
 
     epub_items = []
 
@@ -137,6 +180,12 @@ def build_epub(book_slug, chapters, original_epub_path, output_path):
         title_meta = original_book.get_metadata('DC', 'title')
         book_title = title_meta[0][0] if title_meta else book_slug.replace("_", " ")
         book.set_title(book_title)
+        # Yazar orijinalin yazarıdır (eskiden "eptran" yazılıyordu: okuyucular kitabı yanlış
+        # yazara grupluyordu); eptran çevirmen (trl) olarak eklenir.
+        author_meta = original_book.get_metadata('DC', 'creator')
+        if author_meta and author_meta[0][0]:
+            book.add_author(author_meta[0][0])
+        book.add_author("eptran", role="trl", uid="cevirmen")
 
         cover_item = extract_cover_image(original_book)
         cover_name = cover_item.get_name() if cover_item else None
@@ -255,6 +304,7 @@ def build_epub(book_slug, chapters, original_epub_path, output_path):
     else:
         print("Orijinal epub bulunamadı — PDF veya bağımsız metin modunda derleniyor.")
         book.set_title(book_slug.replace("_", " "))
+        book.add_author("eptran", role="trl", uid="cevirmen")
 
         images_dir = f"output/{book_slug}/images"
         if os.path.exists(images_dir):
@@ -304,20 +354,27 @@ def build_epub(book_slug, chapters, original_epub_path, output_path):
             book.add_item(epub_ch)
             epub_items.append(epub_ch)
 
-    # CSS
+    # Metin içi görseller ([EPUB_IMAGE:...]); epub modunda orijinalden çözülür, PDF modunda
+    # yukarıda images/ klasöründen zaten eklendi.
+    if original_epub_path and os.path.exists(original_epub_path):
+        for name, data in _placeholder_images(chapters, original_epub_path).items():
+            ext = os.path.splitext(name)[1].lower()
+            m_type = {".png": "image/png", ".gif": "image/gif", ".webp": "image/webp"}.get(ext, "image/jpeg")
+            book.add_item(epub.EpubItem(uid=f"yer_tutucu_{re.sub(r'[^a-zA-Z0-9_]', '_', name)}",
+                                        file_name=f"Images/{name}", media_type=m_type, content=data))
+
+    # CSS: her bölüm sayfası stil dosyasına BAĞLANIR. Eskiden dosya epub'ta duruyor ama hiçbir
+    # sayfa ona bağlanmıyordu; tanımlanan stil okuyuculara hiç uygulanmamıştı.
     css = epub.EpubItem(
         uid="style_default",
         file_name="Style/default.css",
         media_type="text/css",
-        content=b"""
-body { font-family: serif; margin: 5%; text-align: justify; }
-h1 { text-align: center; margin: 2em 0 1em; }
-h2 { margin: 1.5em 0 0.5em; }
-p { margin: 0 0 1em 0; text-indent: 1.5em; }
-img { max-width: 100%; display: block; margin: auto; }
-""",
+        content=EPUB_CSS,
     )
     book.add_item(css)
+    for item in epub_items:
+        if item.file_name.startswith("Text/chapter_"):
+            item.add_link(href="../Style/default.css", rel="stylesheet", type="text/css")
 
     book.toc = tuple(
         epub.Link(ch.file_name, ch.title, ch.id) for ch in epub_items
@@ -363,7 +420,10 @@ def main():
     status["convert_status"] = "running"
     write_status(status, "convert: running")
 
-    build_epub(book_slug, chapters, original_epub_path, epub_out)
+    from lib.epub_meta import series_info
+    series = series_info(book_slug, status.get("library_series") or status.get("series"),
+                         status.get("volume"))
+    build_epub(book_slug, chapters, original_epub_path, epub_out, series=series)
 
     status["convert_status"] = "completed"
     status["epub_output"] = epub_out
@@ -424,7 +484,11 @@ def open_completion_pr() -> None:
         f"main'e taşıyor — merge etmeden önce dilediğin kadar inceleyebilirsin."
         + _library_note()
     )
-    open_pr(branch, title_line, body)
+    url = open_pr(branch, title_line, body)
+    if url:
+        from lib import notify
+        notify.send(f"{book_slug} tamamlandı", f"{count} bölüm çevrildi ve ciltlendi; PR incelemeni bekliyor.",
+                    url=url, tags=["books"])
 
 
 if __name__ == "__main__":
