@@ -308,6 +308,12 @@ def _load_series_glossary(slug: str) -> str:
         lines.append(f"- {eng} → {tr}")
     for eng, tr in terms.items():
         lines.append(f"- {eng} → {tr}")
+    if data.get("hitap"):
+        lines.append("\nHİTAP TABLOSU (konuşan → dinleyen: sen/siz). Diyalogda bu çiftlerden biri "
+                     "tablodakinin TERSİ biçimde hitap ediyorsa (siz yerine sen ya da tersi) bunu "
+                     "ŞAHIS_UYUŞMAZLIĞI olarak işaretle:")
+        for row in data["hitap"]:
+            lines.append(f"- {row['kim']} → {row['kime']}: {row['bicim']}")
     return "\n".join(lines)
 
 
