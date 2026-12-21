@@ -22,6 +22,26 @@ import zipfile
 
 _CHAPTER_RE = re.compile(r"(?:^|/)Text/chapter_(\d{3})\.xhtml$")
 _BODY_RE = re.compile(r"(<body[^>]*>)(.*)(</body>)", re.DOTALL)
+# İçindekiler: bölüm başlığı değişince nav.xhtml ve toc.ncx'teki etiket de değişmeli (yoksa
+# okuyucunun içindekiler listesinde eski başlık kalır).
+_NAV_LINK_RE = re.compile(r'(<a\b[^>]*\bhref="[^"]*?Text/chapter_(\d{3})\.xhtml(?:#[^"]*)?"[^>]*>)(.*?)(</a>)',
+                          re.DOTALL)
+_NCX_POINT_RE = re.compile(r"(<navLabel>\s*<text>)(.*?)(</text>\s*</navLabel>\s*<content\s+src=\"[^\"]*?"
+                           r"Text/chapter_(\d{3})\.xhtml(?:#[^\"]*)?\"\s*/>)", re.DOTALL)
+
+
+def _patch_toc(text: str, titles: dict, ncx: bool) -> str:
+    """titles: {bölüm_no: yeni başlık}. Yalnızca o bölümlerin etiketleri değişir."""
+    if ncx:
+        def sub(m):
+            n = int(m.group(4))
+            return m.group(1) + _esc(titles[n]) + m.group(3) if n in titles else m.group(0)
+        return _NCX_POINT_RE.sub(sub, text)
+
+    def sub(m):
+        n = int(m.group(2))
+        return m.group(1) + _esc(titles[n]) + m.group(4) if n in titles else m.group(0)
+    return _NAV_LINK_RE.sub(sub, text)
 
 
 # Yalnızca süs işaretlerinden oluşan kısa paragraf (ör. "⭘⬤⭘", "* * *") sahne geçişidir:
@@ -135,6 +155,10 @@ def patch_epub(src_path: str, dst_path: str, chapters: dict) -> list:
                         html, count=1)
                     data = html.encode("utf-8")
                     patched.append(n)
+                elif info.filename.endswith(("nav.xhtml", ".ncx")) and chapters:
+                    titles = {n: t for n, (t, _) in chapters.items() if t}
+                    data = _patch_toc(data.decode("utf-8"), titles,
+                                      ncx=info.filename.endswith(".ncx")).encode("utf-8")
                 elif info.filename.endswith(INFO_FILE) and chapters:
                     # Bölümler değişti: bilgilendirme sayfasındaki sürüm tarihi de güncellensin.
                     html = _VERSION_RE.sub(lambda mm: mm.group(1) + _esc(tr_date()) + mm.group(3),
