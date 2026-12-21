@@ -37,6 +37,11 @@ DOSYA FORMATI (series/<slug>.json) — admin için mümkün olduğunca basit:
       ]
     }
 
+Opsiyonel "hitap" listesi karakterlerin birbirine sen/siz hitabını sabitler:
+    "hitap": [{"kim": "Maomao", "kime": "Jinshi", "bicim": "siz", "not": "..."}]
+Opsiyonel "kisa_ad" epub'a ve okuyucu kitaplıklarına yazılan kısa seri adıdır (bkz.
+lib/epub_meta.py).
+
 Sadece "characters" ve "terms" zorunlu değil, ikisi de opsiyonel;
 "notes" da opsiyonel. Admin sadece bildiği kadarını yazar, geri kalanı
 kitaplar biriktirdikçe zamanla eklenir. Şema esnektir: bilinmeyen ekstra
@@ -74,7 +79,35 @@ def load(slug: str) -> dict:
         "characters": data.get("characters", {}) or {},
         "terms": data.get("terms", {}) or {},
         "notes": data.get("notes", []) or [],
+        "hitap": clean_hitap(data.get("hitap")),
     }
+
+
+HITAP_FORMS = ("sen", "siz")
+
+
+def clean_hitap(raw) -> list:
+    """Seri dosyasındaki hitap tablosunu doğrular: [{"kim", "kime", "bicim": sen|siz, "not"?}].
+
+    Türkçede en sık tutarsızlık karakterlerin birbirine sen/siz diye hitabının bölümden bölüme
+    kaymasıdır (İngilizcede "you" ayrım yapmaz, model her parçada yeniden tahmin eder).
+    Bozuk kayıtlar sessizce atlanır."""
+    out = []
+    for row in raw or []:
+        if not isinstance(row, dict):
+            continue
+        kim, kime, bicim = row.get("kim"), row.get("kime"), str(row.get("bicim", "")).lower()
+        if isinstance(kim, str) and isinstance(kime, str) and kim.strip() and kime.strip() \
+                and bicim in HITAP_FORMS:
+            item = {"kim": kim.strip(), "kime": kime.strip(), "bicim": bicim}
+            # Kaynak (İngilizce) metinde ad farklı geçiyorsa: "kime_en": "Emperor" (süzme için).
+            for k in ("kim_en", "kime_en"):
+                if isinstance(row.get(k), str) and row[k].strip():
+                    item[k] = row[k].strip()
+            if isinstance(row.get("not"), str) and row["not"].strip():
+                item["not"] = row["not"].strip()[:120]
+            out.append(item)
+    return out
 
 
 def _list_slugs() -> list:
@@ -129,6 +162,21 @@ def detect_from_metadata(title: str, author: str = "", filename: str = "") -> st
     return None
 
 
+def apply_previous_volume(memory: dict, previous: dict | None) -> dict:
+    """Önceki cildin çeviri hafızasını (bkz. lib/previous_volume.py) kitabın hafızasına bindirir.
+
+    Önceki ciltte yerleşmiş bir karşılık bu cildin kendi tahminini EZER (ciltler arası tutarlılık);
+    seri dosyası ise ikisini de ezer, bu yüzden apply_overlay bundan SONRA çağrılmalıdır.
+    Özet yalnızca çalışma anında bağlama girer (memory.json'a yazılmaz)."""
+    if not previous:
+        return memory
+    memory.setdefault("characters", {}).update(previous.get("characters") or {})
+    memory.setdefault("terms", {}).update(previous.get("terms") or {})
+    if previous.get("ozet"):
+        memory["onceki_cilt"] = {"slug": previous.get("slug", ""), "ozet": previous["ozet"]}
+    return memory
+
+
 def apply_overlay(memory: dict, series_data: dict) -> dict:
     """
     Seri glossary'sini kitabın memory'sine uygula. Seri verisi HER ZAMAN
@@ -143,6 +191,8 @@ def apply_overlay(memory: dict, series_data: dict) -> dict:
         return memory
     memory.setdefault("characters", {}).update(series_data.get("characters", {}))
     memory.setdefault("terms", {}).update(series_data.get("terms", {}))
+    if series_data.get("hitap"):
+        memory["hitap"] = series_data["hitap"]  # yalnızca çalışma anında (memory.json'a yazılmaz)
     if series_data.get("notes"):
         # notes tekrar tekrar eklenip şişmesin diye sıralı+tekilleştirilmiş tutuyoruz.
         existing = set(memory.get("series_notes", []))

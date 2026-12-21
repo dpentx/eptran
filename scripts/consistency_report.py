@@ -42,6 +42,8 @@ ve (varsa) kitabın sözlüğü verilecek. Görevin YALNIZCA şu sorunları bulm
 - INGILIZCE_KALINTI: çevrilmemiş, tek başına kalmış İngilizce kelime/ifade (sözlükteki özel
   adlar ve bilerek korunan isimler hariç).
 - ANLAM: açık bir anlam hatası ya da bölümler arası çelişki (kim kimin neyi, kim konuşuyor).
+- HITAP: sözlükteki hitap tablosuna aykırı sen/siz kullanımı (ör. tabloda "Maomao → Jinshi: siz"
+  iken Maomao'nun Jinshi'ye "sen" demesi). Tabloda olmayan çiftleri işaretleme.
 
 Kurallar:
 - Sözlükteki karşılıklar DOĞRUDUR; onlara uyan kullanımı sorun sayma.
@@ -68,10 +70,10 @@ def _read_chapters(slug: str) -> list:
     return out
 
 
-def _glossary(slug: str) -> str:
-    parts = []
+def _glossary_data(slug: str) -> tuple:
+    """(karakterler, terimler, hitap) — kitabın hafızası + seri dosyası (seri kazanır)."""
+    chars, terms, hitap = {}, {}, []
     mem_path = os.path.join("output", slug, "memory.json")
-    chars, terms = {}, {}
     if os.path.exists(mem_path):
         try:
             with open(mem_path, encoding="utf-8") as f:
@@ -90,13 +92,33 @@ def _glossary(slug: str) -> str:
                 data = series_lib.load(series)
                 chars.update(data.get("characters", {}))
                 terms.update(data.get("terms", {}))
+                hitap = data.get("hitap", [])
         except Exception:
             pass
+    return chars, terms, hitap
+
+
+def _glossary(slug: str) -> str:
+    chars, terms, hitap = _glossary_data(slug)
+    parts = []
     if chars:
         parts.append("Karakterler: " + "; ".join(f"{k} = {v}" for k, v in chars.items()))
     if terms:
         parts.append("Terimler: " + "; ".join(f"{k} = {v}" for k, v in terms.items()))
+    if hitap:
+        parts.append("Hitap (konuşan → dinleyen): " + "; ".join(
+            f"{h['kim']} → {h['kime']}: {h['bicim']}" for h in hitap))
     return "\n".join(parts)
+
+
+def deterministic_section(slug: str, chapters: list) -> str:
+    """Kotasız sözlük denetimi (lib/glossary_check.py); Gemini olmasa da rapora girer."""
+    from lib import glossary_check
+    chars, terms, _ = _glossary_data(slug)
+    if not chars and not terms:
+        return ""
+    return glossary_check.render(glossary_check.english_forms(chapters, chars, terms),
+                                 glossary_check.variants(chapters, chars))
 
 
 def _groups(chapters: list) -> list:
@@ -211,17 +233,28 @@ def main():
     ap.add_argument("--out", default="consistency_report.md")
     args = ap.parse_args()
 
-    llm = _default_llm()
-    if llm is None:
-        print("Gemini anahtarı yok, rapor atlandı.")
-        return 0
     chapters = _read_chapters(args.slug)
     if not chapters:
         print(f"output/{args.slug}/ altında bölüm bulunamadı, rapor atlandı.")
         return 0
-    budget = float(os.environ.get("CONSISTENCY_BUDGET_SECONDS") or DEFAULT_BUDGET_SECONDS)
-    issues, done, total, quota_hit = analyze(chapters, _glossary(args.slug), llm, budget=budget)
-    report = render(args.slug, issues, done, total, quota_hit)
+    det = ""
+    try:
+        det = deterministic_section(args.slug, chapters)
+    except Exception as e:  # danışmanlık: kotasız kısım da hiçbir şeyi bozmasın
+        print(f"Uyarı: sözlük denetimi yapılamadı: {e}")
+    llm = _default_llm()
+    if llm is None:
+        if not det:
+            print("Gemini anahtarı yok ve sözlük yok, rapor atlandı.")
+            return 0
+        report = "\n".join([MARKER, f"### Tutarlılık raporu — `{args.slug}`", "",
+                             "_Gemini anahtarı yok; yalnızca kotasız sözlük denetimi._", "", det])
+    else:
+        budget = float(os.environ.get("CONSISTENCY_BUDGET_SECONDS") or DEFAULT_BUDGET_SECONDS)
+        issues, done, total, quota_hit = analyze(chapters, _glossary(args.slug), llm, budget=budget)
+        report = render(args.slug, issues, done, total, quota_hit)
+        if det:
+            report += "\n\n" + det
     with open(args.out, "w", encoding="utf-8") as f:
         f.write(report)
     print(report)
