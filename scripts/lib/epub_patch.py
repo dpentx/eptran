@@ -13,9 +13,9 @@ dahil) dokunulmaz; öneriler başlık satırını zaten değiştiremez.
 Zip yeniden paketlenirken sıra ve sıkıştırma korunur (mimetype ilk dosya ve sıkıştırmasız
 kalır; aksi halde bazı okuyucular epub'ı açmaz).
 
-body_to_html, scripts/convert.py'deki text_to_xhtml'in gövde mantığının AYNEN kopyasıdır
-(convert.py ebooklib/bs4 ister, bu modül sadece standart kütüphane). İkisi ayrışmasın diye
-scripts/tests/test_epub_patch.py ikisini karşılaştırır.
+body_to_html gövde HTML'inin TEK kaynağıdır: convert.text_to_xhtml de onu kullanır (bu modül
+yalnızca standart kütüphane ister, convert.py ebooklib/bs4 ister; yön bu yüzden convert ->
+epub_patch). scripts/tests/test_epub_patch.py ikisinin aynı çıktıyı verdiğini korur.
 """
 import re
 import zipfile
@@ -24,29 +24,55 @@ _CHAPTER_RE = re.compile(r"(?:^|/)Text/chapter_(\d{3})\.xhtml$")
 _BODY_RE = re.compile(r"(<body[^>]*>)(.*)(</body>)", re.DOTALL)
 
 
+# Yalnızca süs işaretlerinden oluşan kısa paragraf (ör. "⭘⬤⭘", "* * *") sahne geçişidir:
+# ortalanır, girintisiz. Tırnak/nokta içeren kırık paragraflar ("“", "...”") sayılmaz.
+_SCENE_BREAK_MAX = 12
+_NOT_SCENE = set("“”\"'‘’.…,!?;:()[]")
+
+
+def is_scene_break(para: str) -> bool:
+    p = para.strip()
+    return (0 < len(p) <= _SCENE_BREAK_MAX and not any(c.isalnum() for c in p)
+            and not any(c in _NOT_SCENE for c in p))
+
+
+def _esc(s: str) -> str:
+    # XHTML: & ve < metinde bulunursa epub geçersiz olur (bazı okuyucular bölümü açmaz).
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def body_to_html(body: str) -> str:
-    """convert.text_to_xhtml'in paragraf mantığı (aynen)."""
+    """Bölüm gövdesini XHTML paragraflarına çevirir. convert.text_to_xhtml de bunu kullanır
+    (tek kural: yeniden üretilen epub ile yerinde yamalanan epub aynı HTML'i taşır)."""
     paragraphs = []
     for para in body.split("\n\n"):
         para = para.strip()
         if not para:
             continue
         if para.startswith("## "):
-            paragraphs.append(f"<h2>{para[3:].strip()}</h2>")
+            paragraphs.append(f"<h2>{_esc(para[3:].strip())}</h2>")
         elif para.startswith("# "):
-            paragraphs.append(f"<h2>{para[2:].strip()}</h2>")
+            paragraphs.append(f"<h2>{_esc(para[2:].strip())}</h2>")
+        elif is_scene_break(para):
+            paragraphs.append(f'<p class="sahne">{_esc(para)}</p>')
         else:
+            para = _esc(para)
             if "[EPUB_IMAGE:" in para:
-                para = re.sub(r"\[EPUB_IMAGE:(.*?)\]", r'<img src="../Images/\1" alt="image" />', para)
+                para = re.sub(r"\[EPUB_IMAGE:(.*?)\]", r'<img src="../Images/\1" alt="" />', para)
             lines = para.split("\n")
             joined = "<br/>".join(line.strip() for line in lines if line.strip())
             paragraphs.append(f"<p>{joined}</p>")
     return "\n".join(paragraphs)
 
 
+def image_names(body: str) -> list:
+    """Gövdedeki [EPUB_IMAGE:ad] yer tutucularının adları (sırayla, tekil)."""
+    return list(dict.fromkeys(re.findall(r"\[EPUB_IMAGE:(.*?)\]", body)))
+
+
 def _new_body_inner(title: str, body: str) -> str:
     # Gerçek epub'larda ebooklib çıktısı: <body><h1>Başlık</h1>\n  <p>..</p>\n<p>..</p>\n</body>
-    return f"<h1>{title}</h1>\n  {body_to_html(body)}\n"
+    return f"<h1>{_esc(title)}</h1>\n  {body_to_html(body)}\n"
 
 
 def patch_epub(src_path: str, dst_path: str, chapters: dict) -> list:

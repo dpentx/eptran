@@ -1,0 +1,50 @@
+name: Library health check
+
+# Haftalık sağlık kontrolü (bkz. scripts/health_check.py): library ↔ Release'ler ↔ dallar ↔
+# site tutarlı mı. Hiçbir şeyi değiştirmez; raporu iş özetine yazar, sorun varsa bildirim
+# gönderir (NTFY_TOPIC tanımlıysa).
+on:
+  schedule:
+    - cron: "17 6 * * 1"   # her pazartesi 06:17 UTC (09:17 TSİ)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Draft Release'ler yalnızca library'ye yazma yetkisi olan token'a görünür (yalnızca okunur).
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: eptran-library
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # İçe aktarılan modüller (pr_check -> lib) için; ağır bağımlılık yok.
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Health check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIBRARY_TOKEN: ${{ steps.app-token.outputs.token }}
+          WEB_URL: ${{ vars.WEB_URL }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_URL: ${{ vars.NTFY_URL }}
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/health_check.py
