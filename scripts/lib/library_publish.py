@@ -29,6 +29,11 @@ import tempfile
 DEFAULT_LIBRARY_REPO = "dpentx/eptran-library"
 
 
+def natural_key(slug: str) -> list:
+    """knh-2 < knh-11 (lib/library_catalog.natural_key ile aynı; döngüsel import olmasın diye burada)."""
+    return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", slug or "")]
+
+
 def _slug(value: str) -> str:
     s = re.sub(r"[^a-z0-9._-]+", "-", (value or "").strip().lower()).strip("-.")
     return s or "kitap"
@@ -167,7 +172,7 @@ def publish_to_library(book_slug: str, chapters: list, epub_path: str,
                  "bolum_sayisi": len(chapters), "epub": epub_url}
         index["ciltler"] = sorted(
             [c for c in index["ciltler"] if c.get("slug") != book] + [entry],
-            key=lambda c: c.get("slug", ""))
+            key=lambda c: natural_key(c.get("slug", "")))
         with open(index_path, "w", encoding="utf-8") as f:
             json.dump(index, f, ensure_ascii=False, indent=2)
             f.write("\n")
