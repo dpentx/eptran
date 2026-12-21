@@ -70,6 +70,34 @@ def image_names(body: str) -> list:
     return list(dict.fromkeys(re.findall(r"\[EPUB_IMAGE:(.*?)\]", body)))
 
 
+INFO_FILE = "Text/bilgi.xhtml"
+SITE_URL = "eptran-web-virid.vercel.app"
+_AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül",
+          "Ekim", "Kasım", "Aralık"]
+_VERSION_RE = re.compile(r'(<p class="surum">)(.*?)(</p>)', re.DOTALL)
+
+
+def tr_date(d=None) -> str:
+    from datetime import date
+    d = d or date.today()
+    return f"{d.day} {_AYLAR[d.month - 1]} {d.year}"
+
+
+def info_page_html(version_date: str) -> str:
+    """Kitabın başındaki bilgilendirme sayfası. İçindekiler listesine GİRMEZ: KOReader eklentisi
+    öneriyi bölüme içindekilerdeki sıradan eşler (1. giriş = 001.txt); liste kaymamalı."""
+    return (
+        "<h1>Bilgilendirme</h1>\n"
+        "<p>eptran açık kaynaklı bir çeviri akışıdır. Çevirisi olmayan kitapları hızlıca "
+        "çevirebilmek için AI kullanılsa da, çeviriyi AI görünümünden kurtarmak için okuyucuların "
+        "desteğine ihtiyacımız var. Okurken bir hata ya da garip bir cümle görürseniz düzeltme "
+        "önerebilirsiniz.</p>\n"
+        f"<p>Lütfen bu kitapları sitemizden ({SITE_URL}) ve KOReader eklentimizden edindiğinizden "
+        "emin olun. Kitapların ve çevirinin kalitesinin artması için buna ihtiyacımız var.</p>\n"
+        f'<p class="surum">Bu sürüm: {_esc(version_date)}</p>\n'
+    )
+
+
 def _new_body_inner(title: str, body: str) -> str:
     # Gerçek epub'larda ebooklib çıktısı: <body><h1>Başlık</h1>\n  <p>..</p>\n<p>..</p>\n</body>
     return f"<h1>{_esc(title)}</h1>\n  {body_to_html(body)}\n"
@@ -107,6 +135,11 @@ def patch_epub(src_path: str, dst_path: str, chapters: dict) -> list:
                         html, count=1)
                     data = html.encode("utf-8")
                     patched.append(n)
+                elif info.filename.endswith(INFO_FILE) and chapters:
+                    # Bölümler değişti: bilgilendirme sayfasındaki sürüm tarihi de güncellensin.
+                    html = _VERSION_RE.sub(lambda mm: mm.group(1) + _esc(tr_date()) + mm.group(3),
+                                           data.decode("utf-8"), count=1)
+                    data = html.encode("utf-8")
                 # ZipInfo'yu aynen taşı: ad, tarih, sıkıştırma (mimetype = STORED) korunur.
                 zout.writestr(info, data, compress_type=info.compress_type)
     return sorted(patched)
