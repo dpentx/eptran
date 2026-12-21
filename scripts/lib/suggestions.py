@@ -256,7 +256,12 @@ class Gh:
                     "--title", title, "--body", body]).strip().splitlines()[-1]
 
     def pr_view(self, url: str) -> dict:
-        return json.loads(_gh(["pr", "view", url, "--json", "state,mergeCommit"]))
+        return json.loads(_gh(["pr", "view", url, "--json", "state,mergeCommit,headRefName"]))
+
+    def delete_branch(self, name: str) -> None:
+        """Sonuçlanmış öneri PR'ının dalını siler (yalnızca oneri/ dalları)."""
+        if name and name.startswith(BRANCH_PREFIX):
+            _gh(["api", "-X", "DELETE", f"repos/{self.repo}/git/refs/heads/{name}"])
 
     def release_download_epub(self, tag: str, dest_dir: str):
         """Yayımlanmış Release'teki epub'ı indirir, yolunu döner (yoksa None)."""
@@ -490,10 +495,24 @@ def reconcile_open(suggestions: list, repo: str, web, gh, tmp: str) -> dict:
                 for s in group:
                     web.patch(s["id"], "rejected")
                 stats["closed"] += len(group)
+            # PR sonuçlandı: oneri/ dalı artık işe yaramaz. Eskiden silinmiyordu ve library'de
+            # birikiyordu. Silme başarısızsa (zaten silinmiş vb.) yalnızca uyarı.
+            _delete_head(gh, info)
         except Exception as e:
             stats["errors"] += 1
             print(f"  HATA ({url}): {e}")
     return stats
+
+
+def _delete_head(gh, info: dict) -> None:
+    head = (info or {}).get("headRefName")
+    if not head or not getattr(gh, "delete_branch", None):
+        return
+    try:
+        gh.delete_branch(head)
+        print(f"  dal silindi: {head}")
+    except Exception as e:
+        print(f"  Uyarı: {head} silinemedi: {e}")
 
 
 def run(web, repo: str = DEFAULT_LIBRARY_REPO, gh=None, suggestions_file: str = None,
