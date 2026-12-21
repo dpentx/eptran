@@ -76,6 +76,13 @@ img { max-width: 100%; display: block; margin: 1em auto; }
 """
 
 
+def _add_translator(book) -> None:
+    """Çevirmen: dc:contributor (rol trl). Yazar listesine girmez."""
+    book.add_metadata("DC", "contributor", "eptran", {"id": "cevirmen"})
+    book.add_metadata(None, "meta", "trl", {"refines": "#cevirmen", "property": "role",
+                                             "scheme": "marc:relators"})
+
+
 def _add_series_metadata(book, series) -> None:
     """Calibre (calibre:series) ve EPUB3 (belongs-to-collection) seri bilgisi. KOReader, Calibre
     ve çoğu okuyucu ciltleri bununla tek seri altında sıralı gruplar. series: {"name", "index"}."""
@@ -182,11 +189,12 @@ def build_epub(book_slug, chapters, original_epub_path, output_path, series=None
         book_title = title_meta[0][0] if title_meta else book_slug.replace("_", " ")
         book.set_title(book_title)
         # Yazar orijinalin yazarıdır (eskiden "eptran" yazılıyordu: okuyucular kitabı yanlış
-        # yazara grupluyordu); eptran çevirmen (trl) olarak eklenir.
+        # yazara grupluyordu). eptran çevirmendir ve dc:contributor olarak eklenir: dc:creator
+        # olunca KOReader/Bookshelf onu ikinci yazar sanıp "Natsu Hyuuga and eptran" gösteriyordu.
         author_meta = original_book.get_metadata('DC', 'creator')
         if author_meta and author_meta[0][0]:
             book.add_author(author_meta[0][0])
-        book.add_author("eptran", role="trl", uid="cevirmen")
+        _add_translator(book)
 
         cover_item = extract_cover_image(original_book)
         cover_name = cover_item.get_name() if cover_item else None
@@ -305,7 +313,7 @@ def build_epub(book_slug, chapters, original_epub_path, output_path, series=None
     else:
         print("Orijinal epub bulunamadı — PDF veya bağımsız metin modunda derleniyor.")
         book.set_title(book_slug.replace("_", " "))
-        book.add_author("eptran", role="trl", uid="cevirmen")
+        _add_translator(book)
 
         images_dir = f"output/{book_slug}/images"
         if os.path.exists(images_dir):
