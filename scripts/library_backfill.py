@@ -64,7 +64,7 @@ def english_titles(chapters: list) -> list:
     return [c["title"] for c in chapters if _english_looking_title(c["title"])]
 
 
-def prepare_book(slug: str, out_dir: str) -> dict:
+def prepare_book(slug: str, out_dir: str, series: str | None = None) -> dict:
     """Bölümleri okur ve epub'ı güncel kodla üretir. Hiçbir yere yazmaz (out_dir hariç)."""
     src_dir = os.path.join("output", slug)
     if not os.path.isdir(src_dir):
@@ -77,7 +77,8 @@ def prepare_book(slug: str, out_dir: str) -> dict:
         raise RuntimeError(f"{src_dir} içinde bölüm yok")
     title, author = get_book_metadata(slug, original)
     epub_path = os.path.join(out_dir, slug, f"{slug}_tr.epub")
-    build_epub(slug, chapters, original, epub_path)
+    from lib.epub_meta import series_info
+    build_epub(slug, chapters, original, epub_path, series=series_info(slug, series))
     return {"slug": slug, "chapters": chapters, "title": title, "author": author,
             "epub": epub_path}
 
@@ -174,7 +175,7 @@ def main(argv=None) -> int:
                 if work and library_has(work, slug) and not args.force:
                     print("  library'de zaten var, atlandı (--force ile yeniden yazılır).")
                     continue
-                book = prepare_book(slug, out_dir)
+                book = prepare_book(slug, out_dir, series)
                 print(f"  seri={series} başlık={book['title']!r} bölüm={len(book['chapters'])}")
                 for i, ch in enumerate(book["chapters"], start=1):
                     print(f"    {i:03d}  {ch['title']}")

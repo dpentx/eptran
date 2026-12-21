@@ -224,14 +224,38 @@ def add_summary(memory: dict, chapter_title: str, translated_text: str,
     return memory
 
 
-def build_context(memory: dict) -> str:
+MAX_HITAP_LINES = 12
+
+
+def _mentions(source: str, name: str) -> bool:
+    return bool(source) and bool(name) and name.lower() in source.lower()
+
+
+def hitap_lines(memory: dict, source_text: str | None = None) -> list:
+    """Hitap tablosundan bu metne ilişkin satırlar. source_text verilirse yalnızca İKİ tarafı da
+    metinde geçen çiftler (Groq'un TPM bütçesi dar; ilgisiz çiftler bağlamı şişirmesin)."""
+    lines = []
+    for row in memory.get("hitap") or []:
+        if source_text is not None and not (
+                (_mentions(source_text, row["kim"]) or _mentions(source_text, row.get("kim_en", "")))
+                and (_mentions(source_text, row["kime"]) or _mentions(source_text, row.get("kime_en", "")))):
+            continue
+        note = f" ({row['not']})" if row.get("not") else ""
+        lines.append(f"{row['kim']} → {row['kime']}: {row['bicim']}{note}")
+        if len(lines) >= MAX_HITAP_LINES:
+            break
+    return lines
+
+
+def build_context(memory: dict, source_text: str | None = None) -> str:
     """
     Hafızayı translate/review prompt'larına eklenecek context string'e dönüştür.
-    Boşsa boş string döner.
+    Boşsa boş string döner. source_text verilirse hitap tablosu o metne göre süzülür.
     """
+    hitap = hitap_lines(memory, source_text)
     if not any([memory.get("characters"), memory.get("terms"),
                 memory.get("style_notes"), memory.get("summaries"),
-                memory.get("series_notes")]):
+                memory.get("series_notes"), hitap, memory.get("onceki_cilt")]):
         return ""
 
     parts = ["=== ÇEVİRİ HAFIZASI ==="]
@@ -251,6 +275,17 @@ def build_context(memory: dict) -> str:
         parts.append("Seri notları (dikkat et):")
         for note in memory["series_notes"]:
             parts.append(f"  - {note}")
+
+    if hitap:
+        # Türkçede sen/siz ayrımı İngilizcede yok; model her parçada yeniden tahmin edip
+        # kaydırıyordu. Seri dosyasındaki tablo bu yüzden açıkça veriliyor.
+        parts.append("Hitap (konuşan → dinleyen: sen/siz; buna uy):")
+        for line in hitap:
+            parts.append(f"  - {line}")
+
+    if memory.get("onceki_cilt"):
+        prev = memory["onceki_cilt"]
+        parts.append(f"Önceki cilt ({prev.get('slug', '')}) özeti: {prev.get('ozet', '')}")
 
     if memory.get("style_notes"):
         parts.append(f"Stil: {memory['style_notes']}")

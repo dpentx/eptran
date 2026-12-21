@@ -201,7 +201,8 @@ kısmına `GEMINI_MODEL` (örn. güncel bir Gemini model adı) eklemen
 gerekir. Biten bölümlerin eptran-library'ye yazılmasını istiyorsan
 aynı yere `LIBRARY_SYNC=1` ekle (açık kitap yokken; ayrıntı için
 "Üç Repo, Tek Akış"). Okuyucu sitesi için `WEB_INGEST_URL` ve
-`WEB_INGEST_SECRET` secret'ları gerekir.
+`WEB_INGEST_SECRET` secret'ları gerekir. Telefon bildirimleri için `NTFY_TOPIC`
+secret'ı (bkz. "Bakım ve Ek Araçlar").
 
 ### 5. Vercel'e Deploy Et
 
@@ -215,6 +216,29 @@ değişkenlerini gir:
 | `GH_BRANCH` | Ana dal adı (genellikle `main`) |
 | `APP_ID` | 3. adımdaki App ID — GitHub Actions'takiyle AYNI değer |
 | `APP_PRIVATE_KEY` | 3. adımdaki private key — GitHub Actions'takiyle AYNI değer |
+
+## Bakım ve Ek Araçlar
+
+| İş akışı | Ne yapar |
+|---|---|
+| `retranslate.yml` | **Kısmi yeniden çeviri:** yayımlı bir cildin seçilen bölümlerini (`3,5,12-14` ya da `oneriler:3` = en çok okuyucu önerisi alan 3 bölüm; en fazla 6) kaynaktan yeniden çevirir ve library'ye `yeniden/<slug>-…` PR'ı açar. Bağlam: cildin `hafiza.json`'u + seri dosyası. PR birleşince `apply-suggestions.yml` siteyi yeniden okutur, Release epub'ını yerinde günceller ve dalı siler. |
+| `volume-context.yml` | Yayımlı ciltler için `ozet.json` (Gemini özeti) ve `hafiza.json` (çeviri hafızası) üretir. Yeni cilt başlarken bir önceki cildin özeti ve adları bağlam olarak verilir (`scripts/lib/previous_volume.py`). Yeni ciltlerde `convert.yml` bunu kendisi yapar. |
+| `health.yml` | Her pazartesi: library ↔ Release ↔ dallar ↔ site tutarlılığı (eksik epub, öksüz Release/dal, ilerlemeyen kitap, sitede eksik bölüm...). Hiçbir şeyi değiştirmez; rapor iş özetinde, sorun varsa bildirim. |
+| `notify-failures.yml` | Ana hattaki bir iş akışı hata verirse bildirim. |
+| `library-normalize.yml` | Tek seferlik göç: yayımlı metinlere Türkçe tipografi ve ön/arka sayfa başlıkları. Varsayılan kuru çalıştırma. |
+
+**Bildirimler (ntfy):** `NTFY_TOPIC` secret'ına tahmin edilemez bir konu adı yaz, telefondaki
+ntfy uygulamasında aynı konuya abone ol. Kitap bitince (tamamlanma PR'ı), öneri/yeniden çeviri
+PR'ı açılınca, bir iş akışı hata verince ve sağlık raporunda sorun olunca bildirim gelir.
+Kendi sunucun varsa `NTFY_URL` değişkeni. Secret yoksa hiçbir şey gönderilmez.
+
+**Seri dosyası (`series/<seri>.json`):** karakter/terim sözlüğünün yanında `kisa_ad` (epub seri
+adı) ve `hitap` tablosu (kim kime sen/siz der) tutar; hitap satırları yalnızca iki ad da o
+parçada geçiyorsa prompta girer ve QA / tutarlılık raporu bunlara göre denetler.
+
+**Tipografi:** metinler okunurken (`lib/chapter_format.parse_chapter`) Türkçe tipografiye
+çevrilir: “ ” ‘ ’, …, —. Epub'larda sahne ayraçları ortalanır, seri bilgisi (Calibre + EPUB3)
+yazılır, çevirmen `eptran` olarak eklenir.
 
 ## Limitler
 
