@@ -85,7 +85,7 @@ class SafetyTest(unittest.TestCase):
         new, applied, rejected = sg.apply_to_text(CH, sugg)
         self.assertEqual([s["id"] for s in applied], ["1", "4"])
         self.assertIn("evine döndü", new)
-        self.assertIn("\"Gitmeliyiz!,\"", new)
+        self.assertIn("“Gitmeliyiz!,”", new)  # uygulanan metin library tipografisine çevrilir
         self.assertEqual(sorted(s["id"] for s, _ in rejected), ["2", "3", "5"])
 
     def test_title_line_is_never_touched(self):
