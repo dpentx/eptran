@@ -1,5 +1,6 @@
 {
   "series": "Kusuriya no Hitorigoto (Zehir Ustası / The Apothecary Diaries)",
+  "kisa_ad": "Kusuriya no Hitorigoto",
   "characters": {
     "Lahan's Brother": "Lahan'ın Kardeşi",
     "Lahan": "Lahan",
@@ -22,7 +23,6 @@
     "Suiren": "Suiren",
     "Taomei": "Taomei",
     "Tianyu": "Tianyu",
-    "En'en": "En'en",
     "Dr. You": "Dr. You",
     "Vice Minister Lu": "Bakan Yardımcısı Lu"
   },
@@ -31,7 +31,7 @@
     "pleasure district": "zevk mahallesi",
     "wet nurse": "süt annesi",
     "quack doctor": "şarlatan doktor",
-    "The Quack Doctor": "şartlatan doktor",
+    "The Quack Doctor": "şarlatan doktor",
     "Master Gyokuen": "Gyokuen Efendi",
     "Master Gyoku-ou": "Gyoku-ou Efendi"
   },
@@ -49,5 +49,176 @@
     "Zehir Ustası",
     "Natsu Hyuuga"
   ],
-  "book_prefix": "knh"
+  "book_prefix": "knh",
+  "_hitap_aciklama": "Hitap tablosu ilk taslaktır: serinin bilinen hiyerarşisine göre yazıldı, yayımlı çevirilerden yalnızca Chue/Maomao doğrulanabildi. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz.",
+  "hitap": [
+    {
+      "kim": "Maomao",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Jinshi Efendi"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Gaoshun",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Gaoshun",
+      "kime": "Jinshi",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Gaoshun",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Basen",
+      "kime": "Jinshi",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Basen",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Basen",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Gyokuyou",
+      "bicim": "siz",
+      "not": "Gyokuyou Hanım / Majesteleri"
+    },
+    {
+      "kim": "Gyokuyou",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "İmparator",
+      "bicim": "siz",
+      "kime_en": "Emperor",
+      "not": "Majesteleri"
+    },
+    {
+      "kim": "İmparator",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "Emperor"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "İmparator",
+      "bicim": "siz",
+      "kime_en": "Emperor"
+    },
+    {
+      "kim": "İmparator",
+      "kime": "Jinshi",
+      "bicim": "sen",
+      "kim_en": "Emperor"
+    },
+    {
+      "kim": "Lakan",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Lakan",
+      "bicim": "siz",
+      "not": "soğuk ve mesafeli"
+    },
+    {
+      "kim": "Luomen",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Luomen",
+      "bicim": "sen",
+      "not": "babası gibi; 'İhtiyar'"
+    },
+    {
+      "kim": "Yao",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Yao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "En'en",
+      "kime": "Yao",
+      "bicim": "siz",
+      "not": "hanımı"
+    },
+    {
+      "kim": "Yao",
+      "kime": "En'en",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "not": "Maomao Hanım"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Chue",
+      "bicim": "siz",
+      "not": "Chue Hanım"
+    },
+    {
+      "kim": "Lahan",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Lahan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Xiaolan",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Xiaolan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Rikuson",
+      "kime": "Lakan",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Lakan",
+      "kime": "Rikuson",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maamei",
+      "kime": "Basen",
+      "bicim": "sen",
+      "not": "ablası"
+    }
+  ]
 }

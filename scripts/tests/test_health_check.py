@@ -1,0 +1,172 @@
+"""scripts/health_check.py için testler (ağ yok: geçici library klasörü, sahte gh ve site)."""
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
+
+import health_check as hc  # noqa: E402
+from lib.library_catalog import write_catalog  # noqa: E402
+
+NOW = datetime(2026, 12, 21, tzinfo=timezone.utc)
+
+
+def make_library(root, chapters=None, declared=None, cover=True, catalog=True):
+    chapters = chapters or {"knh-1": 3}
+    d = os.path.join(root, "kusuriya")
+    os.makedirs(d)
+    vols = []
+    for slug, n in chapters.items():
+        os.makedirs(os.path.join(d, slug))
+        for i in range(1, n + 1):
+            with open(os.path.join(d, slug, f"{i:03d}.txt"), "w", encoding="utf-8") as f:
+                f.write(f"Bölüm {i}: Başlık\n\n“Merhaba,” dedi.\n")
+        if cover:
+            open(os.path.join(d, slug, "cover.jpg"), "wb").close()
+        vols.append({"slug": slug, "bolum_sayisi": (declared or {}).get(slug, n)})
+    with open(os.path.join(d, "index.json"), "w", encoding="utf-8") as f:
+        json.dump({"seri": "kusuriya", "ad": "K", "ciltler": vols}, f)
+    if catalog:
+        write_catalog(root, "o/lib")
+
+
+def levels(report):
+    return [(lv, area) for lv, area, _ in report.items]
+
+
+def messages(report):
+    return " | ".join(m for _, _, m in report.items)
+
+
+class FakeGh:
+    def __init__(self, releases=(), lib_branches=(), ep_branches=(), open_heads=(), dates=None):
+        self._rel, self._lb, self._eb = list(releases), list(lib_branches), list(ep_branches)
+        self._heads, self._dates = set(open_heads), dates or {}
+
+    def releases(self, repo):
+        return self._rel
+
+    def branches(self, repo):
+        names = self._lb if repo == "o/lib" else self._eb
+        return [(n, f"sha-{n}") for n in names]
+
+    def commit_date(self, repo, sha):
+        return self._dates.get(sha, "2026-12-20T00:00:00Z")
+
+    def open_pr_heads(self, repo):
+        return self._heads
+
+
+def run(tmp_path, gh=None, site=None, **lib):
+    root = str(tmp_path / "lib")
+    os.makedirs(root)
+    make_library(root, **lib)
+    return hc.run(root, hc.Report(), "o/lib", "o/ep", None, gh=gh, site_novels=site, now=NOW)
+
+
+def rel(tag, draft=False, created="2026-12-01T00:00:00Z", assets=None):
+    return {"tag": tag, "draft": draft, "created": created,
+            "assets": [f"{tag}_tr.epub"] if assets is None else assets}
+
+
+def test_clean_library_has_only_info(tmp_path):
+    r = run(tmp_path, gh=FakeGh(releases=[rel("knh-1"), rel("koreader", assets=["x.zip"])]),
+            site=[{"sourceKey": "knh-1", "chapters": 3, "status": "completed"}])
+    assert all(lv == hc.BILGI for lv, _ in levels(r)), messages(r)
+
+
+def test_chapter_gap_and_count_mismatch(tmp_path):
+    root = str(tmp_path / "lib")
+    os.makedirs(root)
+    make_library(root, chapters={"knh-1": 4}, declared={"knh-1": 5})
+    os.remove(os.path.join(root, "kusuriya", "knh-1", "002.txt"))
+    r = hc.run(root, hc.Report(), "o/lib", "o/ep", None, now=NOW)
+    text = messages(r)
+    assert "boşluk" in text and "002" in text
+    assert "5 bölüm diyor, klasörde 3" in text
+
+
+def test_stale_catalog_and_missing_cover(tmp_path):
+    root = str(tmp_path / "lib")
+    os.makedirs(root)
+    make_library(root, cover=False)
+    with open(os.path.join(root, "catalog.json"), "w") as f:
+        json.dump({"surum": 1, "repo": "o/lib", "seriler": []}, f)
+    r = hc.run(root, hc.Report(), "o/lib", "o/ep", None, now=NOW)
+    assert "bayat" in messages(r)
+    assert "kapak yok" in messages(r)
+
+
+def test_release_problems(tmp_path):
+    gh = FakeGh(releases=[rel("knh-1", draft=True), rel("test-x"),
+                          rel("libtest", draft=True, created="2026-11-01T00:00:00Z")])
+    r = run(tmp_path, gh=gh)
+    text = messages(r)
+    assert "yayımlanmış Release yok (yalnızca draft" in text
+    assert "`test-x`" in text and "karşılığı olmayan" in text
+    assert "`libtest`" in text and "draft" in text
+
+
+def test_release_without_epub_asset(tmp_path):
+    r = run(tmp_path, gh=FakeGh(releases=[rel("knh-1", assets=["baska.zip"])]))
+    assert "`knh-1_tr.epub` yok" in messages(r)
+
+
+def test_branch_hygiene(tmp_path):
+    gh = FakeGh(releases=[rel("knh-1")],
+                lib_branches=["main", "staging/knh-1", "staging/yok", "staging/knh-9", "oneri/knh-1-002-1",
+                              "yeniden/knh-1-5"],
+                ep_branches=["main", "book/knh-9", "book/eski", "queue/knh-20"],
+                open_heads={"yeniden/knh-1-5"},
+                dates={"sha-book/eski": "2026-12-01T00:00:00Z"})
+    r = run(tmp_path, gh=gh)
+    text = messages(r)
+    assert "staging/knh-1" in text and "yayımlı ama staging" in text
+    assert "staging/yok" in text and "öksüz" in text
+    assert "staging/knh-9" not in text           # kitap hâlâ çevriliyor
+    assert "oneri/knh-1-002-1" in text           # açık PR'ı yok
+    assert "yeniden/knh-1-5" not in text         # açık PR'ı var
+    assert "book/eski" in text and "20 gündür" in text
+    assert "book/knh-9" not in text              # dün ilerlemiş
+    assert "queue/knh-20" in text
+
+
+def test_site_comparison(tmp_path):
+    site = [{"sourceKey": "knh-1", "chapters": 2, "status": "ongoing"},
+            {"sourceKey": "knh-99", "chapters": 9, "status": "completed"}]
+    r = run(tmp_path, site=site, chapters={"knh-1": 3, "knh-2": 1})
+    text = messages(r)
+    assert "sitede 2 bölüm, library'de 3" in text
+    assert "devam ediyor" in text
+    assert "`knh-2` library'de yayımlı ama sitede yok" in text
+    assert "`knh-99` sitede var ama library'de yok" in text
+
+
+def test_gh_failure_is_reported_not_raised(tmp_path):
+    class Broken(FakeGh):
+        def releases(self, repo):
+            raise RuntimeError("rate limit")
+    r = run(tmp_path, gh=Broken())
+    assert ("uyarı", "release") in levels(r)
+
+
+def test_output_leftovers(tmp_path):
+    root = tmp_path / "ep"
+    (root / "output").mkdir(parents=True)
+    (root / "output" / ".gitkeep").write_text("")
+    r = hc.Report()
+    hc.check_output(str(root), r)
+    assert r.items == []
+    (root / "output" / "knh-9").mkdir()
+    hc.check_output(str(root), r)
+    assert "knh-9" in messages(r)
+
+
+def test_markdown_orders_by_severity():
+    r = hc.Report()
+    r.add(hc.BILGI, "a", "bilgi")
+    r.add(hc.HATA, "b", "hata")
+    md = r.markdown()
+    assert md.index("hata") < md.index("bilgi")
+    assert "1 hata · 0 uyarı · 1 bilgi" in md

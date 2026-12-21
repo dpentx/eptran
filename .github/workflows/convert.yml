@@ -114,6 +114,21 @@ jobs:
           CONVERT_DEFER_PR: "1"
         run: python "$MAIN_CODE/scripts/convert.py"
 
+      # Ciltler arası bağlam: cildin Türkçe özeti (tek Gemini isteği, FAIL-SOFT). Publish adımı
+      # bunu ve çeviri hafızasını library'ye ozet.json / hafiza.json olarak koyar; bir sonraki
+      # cilt çevrilmeye başlarken okunur (lib/previous_volume.py).
+      - name: Volume summary
+        if: steps.check.outputs.needed == 'yes'
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: |
+          slug=$(python3 -c "import json; print(json.load(open('status.json'))['book'])")
+          python "$MAIN_CODE/scripts/volume_summary.py" "$slug" --from-output
+
       # Bitmiş kitabı eptran-library'ye yayımlar (bölümler staging dalına, epub draft Release'e).
       # Sonucu LIBRARY_PUBLISH_RESULT dosyasına yazar; PR gövdesi onu gösterir. Fail-soft: hata
       # olsa bile PR açılır, pr_check library girdisi eksik diye kırmızı olur (merge engellenir).
@@ -130,6 +145,8 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           LIBRARY_PUBLISH_RESULT: ${{ runner.temp }}/library_publish.json
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_URL: ${{ vars.NTFY_URL }}
         run: |
           cd "$GITHUB_WORKSPACE"
           python -c "
