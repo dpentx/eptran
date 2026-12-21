@@ -128,6 +128,15 @@ yeni bir dersi bulunca buraya ekle.
   (önce/sonra çiftleri + bağlam). Kayıt PR'ın içinde olduğu için yalnızca birleşince (insan onayı)
   havuza girer. Havuz HİÇBİR prompta kendiliğinden girmez; çiftleri `fewshot.json` ya da
   `common_pitfalls.json`'a taşımak insan kararıdır (tek kişinin tercihi çıta sayılmasın).
+- Tipografi tek yerde: `lib/typography.py` (`parse_chapter` her okumada uygular; öneri eşleştirme
+  tırnak/tire farkına toleranslıdır). Yeni bir metin yolu açarsan `parse_chapter`'dan geç.
+- Ciltler arası bağlam: cilt bitince `ozet.json` + `hafiza.json` library'ye yazılır; yeni cildin
+  `status.json`'una `onceki_cilt` olarak girer (`lib/previous_volume.py`). Seri dosyası her zaman
+  önceki cildi ezer. Hitap tablosu `series/<seri>.json` → `hitap` (taslak; repo sahibi gözden geçirir).
+- Kısmi yeniden çeviri `scripts/retranslate.py` (library `yeniden/*` PR'ı); birleşme sonrası işleri
+  `lib/suggestions.reconcile_retranslations`. Kaynak/library bölüm sayısı tutmazsa durur.
+- Bildirimler `lib/notify.py` (ntfy, fail-soft); haftalık denetim `scripts/health_check.py`
+  (salt okunur).
 - Repo içeriğine (dosya, commit, PR başlığı/gövdesi, yorum) repo sahibinin kişisel adı
   yazılmaz; bunun yerine "repo sahibi" denir.
 - Groq: `qwen/qwen3.8-27b` (preview), free planda TPM tavanı ~8K (prompt+completion).
@@ -140,7 +149,8 @@ yeni bir dersi bulunca buraya ekle.
   (https://eptran-web-virid.vercel.app). `/api/ingest` (bot dosyaları gönderir),
   `/api/ingest-library` (site metni library'den okur; başlık/kapağı ezmez),
   `/api/purge`, `/api/suggestions` (`GET` ince liste, `PATCH` durum). Hepsi
-  `Authorization: Bearer $INGEST_SECRET` ister. Sözleşme: eptran-web README'si.
+  `Authorization: Bearer $INGEST_SECRET` ister. Herkese açık: `/api/novels` (özet, sağlık
+  kontrolü kullanır) ve `/opds` (OPDS kataloğu). Sözleşme: eptran-web README'si.
 - `dpentx/web-writer-dpentx` — Kehribar Writer (Vercel: `web-writer-dpentx`);
   `/eptran.html` eptran depolarını mobilden düzenler. Aynı origin'de `gh_token` kullanır.
 - `dpentx/eptran-library` — halka açık kütüphane: `staging/<slug>` (süren kitap, çalışma
