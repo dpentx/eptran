@@ -32,10 +32,12 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
-from lib import chapter_format, epub_patch
+from lib import chapter_format, epub_patch, typography
 from lib.library_publish import DEFAULT_LIBRARY_REPO, _clone_url, _gh, _run
 
 BRANCH_PREFIX = "oneri/"
+RETRANSLATE_PREFIX = "yeniden/"   # scripts/retranslate.py'nin PR dalları
+DONE_LABEL = "eptran-islendi"
 MAX_OPEN_PRS = 10
 MAX_NEW_PRS_PER_RUN = 5
 
@@ -57,18 +59,20 @@ def _occurrences(text: str, needle: str) -> list:
 
 
 def _flex_occurrences(text: str, needle: str) -> list:
-    """Boşluk farklarına (satır sonu / çift boşluk) toleranslı arama."""
-    parts = [re.escape(p) for p in needle.split()]
-    if not parts:
+    """Boşluk farklarına (satır sonu / çift boşluk) VE tipografi farkına (düz/kıvrık tırnak,
+    ... / …, -- / —) toleranslı arama. Library metni Türkçe tipografiye çevrildi (bkz.
+    lib/typography.py); eski bir sayfadan ya da epub'tan gelen seçim düz tırnaklı olabilir."""
+    if not needle.split():
         return []
-    return [(m.start(), m.end()) for m in re.finditer(r"\s+".join(parts), text)]
+    pattern = typography.tolerant_pattern(needle.strip())
+    return [(m.start(), m.end()) for m in re.finditer(pattern, text)]
 
 
 def _context_ok(text: str, start: int, end: int, before: str, after: str) -> bool:
-    b, a = _strip_ws(before), _strip_ws(after)
-    if b and not _strip_ws(text[max(0, start - 600):start]).endswith(b):
+    b, a = typography.canonical(before), typography.canonical(after)
+    if b and not typography.canonical(text[max(0, start - 600):start]).endswith(b):
         return False
-    if a and not _strip_ws(text[end:end + 600]).startswith(a):
+    if a and not typography.canonical(text[end:end + 600]).startswith(a):
         return False
     return True
 
@@ -131,6 +135,10 @@ def apply_to_text(text: str, suggestions: list):
             continue
         text = text[:pos[0]] + s["suggestedText"] + text[pos[1]:]
         applied.append(s)
+    if applied:
+        # Önerinin getirdiği düz tırnak/kesme gibi işaretler de library kuralına uysun. Metnin
+        # geri kalanı zaten dönüştürülmüş olduğu için yalnızca eklenen kısım değişir.
+        text = typography.turkish(text)
     return text, applied, rejected
 
 
@@ -259,9 +267,30 @@ class Gh:
         return json.loads(_gh(["pr", "view", url, "--json", "state,mergeCommit,headRefName"]))
 
     def delete_branch(self, name: str) -> None:
-        """Sonuçlanmış öneri PR'ının dalını siler (yalnızca oneri/ dalları)."""
-        if name and name.startswith(BRANCH_PREFIX):
+        """Sonuçlanmış PR'ın dalını siler (yalnızca oneri/ ve yeniden/ dalları)."""
+        if name and name.startswith((BRANCH_PREFIX, RETRANSLATE_PREFIX)):
             _gh(["api", "-X", "DELETE", f"repos/{self.repo}/git/refs/heads/{name}"])
+
+    def settled_prs(self, prefix: str) -> list:
+        """Başı prefix olan, sonuçlanmış (birleşmiş/kapanmış) ve henüz İŞLENMEMİŞ PR'lar.
+
+        İşlendi bilgisi etiketle tutulur (dalın varlığına bakmak, "birleşince dalı otomatik sil"
+        ayarı açıkken PR'ı hiç işlenmemiş bırakırdı)."""
+        out = _gh(["pr", "list", "--repo", self.repo, "--state", "closed", "--limit", "100",
+                   "--search", f"-label:{DONE_LABEL}",
+                   "--json", "number,url,state,headRefName,mergeCommit,files,labels"])
+        rows = []
+        for pr in json.loads(out or "[]"):
+            labels = {lb.get("name") for lb in pr.get("labels") or []}
+            if (pr.get("headRefName", "").startswith(prefix) and pr.get("state") in ("MERGED", "CLOSED")
+                    and DONE_LABEL not in labels):
+                rows.append(pr)
+        return rows
+
+    def mark_done(self, number: int) -> None:
+        _gh(["label", "create", DONE_LABEL, "--repo", self.repo, "--force",
+             "--color", "c5def5", "--description", "eptran: site ve epub güncellendi"])
+        _gh(["pr", "edit", str(number), "--repo", self.repo, "--add-label", DONE_LABEL])
 
     def release_download_epub(self, tag: str, dest_dir: str):
         """Yayımlanmış Release'teki epub'ı indirir, yolunu döner (yoksa None)."""
@@ -515,6 +544,47 @@ def _delete_head(gh, info: dict) -> None:
         print(f"  Uyarı: {head} silinemedi: {e}")
 
 
+_CHAPTER_PATH = re.compile(r"^([^/.][^/]*)/([^/]+)/(\d{3})\.txt$")
+
+
+def reconcile_retranslations(repo: str, web, gh, tmp: str) -> dict:
+    """Birleşen yeniden çeviri PR'ları (yeniden/*): siteyi yeniden okut, Release'teki epub'ta
+    değişen bölümleri yerinde güncelle, dalı sil, PR'ı işlendi diye etiketle. Birleşmeden
+    kapananlar yalnızca temizlenir."""
+    stats = {"merged": 0, "closed": 0, "errors": 0}
+    if not getattr(gh, "settled_prs", None):
+        return stats
+    work = None
+    for pr in gh.settled_prs(RETRANSLATE_PREFIX):
+        try:
+            if pr["state"] == "MERGED":
+                books = {}
+                for f in pr.get("files") or []:
+                    m = _CHAPTER_PATH.match(f.get("path", ""))
+                    if m:
+                        books.setdefault((m.group(1), m.group(2)), []).append(int(m.group(3)) - 1)
+                if work is None:
+                    work = os.path.join(tmp, "lib-retranslate")
+                    _run(["git", "clone", "--depth", "1", _clone_url(repo), work])
+                ref = (pr.get("mergeCommit") or {}).get("oid") or "main"
+                for (series, slug), idxs in sorted(books.items()):
+                    web.ingest_library(series, slug, slug, ref)
+                    try:
+                        done_n = refresh_release_epub(gh, work, series, slug, sorted(idxs), tmp)
+                        print(f"  yeniden çeviri: {slug} epub bölümleri güncellendi {done_n}")
+                    except Exception as e:
+                        print(f"  Uyarı: {slug} epub'ı güncellenemedi (site güncel): {e}")
+                stats["merged"] += 1
+            else:
+                stats["closed"] += 1
+            _delete_head(gh, pr)
+            gh.mark_done(pr["number"])
+        except Exception as e:
+            stats["errors"] += 1
+            print(f"  HATA (yeniden çeviri PR {pr.get('url')}): {e}")
+    return stats
+
+
 def run(web, repo: str = DEFAULT_LIBRARY_REPO, gh=None, suggestions_file: str = None,
         dry_run: bool = False) -> int:
     """Tüm akış. Hata sayısını döner (0 = temiz)."""
@@ -534,11 +604,20 @@ def run(web, repo: str = DEFAULT_LIBRARY_REPO, gh=None, suggestions_file: str = 
         print(f"PR durumları: {reconcile}")
         errors += reconcile["errors"]
 
+        retr = reconcile_retranslations(repo, web, gh, tmp)
+        print(f"Yeniden çeviri PR'ları: {retr}")
+        errors += retr["errors"]
+
         pending = web.list("pending")
         print(f"{len(pending)} bekleyen öneri.")
         stats = process_pending(pending, repo, web, gh, tmp, dry_run=dry_run)
         print(f"Özet: {stats}")
         errors += stats["errors"]
+        if stats["pr_opened"] and not dry_run:
+            from lib import notify
+            notify.send("Okuyucu önerileri", f"{stats['applied']} öneri {stats['pr_opened']} PR'a dönüştü; "
+                        "eptran-library'de incelemeni bekliyor.",
+                        url=f"https://github.com/{repo}/pulls", tags=["memo"])
         return errors
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
