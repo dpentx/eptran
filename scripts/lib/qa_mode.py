@@ -17,7 +17,22 @@ def qa_auto_enabled(env=None) -> bool:
     return str(env.get("QA_AUTO", "")).strip().lower() in ("1", "true", "yes")
 
 
+# convert.yml'in zaman aşımı 30 dk; bundan uzun süredir "running" ise iş çökmüştür.
+CONVERT_STALE_MINUTES = 45
+
+
+def convert_active(status: dict) -> bool:
+    """Ciltleme şu an gerçekten sürüyor mu? "running" ama güncellenmeyeli çok olduysa iş çökmüş
+    (zaman aşımı, runner kaybı) sayılır. Eskiden "running" kalıcıydı: çöken bir ciltleme kitabı
+    sonsuza dek takılı bırakıyordu, ne convert.yml ne güvenlik ağı bir daha başlatıyordu."""
+    if status.get("convert_status") != "running":
+        return False
+    from lib.git_utils import is_stale_running
+    return not is_stale_running(status, CONVERT_STALE_MINUTES)
+
+
 def convert_due(status: dict) -> bool:
-    """QA kapalıyken: review bitti ama ciltleme henüz başlamadı/bitmedi mi?"""
+    """QA kapalıyken: review bitti ama ciltleme henüz başlamadı/bitmedi (ya da çöktü) mi?"""
     return (status.get("review_status") == "completed"
-            and status.get("convert_status") not in ("completed", "running"))
+            and status.get("convert_status") != "completed"
+            and not convert_active(status))
