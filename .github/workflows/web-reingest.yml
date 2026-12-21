@@ -1,0 +1,39 @@
+name: Re-ingest from library
+
+# Okuyucu sitesine library ana dalındaki ciltleri yeniden okutur (bkz. scripts/web_reingest.py).
+# Başlık/kapağa dokunmaz; bölümleri ve yayın durumunu günceller. Yalnızca elle tetiklenir.
+on:
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: "Boşlukla ayrılmış cilt slug'ları; hepsi için: ALL"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  reingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Re-ingest
+        env:
+          WEB_INGEST_URL: ${{ secrets.WEB_INGEST_URL }}
+          WEB_INGEST_SECRET: ${{ secrets.WEB_INGEST_SECRET }}
+          SLUGS: ${{ inputs.slugs }}
+        run: |
+          set -f
+          if [ "$SLUGS" = "ALL" ]; then
+            python3 scripts/web_reingest.py --all
+            exit $?
+          fi
+          for s in $SLUGS; do
+            if ! printf '%s' "$s" | grep -Eq '^[a-z0-9][a-z0-9-]*$'; then
+              echo "Geçersiz slug: $s"; exit 1
+            fi
+          done
+          python3 scripts/web_reingest.py $SLUGS
