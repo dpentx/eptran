@@ -2,7 +2,7 @@
 eptran — web_ingest_book.py
 
 Bir kitabı (output/<slug>/*.txt) eptran-web'e (okuyucu sitesi) gönderir.
-book/<slug> PR'ı MERGE EDİLİNCE .github/workflows/web-ingest-on-merge.yml
+book/<slug> PR'ı MERGE EDİLİNCE library-promote.yml (ingest işi)
 tarafından main'in o anki halinden çalıştırılır — böylece onaylanmamış
 (reddedilebilecek) çeviriler sitede yayınlanmaz. convert.py'deki push_book()
 çağrısı book/* dalında artık ertelenir (bkz. lib/web_ingest.py).
