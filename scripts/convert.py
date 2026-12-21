@@ -9,6 +9,7 @@ from lxml import etree
 from lib.git_utils import read_status, write_status, open_pr, current_branch
 from lib.chapter_format import parse_chapter
 from lib.web_ingest import push_book
+from lib import epub_patch
 
 STATUS_FILE = "status.json"
 
@@ -70,6 +71,7 @@ h1 { text-align: center; margin: 2em 0 1.2em; line-height: 1.25;
 h2 { margin: 1.5em 0 0.6em; hyphens: none; -epub-hyphens: none; page-break-after: avoid; }
 p { margin: 0 0 0.9em; text-indent: 0; }
 p.sahne { text-align: center; margin: 1.2em 0; }
+p.surum { color: #666; font-size: 0.9em; margin-top: 2em; }
 img { max-width: 100%; display: block; margin: 1em auto; }
 """
 
@@ -375,6 +377,17 @@ def build_epub(book_slug, chapters, original_epub_path, output_path, series=None
         if item.file_name.startswith("Text/chapter_"):
             item.add_link(href="../Style/default.css", rel="stylesheet", type="text/css")
 
+    # Bilgilendirme sayfası: kitabın başında (orijinalin kapak/başlık sayfalarından sonra,
+    # bölümlerden önce), içindekiler listesinde YOK (bkz. epub_patch.info_page_html).
+    info = epub.EpubHtml(title="", file_name=epub_patch.INFO_FILE, lang="tr")
+    info.content = (f'<html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><title>Bilgilendirme</title>'
+                    f'</head><body>{epub_patch.info_page_html(epub_patch.tr_date())}</body></html>')
+    info.add_link(href="../Style/default.css", rel="stylesheet", type="text/css")
+    book.add_item(info)
+    lead = 0
+    while lead < len(epub_items) and epub_items[lead].file_name.startswith("Text/orig_"):
+        lead += 1
+
     book.toc = tuple(
         epub.Link(ch.file_name, ch.title, ch.id) for ch in epub_items
         if ch.title and not ch.file_name.startswith("Text/orig_")
@@ -383,7 +396,7 @@ def build_epub(book_slug, chapters, original_epub_path, output_path, series=None
 
     book.add_item(epub.EpubNcx())
     book.add_item(epub.EpubNav())
-    book.spine = ["nav"] + epub_items
+    book.spine = ["nav"] + epub_items[:lead] + [info] + epub_items[lead:]
 
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     epub.write_epub(output_path, book)
