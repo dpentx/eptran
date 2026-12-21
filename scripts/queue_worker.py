@@ -395,6 +395,7 @@ def main():
             full_translation, title_warn = chapter_titles.enforce_title_line(
                 title, full_translation,
                 translate_fn=lambda sub: _translate_subtitle(clients, key_index, sub),
+                known=memory.setdefault("alt_basliklar", {}),
             )
             if title_warn:
                 print(f"  Başlık: {title_warn}")

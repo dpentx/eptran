@@ -155,7 +155,7 @@ def render(kind: str, number, subtitle: str) -> str:
     return f"{head}: {subtitle}" if subtitle else head
 
 
-def normalize_title(line: str, source_title: str = "") -> str:
+def normalize_title(line: str, source_title: str = "", known: dict = None) -> str:
     """
     Tek bir başlık satırını şablona çevirir. Başlık kalıbına uymuyorsa
     (ör. "* * *", "Çevirmen Notları") satırı DOKUNMADAN geri döner.
@@ -167,11 +167,96 @@ def normalize_title(line: str, source_title: str = "") -> str:
     if p is None:
         return line.strip()
     kind, number, sub = p
-    if kind == "chapter":
-        sp = parse(source_title) if source_title else None
-        if sp and sp[0] == "chapter" and sp[1] is not None:
-            number = sp[1]
+    sp = parse(source_title) if source_title else None
+    if kind == "chapter" and sp and sp[0] == "chapter" and sp[1] is not None:
+        number = sp[1]
+    if sp and sub:
+        sub = fix_part_marker(sub, sp[2], known)
     return render(kind, number, sub)
+
+
+# ---------------------------------------------------------------------------
+# Çok parçalı bölümler: "The Bandit Village (Part Two)". Model parça işaretini her seferinde
+# başka yazıyordu ("(İkinci Bölüm)", "(Birinci Kısım)", "(Bölüm Bir)") ve aynı başlığın
+# parçalarını farklı çeviriyordu (knh-12: "Haydut Köyü" / "Bantı Köyü"). Parça işareti KODLA
+# "(Birinci Kısım)" biçimine getirilir; known verilirse ilk parçanın Türkçe başlığı sonraki
+# parçalarda da kullanılır.
+# ---------------------------------------------------------------------------
+_ORDINAL_TR = {1: "Birinci", 2: "İkinci", 3: "Üçüncü", 4: "Dördüncü", 5: "Beşinci",
+               6: "Altıncı", 7: "Yedinci", 8: "Sekizinci", 9: "Dokuzuncu", 10: "Onuncu"}
+_CARDINAL_TR = {"bir": 1, "iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, "yedi": 7,
+                "sekiz": 8, "dokuz": 9, "on": 10}
+_ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
+_PART_EN = re.compile(r"[\s,:;–—-]*[(\[]?\s*\bpart\s+(?P<n>[a-z]+(?:-[a-z]+)?|\d+)\s*[)\]]?\s*$",
+                      re.IGNORECASE)
+_TR_WORD = "(?:" + "|".join(list(_ORDINAL_TR.values()) + [w.capitalize() for w in _ORDINAL_TR.values()]
+                             + [w.lower() for w in _ORDINAL_TR.values()]) + ")"
+_TR_CARD = "(?:Bir|İki|Üç|Dört|Beş|Altı|Yedi|Sekiz|Dokuz|On|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on)"
+_PART_NOUN = "(?:Bölüm|Kısım|Parça|bölüm|kısım|parça)"
+_PART_TR = re.compile(
+    r"[\s,:;–—-]*[(\[]?\s*(?:"
+    rf"(?P<w>{_TR_WORD})\s+{_PART_NOUN}"            # (İkinci Bölüm) / (Birinci Kısım)
+    rf"|{_PART_NOUN}\s+(?P<c>{_TR_CARD}|\d+)"       # (Bölüm Bir) / (Kısım 2)
+    rf"|(?P<d>\d+)\.\s*{_PART_NOUN}"               # (2. Bölüm)
+    r")\s*[)\]]?\s*$")
+
+
+def _part_number_en(word: str):
+    w = word.lower()
+    if w in _ROMAN:
+        return _ROMAN[w]
+    return _to_int(w)
+
+
+def split_part_en(sub: str):
+    """"The Bandit Village (Part Two)" -> ("The Bandit Village", 2); parça yoksa (sub, None)."""
+    m = _PART_EN.search(sub or "")
+    if not m:
+        return sub, None
+    n = _part_number_en(m.group("n"))
+    if not n:
+        return sub, None
+    return sub[:m.start()].strip(), n
+
+
+def split_part_tr(sub: str):
+    """"Haydut Köyü (İkinci Bölüm)" -> ("Haydut Köyü", 2); parça işareti yoksa (sub, None)."""
+    m = _PART_TR.search(sub or "")
+    if not m:
+        return sub, None
+    n = None
+    if m.group("w"):
+        word = m.group("w")
+        n = next((k for k, v in _ORDINAL_TR.items() if v.lower() == word.lower()
+                  or v == word), None)
+    elif m.group("c"):
+        c = m.group("c")
+        n = int(c) if c.isdigit() else _CARDINAL_TR.get(c.lower().replace("i̇", "i"))
+        if n is None and c[:1] == "İ":
+            n = _CARDINAL_TR.get("i" + c[1:].lower())
+    elif m.group("d"):
+        n = int(m.group("d"))
+    return sub[:m.start()].strip(), n
+
+
+def fix_part_marker(tr_sub: str, src_sub: str, known: dict = None) -> str:
+    """Kaynak alt başlık "(Part N)" taşıyorsa Türkçesini "<başlık> (N'inci Kısım)" yapar.
+
+    known: {ingilizce_başlık_küçük_harf: türkçe_başlık}. Verilirse ilk görülen parçanın Türkçe
+    başlığı kaydedilir ve sonraki parçalarda aynısı kullanılır (aynı kitap içinde).
+    """
+    base_en, n = split_part_en(src_sub or "")
+    if n is None or not tr_sub:
+        return tr_sub
+    base_tr, _ = split_part_tr(tr_sub)
+    if known is not None and base_en:
+        key = base_en.strip().lower()
+        if known.get(key):
+            base_tr = known[key]
+        elif base_tr:
+            known[key] = base_tr
+    ordinal = _ORDINAL_TR.get(n, f"{n}.")
+    return f"{base_tr} ({ordinal} Kısım)" if base_tr else f"{ordinal} Kısım"
 
 
 def _safe_translate(translate_fn, subtitle: str) -> str:
@@ -197,7 +282,7 @@ def _looks_like_bare_title(line: str) -> bool:
             and line[0] not in "\"“‘'")
 
 
-def enforce_title_line(source_title: str, translation: str, translate_fn=None):
+def enforce_title_line(source_title: str, translation: str, translate_fn=None, known: dict = None):
     """
     Çevrilmiş metnin ilk satırını (modelin yazdığı başlığı) şablona oturtur.
     Döner: (yeni_metin, uyarı_ya_da_None).
@@ -210,6 +295,8 @@ def enforce_title_line(source_title: str, translation: str, translate_fn=None):
       - Numarasız özel bölümlerde (Epilogue → "Sonbahar") kısa, başlık-gibi
         ilk satır alt başlık sayılır: "Epilog: Sonbahar".
       - Kaynak başlığı da kalıba uymuyorsa (ör. "* * *"): metne dokunulmaz.
+      - Çok parçalı bölümlerde parça işareti "(İkinci Kısım)" biçimine getirilir; known
+        (kitabın hafızasındaki alt_basliklar) verilirse parçaların başlığı da eşitlenir.
     """
     text = translation.lstrip("\n")
     first, _, rest = text.partition("\n")
@@ -226,7 +313,7 @@ def enforce_title_line(source_title: str, translation: str, translate_fn=None):
     sp = parse(source_title) if source_title else None
 
     if parse(first) is not None:
-        return normalize_title(first, source_title) + ("\n\n" + rest if rest else ""), None
+        return normalize_title(first, source_title, known) + ("\n\n" + rest if rest else ""), None
 
     if sp is None:
         return translation, None
@@ -237,6 +324,7 @@ def enforce_title_line(source_title: str, translation: str, translate_fn=None):
         return render(kind, number, first.strip()) + ("\n\n" + rest if rest else ""), None
 
     tr_sub = _safe_translate(translate_fn, src_sub)
+    tr_sub = fix_part_marker(tr_sub, src_sub, known) if tr_sub else tr_sub
     derived = render(kind, number, tr_sub)
     warn = (f"model başlık satırını atlamış, '{derived}' eklendi "
             f"(kaynak: {source_title!r})")
