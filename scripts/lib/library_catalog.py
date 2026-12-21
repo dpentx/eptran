@@ -14,7 +14,7 @@ Biçim:
     "surum": 1,
     "repo": "dpentx/eptran-library",
     "seriler": [
-      {"klasor": "kusuriya", "seri": "kusuriya", "ad": "...",
+      {"klasor": "kusuriya", "seri": "kusuriya", "ad": "...", "kisa_ad": "...",
        "ciltler": [{"slug": "knh-1", "baslik": "...", "yazar": "...", "bolum_sayisi": 34,
                     "epub": "https://...", "kapak": "kusuriya/knh-1/cover.jpg"}, ...]}
     ]
@@ -46,6 +46,16 @@ def _summary(path: str) -> str | None:
     return text[:SUMMARY_MAX] or None
 
 
+def _short_name(series_slug: str) -> str | None:
+    """series/<seri>.json'daki kisa_ad (eptran repo kökünden çalışılırken); yoksa None."""
+    try:
+        from lib.epub_meta import _series_file
+    except ImportError:
+        return None
+    value = _series_file(series_slug).get("kisa_ad")
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
 def build_catalog(work_dir: str, repo: str) -> dict:
     series = []
     for name in sorted(os.listdir(work_dir)):
@@ -73,8 +83,14 @@ def build_catalog(work_dir: str, repo: str) -> dict:
                 item["ozet"] = summary
             volumes.append(item)
         volumes.sort(key=lambda v: natural_key(v["slug"]))
-        series.append({"klasor": name, "seri": data.get("seri") or name,
-                       "ad": data.get("ad") or name, "ciltler": volumes})
+        entry = {"klasor": name, "seri": data.get("seri") or name,
+                 "ad": data.get("ad") or name, "ciltler": volumes}
+        # Epub'lara yazılan seri adı (series/<seri>.json "kisa_ad"): okuyucu eklentileri
+        # (KOReader / Bookshelf) kendi kayıtlarını epub'larla aynı seri altında toplasın.
+        short = _short_name(data.get("seri") or name)
+        if short:
+            entry["kisa_ad"] = short
+        series.append(entry)
     return {"surum": 1, "repo": repo, "seriler": series}
 
 

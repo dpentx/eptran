@@ -57,3 +57,17 @@ def test_short_summary_from_ozet_json(tmp_path):
     vols = build_catalog(root, "o/r")["seriler"][0]["ciltler"]
     assert vols[0]["ozet"] == "Maomao saraya girer."
     assert "ozet" not in vols[1] and "ozet" not in vols[2]
+
+
+def test_short_series_name_from_series_file(tmp_path, monkeypatch):
+    root = str(tmp_path / "lib")
+    os.makedirs(root)
+    _series(root, "kusuriya", [{"slug": "knh-1"}], covers=["knh-1"])
+    sdir = tmp_path / "series"
+    sdir.mkdir()
+    (sdir / "kusuriya.json").write_text(json.dumps({"kisa_ad": " Kusuriya no Hitorigoto "}), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    entry = build_catalog(root, "o/r")["seriler"][0]
+    assert entry["kisa_ad"] == "Kusuriya no Hitorigoto"
+    monkeypatch.chdir(root)  # seri dosyası yok: alan hiç yazılmaz
+    assert "kisa_ad" not in build_catalog(root, "o/r")["seriler"][0]
