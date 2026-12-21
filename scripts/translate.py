@@ -665,7 +665,7 @@ def _scan_and_nudge_active_books() -> None:
                 continue
             attempts = int(status.get("qa_attempts") or 0)
             if qa_status == "partial" and attempts >= MAX_QA_ATTEMPTS:
-                if status.get("convert_status") != "running":
+                if not qa_mode.convert_active(status):
                     print(f"[{branch}] QA {attempts} denemede çözülemedi — "
                           "çözülmemiş bulgularla ciltleme başlatılıyor.")
                     trigger_workflow("convert.yml", branch=branch)
@@ -688,7 +688,8 @@ def _scan_and_nudge_active_books() -> None:
             )
             continue
 
-        if qa_status == "completed" and status.get("convert_status") != "completed":
+        if (qa_status == "completed" and status.get("convert_status") != "completed"
+                and not qa_mode.convert_active(status)):
             print(f"[{branch}] ciltleme (epub) bekliyor — convert dürtülüyor.")
             trigger_workflow("convert.yml", branch=branch)
 
