@@ -12,6 +12,7 @@ Denetlenenler:
   release   her yayımlı cildin yayımlanmış Release'i ve epub'ı var mı, öksüz/bayat Release
   dallar    öksüz staging/oneri/yeniden dalları, ilerlemeyen kitap dalları
   eptran    output/ altında kalmış artık
+  başlıklar kaynak epub'la bölüm sayısı ve eksik alt başlık (input/.originals varsa)
   site      eptran-web'deki kitaplar library ile aynı mı (eksik/fazla kitap, bölüm sayısı)
 
 Rapor: Markdown (GITHUB_STEP_SUMMARY'ye ve --out dosyasına). "hata" ya da "uyarı" varsa
@@ -326,6 +327,44 @@ def check_site(novels, vols: dict, report: Report) -> None:
         report.add(UYARI, "site", f"`{key}` sitede var ama library'de yok (kaldırılmışsa web-purge.yml ile sil).")
 
 
+def _extract_titles(path: str) -> list:
+    from translate import extract_epub
+    chapters, _, _ = extract_epub(path)
+    return [c["title"] for c in chapters]
+
+
+def check_titles(work: str, vols: dict, report: Report, originals_dir: str, extract=_extract_titles) -> None:
+    """Kaynak epub'la karşılaştırma (eptran main'de input/.originals/<slug>.epub varsa):
+    bölüm sayısı tutuyor mu (kısmi yeniden çeviri bu eşlemeye dayanır) ve kaynakta alt başlığı
+    olduğu halde çeviride yalnızca "Bölüm N" kalan bölüm var mı."""
+    from lib import chapter_titles as ct
+    for slug, (series, _) in sorted(vols.items()):
+        original = os.path.join(originals_dir, f"{slug}.epub")
+        book = os.path.join(work, series, slug)
+        if not os.path.isfile(original) or not os.path.isdir(book):
+            continue
+        try:
+            titles = extract(original)
+        except Exception as e:
+            report.add(BILGI, "başlıklar", f"`{slug}`: kaynak okunamadı ({type(e).__name__}).")
+            continue
+        files = sorted(f for f in os.listdir(book) if NNN.match(f))
+        if len(titles) != len(files):
+            report.add(UYARI, "başlıklar", f"`{series}/{slug}`: kaynakta {len(titles)}, library'de {len(files)} "
+                                           "bölüm; kısmi yeniden çeviri bu ciltte çalışmaz.")
+            continue
+        missing = []
+        for i, src in enumerate(titles):
+            with open(os.path.join(book, files[i]), encoding="utf-8") as f:
+                first = f.readline().strip()
+            tp, sp = ct.parse(first), ct.parse(src or "")
+            if tp and sp and not tp[2] and sp[2]:
+                missing.append(files[i][:3])
+        if missing:
+            report.add(UYARI, "başlıklar", f"`{series}/{slug}`: kaynakta alt başlığı olan ama çeviride yalnızca "
+                                           f"\"Bölüm N\" kalan bölüm(ler): {', '.join(missing)}.")
+
+
 # ---------------------------------------------------------------------------
 def run(work: str, report: Report, lib_repo: str, eptran_repo: str, eptran_root: str,
         gh=None, site_novels=None, now: datetime = None) -> Report:
@@ -340,6 +379,10 @@ def run(work: str, report: Report, lib_repo: str, eptran_repo: str, eptran_root:
                 report.add(UYARI, name, f"denetlenemedi ({str(e)[:200]}).")
     if eptran_root:
         check_output(eptran_root, report)
+        try:
+            check_titles(work, vols, report, os.path.join(eptran_root, "input", ".originals"))
+        except Exception as e:
+            report.add(UYARI, "başlıklar", f"denetlenemedi ({str(e)[:200]}).")
     if site_novels is not None:
         check_site(site_novels, vols, report)
     return report
