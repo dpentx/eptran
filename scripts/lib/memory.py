@@ -44,7 +44,9 @@ _SUMMARY_SYSTEM = (
 
 
 # Hafızada tutulacak tek izin verilen alanlar
-_ALLOWED_KEYS = {"characters", "terms", "style_notes", "summaries"}
+# alt_basliklar: çok parçalı bölümlerin Türkçe başlıkları (lib/chapter_titles.fix_part_marker);
+# yalnızca başlık tutarlılığı için, prompta girmez.
+_ALLOWED_KEYS = {"characters", "terms", "style_notes", "summaries", "alt_basliklar"}
 
 
 def _sanitize(memory: dict) -> dict:
