@@ -5,7 +5,7 @@
   "branch": "book/knh-02",
   "source_type": "epub",
   "total": 24,
-  "completed": 4,
+  "completed": 5,
   "current_chapter": "Chapter 4: Raw Fish",
   "started_at": "2026-12-21T18:42:12.809760+00:00",
   "queue_mode": true,
@@ -149,6 +149,6 @@
       "Kusuriya No Hitorigoto": "Eczacının Günlükleri"
     }
   },
-  "updated_at": "2026-12-21T19:31:34.580762+00:00",
+  "updated_at": "2026-12-21T19:31:42.258322+00:00",
   "library_series": "kusuriya"
 }
