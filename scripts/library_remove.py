@@ -118,7 +118,7 @@ def main(argv=None) -> int:
             if _gh_ok(["release", "view", slug, "--repo", args.repo]):
                 print(f"{slug}: Release siliniyor")
                 if not args.dry_run:
-                    _run(["gh", "release", "delete", slug, "--repo", args.repo, "--yes", "--cleanup-tag"])
+                    _run(["gh", "release", "delete", slug, "--repo", args.repo, "--yes"])
             else:
                 print(f"{slug}: Release yok")
             # Draft Release'in etiketi olmayabilir; tek başına kalmış etiketi de temizle.
