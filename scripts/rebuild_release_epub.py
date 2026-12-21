@@ -57,7 +57,10 @@ def rebuild_epub(slug: str, library_dir: str, original_epub: str, out_path: str)
             shutil.copy(f, os.path.join(txt_dir, f"{n}_{slug}.txt"))
         chapters = load_txt_chapters(txt_dir)
         os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
-        build_epub(slug, chapters, original_epub, out_path)
+        # Seri klasörünün adı seri slug'ıdır (library düzeni: <seri>/<slug>/).
+        from lib.epub_meta import series_info
+        series = series_info(slug, os.path.basename(os.path.dirname(book_dir)))
+        build_epub(slug, chapters, original_epub, out_path, series=series)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return out_path
