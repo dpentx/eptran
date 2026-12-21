@@ -170,3 +170,22 @@ def test_markdown_orders_by_severity():
     md = r.markdown()
     assert md.index("hata") < md.index("bilgi")
     assert "1 hata · 0 uyarı · 1 bilgi" in md
+
+
+def test_titles_missing_subtitle_and_count_mismatch(tmp_path):
+    root = str(tmp_path / "lib")
+    os.makedirs(root)
+    make_library(root, chapters={"knh-1": 2, "knh-2": 2})
+    with open(os.path.join(root, "kusuriya", "knh-1", "002.txt"), "w", encoding="utf-8") as f:
+        f.write("Bölüm 2\n\nMetin.\n")
+    orig = tmp_path / "orig"
+    orig.mkdir()
+    (orig / "knh-1.epub").write_text("x")
+    (orig / "knh-2.epub").write_text("x")
+    titles = {"knh-1.epub": ["Chapter 1: A", "Chapter 2: The Liar"], "knh-2.epub": ["Chapter 1: A"]}
+    r = hc.Report()
+    vols = hc.library_volumes(root)
+    hc.check_titles(root, vols, r, str(orig), extract=lambda p: titles[os.path.basename(p)])
+    text = messages(r)
+    assert "knh-1" in text and "002" in text and "alt başlığı" in text
+    assert "kaynakta 1, library'de 2" in text
