@@ -59,21 +59,20 @@ jobs:
           git archive FETCH_HEAD scripts requirements.txt | tar -x -C "$RUNNER_TEMP/main-code"
           echo "MAIN_CODE=$RUNNER_TEMP/main-code" >> "$GITHUB_ENV"
 
+      # Kural tek yerde: lib/qa_mode.convert_due (güvenlik ağı da onu kullanır). "running" kalıp
+      # çökmüş (bayat) bir ciltleme yeniden başlatılır; eskiden kitap sonsuza dek takılıyordu.
       - name: Check if conversion needed
         id: check
         run: |
           STATUS=$(python3 -c "
-          import json, sys
+          import json, os, sys
+          sys.path.insert(0, os.environ['MAIN_CODE'] + '/scripts')
+          from lib import qa_mode
           try:
               with open('status.json') as f:
                   s = json.load(f)
-              if (s.get('status') == 'completed'
-                      and s.get('review_status') == 'completed'
-                      and s.get('convert_status') not in ('running', 'completed')):
-                  print('yes')
-              else:
-                  print('no')
-          except:
+              print('yes' if s.get('status') == 'completed' and qa_mode.convert_due(s) else 'no')
+          except Exception:
               print('no')
           ")
           echo "needed=$STATUS" >> $GITHUB_OUTPUT
@@ -102,20 +101,40 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: python "$MAIN_CODE/scripts/library_pull.py"
 
-      - name: Run conversion (and open completion PR)
+      # PR bu adımda AÇILMAZ (CONVERT_DEFER_PR=1): önce library'ye yayın yapılır, PR en sonda
+      # açılır. Eskiden PR önce açılıyordu; zorunlu kontrol (pr_check) yayın bitmeden çalışıp
+      # library'yi eksik görebiliyordu, yayın başarısız olunca da bu sessizce geçiyordu ve
+      # merge sonrası promote kırmızıya düşüp kitap library'ye hiç girmiyordu.
+      - name: Run conversion
         if: steps.check.outputs.needed == 'yes'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           WEB_INGEST_URL: ${{ secrets.WEB_INGEST_URL }}
           WEB_INGEST_SECRET: ${{ secrets.WEB_INGEST_SECRET }}
+          CONVERT_DEFER_PR: "1"
         run: python "$MAIN_CODE/scripts/convert.py"
 
-      # Bitmiş kitabı eptran-library'ye yayımlar (bölümler staging dalına,
-      # epub draft Release'e) ve PR'a link yorumu ekler. Fail-soft: hata
-      # olsa bile convert/PR akışı bozulmaz.
+      # Bitmiş kitabı eptran-library'ye yayımlar (bölümler staging dalına, epub draft Release'e).
+      # Sonucu LIBRARY_PUBLISH_RESULT dosyasına yazar; PR gövdesi onu gösterir. Fail-soft: hata
+      # olsa bile PR açılır, pr_check library girdisi eksik diye kırmızı olur (merge engellenir).
       - name: Publish to library
         if: steps.check.outputs.needed == 'yes'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          LIBRARY_PUBLISH_RESULT: ${{ runner.temp }}/library_publish.json
         run: python "$MAIN_CODE/scripts/publish_library.py"
+
+      - name: Open completion PR
+        if: always() && steps.check.outputs.needed == 'yes'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          LIBRARY_PUBLISH_RESULT: ${{ runner.temp }}/library_publish.json
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          python -c "
+          import os, sys
+          sys.path.insert(0, os.environ['MAIN_CODE'] + '/scripts')
+          from convert import open_completion_pr
+          open_completion_pr()
+          "

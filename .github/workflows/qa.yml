@@ -125,7 +125,12 @@ jobs:
       # kontrolü (diğer *_status alanlarıyla aynı desen) güvenlik ağının,
       # gerçekten çakılmış bir run'ı normal çalışan bir run'dan ayırt
       # etmesini sağlıyor.
+      # GH_TOKEN ŞART: write_status -> git_push -> library senkronu library'ye yazar. Eksikken
+      # (Aralık 2026'ya kadar) bu adım "GH_TOKEN yok" diye düşüyor, sonraki adımlar always()
+      # olmadığı için Gemini denetimi HİÇ çalışmıyordu (knh-11 QA'sı).
       - name: Mark QA running
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           python3 -c "
           import json, os, sys
@@ -251,6 +256,8 @@ jobs:
       # düzeltmeler kaybolmasın diye burada hemen yazılır (kapalıysa bir şey yapmaz).
       - name: Sync edited chapters to library
         if: always()
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           python3 -c "
           import os, sys

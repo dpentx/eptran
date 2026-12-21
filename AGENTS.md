@@ -72,7 +72,7 @@ yeni bir dersi bulunca buraya ekle.
 - `book/*` PR'ı kapanınca (merge edilsin ya da edilmesin) dal otomatik silinir.
   Merge'siz kapatılan kitabın dosyaları dalla birlikte gider.
 - Okuyucu sitesine (eptran-web) gönderim PR MERGE EDİLİNCE yapılır
-  (`web-ingest-on-merge.yml` → `scripts/web_ingest_book.py`). `convert.py`
+  (`library-promote.yml`'nin `ingest` işi, promote'tan sonra → `scripts/web_ingest_book.py`). `convert.py`
   içindeki `push_book()` `book/*` dalındayken bilerek hiçbir şey göndermez.
 - Siteden kitap silmek: `web-purge.yml` workflow'unu `source_keys` (virgüllü slug'lar,
   hepsi için `ALL`) ile tetikle. Sır (`WEB_INGEST_SECRET`) yalnızca Actions'ta.
@@ -81,15 +81,18 @@ yeni bir dersi bulunca buraya ekle.
   library'nin `staging/<slug>` dalına, sonra eptran'a yazar (`scripts/lib/library_sync.py`):
   sadece ekler/günceller, ASLA silmez, sadece `book/*` dallarında. Asıl `status.json`,
   `memory.json` ve İngilizce kaynak parçalar eptran'da kalır; library'ye `status.json`
-  aynası gider. Job başında (review, qa, convert, pr-check, web-ingest)
+  aynası gider. Job başında (review, qa, convert, pr-check, promote'un ingest işi)
   `scripts/library_pull.py` bölümleri library'den çeker. Değişkeni AÇIK KİTAP YOKKEN aç:
   yarım kalan kitabın bölümleri aksi halde eptran'da kalır.
-- Merge sonrası iki workflow aynı anda çalışır ve birbirini beklemez:
-  `library-promote.yml` (`staging/<slug>` → library `main`, **yayın biçimine** çevirir,
-  Release'i yayımlar, staging'i siler; staging dalı yoksa kırmızı olur) ve
-  `web-ingest-on-merge.yml`. Web-ingest metni staging varsa oradan, yoksa library
-  `main`'inden okur. Promote'tan önce kitabın `staging/<slug>` dalının library'de
-  durduğunu kontrol et.
+- Merge sonrası TEK workflow, iki SIRALI iş: `library-promote.yml` → `promote` (`staging/<slug>` →
+  library `main`, **yayın biçimine** çevirir, Release'i yayımlar, staging'i siler; staging yoksa ve
+  kitap ana dalda zaten varsa yalnızca Release'i yayımlar, yani tekrar çalıştırmak zararsız) ve
+  ardından `ingest` (siteye gönderim, metni library `main`'inden okur). Eskiden ingest ayrı
+  `web-ingest-on-merge.yml` idi ve promote ile aynı anda çalışıp staging üzerinde yarışıyordu.
+- Ciltleme sırası (`convert.yml`): epub → library'ye yayın (staging + draft Release) → PR EN SON
+  açılır (`CONVERT_DEFER_PR=1`, `convert.open_completion_pr`). `pr_check.check_library` library'de
+  index girdisi yoksa kırmızıdır. `convert_status` "running" kalıp 45 dk'dan eskiyse çökmüş sayılır
+  ve yeniden başlatılır (`lib/qa_mode.convert_active`).
 - Başlık kuralları KODLA çözülür (model ne yazarsa yazsın): numaralı/prolog türü başlıklar `lib/chapter_titles.py`
   şablonuyla; ÖN/ARKA SAYFALAR (Copyright, Translator's Notes, Character Profiles, ...) ise oradaki `_GENERIC`
   sözlüğünden (kaynak başlığına göre), modelin ilk satırı başlık sayılmaz. Başlık/gövde ayrıştırması tek

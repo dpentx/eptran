@@ -60,7 +60,7 @@ book/<slug> (eptran) ──git_push()──► staging/<slug> (library)   [LIBRA
         │ PR merge                         │ library-promote.yml
         │                                  ▼
         │                          main (library) + Release yayımlanır
-        └─ web-ingest-on-merge.yml ──► eptran-web  (POST /api/ingest)
+        └─ library-promote.yml (ingest işi, promote'tan sonra) ──► eptran-web  (POST /api/ingest)
 
 okuyucu önerisi ──► eptran-web ──apply-suggestions.yml (6 saatte bir)──► library'de düzeltme PR'ı
                                                            │ PR merge
@@ -79,11 +79,14 @@ okuyucu önerisi ──► eptran-web ──apply-suggestions.yml (6 saatte bir)
   çevrilmiş başlık, gövde), `main` yayın biçimini (ilk satır başlık, boş satır,
   gövde) tutar. Dönüşüm `scripts/lib/chapter_format.py`'dedir; promote sırasında
   uygulanır.
-- **Merge sonrası:** `library-promote.yml` (staging → library `main`, Release
-  yayımlanır, staging silinir) ve `web-ingest-on-merge.yml` (siteye gönderim) aynı
-  anda tetiklenir; ikisi birbirini beklemez. Web-ingest bölümleri staging varsa
-  oradan, yoksa library `main`'inden okur. Promote için `staging/<slug>` dalı
-  library'de bulunmalıdır; yoksa job başarısız olur.
+- **Merge sonrası:** tek workflow, iki sıralı iş: `library-promote.yml` önce
+  staging'i library `main`'ine alır (yayın biçimi, Release yayımlanır, staging silinir;
+  tekrar çalıştırmak zararsız), SONRA kitabı siteye gönderir (metni library `main`'inden
+  okur). Eskiden ikisi ayrı workflow'du ve aynı anda çalışıp staging dalı üzerinde yarışıyordu.
+- **Ciltleme sırası:** `convert.yml` önce epub'ı üretir, sonra library'ye yayımlar
+  (staging + draft Release), PR'ı EN SON açar; PR gövdesi yayın sonucunu gösterir. Zorunlu
+  kontrol (`pr_check.py`) library'de kitabın index girdisi yoksa kırmızıdır: yayın başarısız
+  olmuş bir kitap merge edilip library'ye girmeden kalmasın.
 - **Okuyucu önerileri:** `apply-suggestions.yml` bekleyen önerileri
   (`GET /api/suggestions`) çeker, library'de bölüm başına düzeltme PR'ı açar ve
   durumu siteye (`PATCH /api/suggestions`) bildirir. Link, HTML, başlığa dokunan
@@ -140,7 +143,6 @@ eptran/
 │   ├── pr-check.yml               # "Kitap Bütünlük Kontrolü"
 │   ├── convert.yml                # Ciltleme + PR açma workflow'u
 │   ├── library-promote.yml        # book/* PR'ı merge olunca library'ye alır
-│   ├── web-ingest-on-merge.yml    # book/* PR'ı merge olunca siteye gönderir
 │   ├── apply-suggestions.yml      # Okuyucu önerileri → library PR'ı (6 saatte bir)
 │   └── web-purge.yml              # Siteden kitap siler (elle tetiklenir)
 ├── series/
