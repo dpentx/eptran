@@ -91,7 +91,7 @@ class ChapterFormatTest(unittest.TestCase):
             out,
             "Bölüm 1: Fener Bekçisi\n\n"
             "Fener bekçisi merdivenleri yavaşça tırmandı.\n\n"
-            "\"Yine sakin bir gece,\" diye mırıldandı.\n")
+            "“Yine sakin bir gece,” diye mırıldandı.\n")  # Türkçe tipografi (lib/typography.py)
 
     def test_published_form_has_no_hash_header_or_english_title(self):
         out = to_published("001.txt", WORKING)

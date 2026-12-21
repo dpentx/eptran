@@ -89,12 +89,14 @@ def peek_remote_file(branch: str, path: str):
     return result.stdout
 
 
-def open_pr(branch: str, title: str, body: str) -> None:
+def open_pr(branch: str, title: str, body: str):
     """
     `book/<slug>` dalından main'e bir Pull Request açar (zaten açık bir
     tane varsa tekrar açmaz). Kitap tamamen bitince (çeviri+review+epub)
     ÇAĞRILAN TEK PR — ara ilerleme hiçbir zaman main'e dokunmuyor, sadece
     bu PR merge edilince main'e yansıyor.
+
+    Döner: yeni açılan PR'ın adresi; PR zaten açıksa ya da açılamadıysa None.
     """
     existing = subprocess.run(
         ["gh", "pr", "list", "--head", branch, "--json", "number"],
@@ -102,7 +104,7 @@ def open_pr(branch: str, title: str, body: str) -> None:
     )
     if existing.returncode == 0 and existing.stdout.strip() not in ("", "[]"):
         print(f"  '{branch}' için zaten açık bir PR var, tekrar açılmıyor.")
-        return
+        return None
     result = subprocess.run(
         ["gh", "pr", "create", "--base", "main", "--head", branch,
          "--title", title, "--body", body],
@@ -110,8 +112,10 @@ def open_pr(branch: str, title: str, body: str) -> None:
     )
     if result.returncode != 0:
         print(f"  Uyarı: PR açılamadı: {result.stderr.strip()}")
-    else:
-        print(f"  PR açıldı: {result.stdout.strip()}")
+        return None
+    url = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else ""
+    print(f"  PR açıldı: {url}")
+    return url or None
 
 
 def git_push(message: str, max_retries: int = 3) -> None:

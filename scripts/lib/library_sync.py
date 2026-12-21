@@ -58,7 +58,8 @@ FINAL_RE = re.compile(r"^(\d{3})_.+\.txt$")
 LIB_FINAL_RE = re.compile(r"^(\d{3})\.txt$")
 # Yerel exclude: .originals/.translated altındakiler 4 segment olduğu için eşleşmez.
 # Ciltlenmiş epub de eptran'a girmez: library Release'ine gider (publish_library.py).
-EXCLUDE_LINES = [f"/{WORK_DIR}/", "output/*/[0-9][0-9][0-9]_*.txt", "output/*/*.epub"]
+EXCLUDE_LINES = [f"/{WORK_DIR}/", "output/*/[0-9][0-9][0-9]_*.txt", "output/*/*.epub",
+                 "output/*/ozet.json"]
 MAX_ATTEMPTS = 3
 
 
