@@ -21,6 +21,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib.chapter_format import to_published  # noqa: E402
+from lib.library_catalog import write_catalog  # noqa: E402
 from lib.library_publish import (  # noqa: E402
     DEFAULT_LIBRARY_REPO, _run, _clone_url, _gh, _load_index, _slug,
 )
@@ -78,6 +79,9 @@ def _attempt(repo: str, book: str, tmp: str, n: int) -> str:
     with open(index_path, "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=2)
         f.write("\n")
+
+    # 2b) Kök catalog.json (tüm serilerin özeti; KOReader eklentisi bunu okur).
+    write_catalog(work, repo)
 
     # 3) Commit + push (yarışta non-fast-forward olursa baştan dene).
     name = _run(["git", "config", "user.name"], check=False) or "eptran-bot"

@@ -55,9 +55,14 @@ def _english_looking_title(title: str) -> bool:
     """
     if re.match(r'^(chapter|prologue|epilogue|part|volume)\b', title, re.IGNORECASE):
         return True
+    # Şablonun Türkçe öneki ("Bölüm 4: ", "Epilog: ") alt başlığı gizlemesin: eskiden
+    # "Bölüm 4: Lahan and the Dangling Corpse" içindeki "ö" yüzünden hiç yakalanmıyordu.
+    title = re.sub(r'^\s*(bölüm\s+\d+|prolog|epilog|ara bölüm|sonsöz|önsöz)\s*[:：]\s*',
+                   '', title, flags=re.IGNORECASE)
     has_tr_chars = bool(re.search(r'[çğıöşüÇĞİÖŞÜ]', title))
     has_common_en_words = bool(re.search(
-        r'\b(the|and|of|to|in|with|his|her)\b', title, re.IGNORECASE))
+        r"\b(the|and|of|to|in|with|his|her|their|before|after|during|from|for|by)\b|\w[’']s\b",
+        title, re.IGNORECASE))
     return has_common_en_words and not has_tr_chars
 
 
