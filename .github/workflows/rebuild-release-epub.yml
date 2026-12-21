@@ -1,0 +1,53 @@
+name: Rebuild release epub
+
+# Yayımlanmış bir kitabın epub'ını (library Release) güncel kod ve library'deki güncel bölüm
+# metinleriyle yeniden üretip Release asset'inin üzerine yazar (scripts/rebuild_release_epub.py).
+# Ne zaman: başlık kuralları ya da çeviri düzeltmeleri sonradan değişti ve içindekiler/başlıklar
+# de güncellenmeli (bölüm gövdesi düzeltmeleri için apply-suggestions zaten yerinde yamalar).
+# Yalnızca elle tetiklenir. Kitap eptran main'e merge edilmiş (input/.originals/<slug>.epub var)
+# ve library'de yayımlanmış olmalı.
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Kitap slug'ı (örn. knh-11)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Generate app token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: eptran-library
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Rebuild epub and upload to the library Release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SLUG: ${{ inputs.slug }}
+        run: |
+          if ! printf '%s' "$SLUG" | grep -Eq '^[a-z0-9][a-z0-9-]*$'; then
+            echo "Geçersiz slug: $SLUG"; exit 1
+          fi
+          python scripts/rebuild_release_epub.py "$SLUG"
