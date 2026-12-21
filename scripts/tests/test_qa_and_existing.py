@@ -30,7 +30,15 @@ class QaModeTest(unittest.TestCase):
         self.assertTrue(qa_mode.convert_due({"review_status": "completed", "qa_status": "partial"}))
 
     def test_convert_not_due_when_running_done_or_review_pending(self):
-        self.assertFalse(qa_mode.convert_due({"review_status": "completed", "convert_status": "running"}))
+        from datetime import datetime, timedelta, timezone
+        fresh = datetime.now(timezone.utc).isoformat()
+        old = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
+        # Sürmekte olan ciltleme yeniden başlatılmaz...
+        self.assertFalse(qa_mode.convert_due({"review_status": "completed", "convert_status": "running",
+                                              "updated_at": fresh}))
+        # ...ama "running" kalıp bayatlamış (çökmüş) ciltleme yeniden başlatılır.
+        self.assertTrue(qa_mode.convert_due({"review_status": "completed", "convert_status": "running",
+                                             "updated_at": old}))
         self.assertFalse(qa_mode.convert_due({"review_status": "completed", "convert_status": "completed"}))
         self.assertFalse(qa_mode.convert_due({"review_status": "running"}))
         self.assertFalse(qa_mode.convert_due({}))

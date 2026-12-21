@@ -162,6 +162,9 @@ class FakeGh:
     def pr_view(self, url):
         return self.views[url]
 
+    def delete_branch(self, name):
+        self.deleted = getattr(self, "deleted", []) + [name]
+
     def open_suggestion_branches(self):
         return list(self.open_branches)
 
@@ -351,6 +354,15 @@ class FlowTest(unittest.TestCase):
         sg.run(self.web, "x/y", gh=self.gh)
         self.assertEqual([(p["id"], p["status"]) for p in FakeWeb.state["patches"]], [("c1", "rejected")])
         self.assertEqual(FakeWeb.state["ingests"], [])
+
+    def test_settled_pr_branches_are_deleted_open_kept(self):
+        for n, state in ((11, "MERGED"), (12, "CLOSED"), (13, "OPEN")):
+            url = f"https://github.com/o/r/pull/{n}"
+            FakeWeb.state["suggestions"].append(S(f"s{n}", "a", "b", status="pr_open", prUrl=url))
+            self.gh.views[url] = {"state": state, "mergeCommit": {"oid": "abc"} if state == "MERGED" else None,
+                                  "headRefName": f"oneri/demo-002-{n}"}
+        sg.run(self.web, "x/y", gh=self.gh)
+        self.assertEqual(sorted(self.gh.deleted), ["oneri/demo-002-11", "oneri/demo-002-12"])
 
     def test_failed_reingest_keeps_pr_open_for_retry(self):
         url = "https://github.com/o/r/pull/8"
