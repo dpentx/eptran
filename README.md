@@ -222,15 +222,20 @@ değişkenlerini gir:
 | İş akışı | Ne yapar |
 |---|---|
 | `retranslate.yml` | **Kısmi yeniden çeviri:** yayımlı bir cildin seçilen bölümlerini (`3,5,12-14` ya da `oneriler:3` = en çok okuyucu önerisi alan 3 bölüm; en fazla 6) kaynaktan yeniden çevirir ve library'ye `yeniden/<slug>-…` PR'ı açar. Bağlam: cildin `hafiza.json`'u + seri dosyası. PR birleşince `apply-suggestions.yml` siteyi yeniden okutur, Release epub'ını yerinde günceller ve dalı siler. |
-| `volume-context.yml` | Yayımlı ciltler için `ozet.json` (Gemini özeti) ve `hafiza.json` (çeviri hafızası) üretir. Yeni cilt başlarken bir önceki cildin özeti ve adları bağlam olarak verilir (`scripts/lib/previous_volume.py`). Yeni ciltlerde `convert.yml` bunu kendisi yapar. |
+| `volume-context.yml` | Yayımlı ciltler için `ozet.json` (Gemini özeti) ve `hafiza.json` (çeviri hafızası) üretir. Yeni cilt başlarken bir önceki cildin özeti ve adları bağlam olarak verilir (`scripts/lib/previous_volume.py`). Yeni ciltlerde `convert.yml` bunu kendisi yapar. Her gün 11:41'de (TSİ) özeti eksik ciltler için kendiliğinden çalışır (`missing`): Gemini kotası dolduğu gün üretilemeyen özetler ertesi gün tamamlanır. |
 | `health.yml` | Her pazartesi: library ↔ Release ↔ dallar ↔ site tutarlılığı (eksik epub, öksüz Release/dal, ilerlemeyen kitap, sitede eksik bölüm...). Hiçbir şeyi değiştirmez; rapor iş özetinde, sorun varsa bildirim. |
 | `notify-failures.yml` | Ana hattaki bir iş akışı hata verirse bildirim. |
-| `library-normalize.yml` | Tek seferlik göç: yayımlı metinlere Türkçe tipografi ve ön/arka sayfa başlıkları. Varsayılan kuru çalıştırma. |
+| `library-normalize.yml` | Yayımlı metinleri bugünkü yayın kurallarına getirir: Türkçe tipografi, ön/arka sayfa başlıkları, çok parçalı bölüm başlıkları. Varsayılan kuru çalıştırma; `apply` ile library'de `yeniden/` PR'ı açar (birleşince site ve epub kendiliğinden güncellenir). |
 
 **Bildirimler (ntfy):** `NTFY_TOPIC` secret'ına tahmin edilemez bir konu adı yaz, telefondaki
 ntfy uygulamasında aynı konuya abone ol. Kitap bitince (tamamlanma PR'ı), öneri/yeniden çeviri
 PR'ı açılınca, bir iş akışı hata verince ve sağlık raporunda sorun olunca bildirim gelir.
 Kendi sunucun varsa `NTFY_URL` değişkeni. Secret yoksa hiçbir şey gönderilmez.
+
+**Çok parçalı bölümler:** kaynak başlık "(Part Two)" taşıyorsa Türkçesi kodla "(İkinci Kısım)" yapılır
+ve sonraki parçalar ilk parçanın Türkçe başlığını kullanır (kitabın hafızasında `alt_basliklar`;
+`lib/chapter_titles.fix_part_marker`). Epub yerinde güncellenirken (`lib/epub_patch.py`) içindekiler
+listesi de değişir.
 
 **Seri dosyası (`series/<seri>.json`):** karakter/terim sözlüğünün yanında `kisa_ad` (epub seri
 adı) ve `hitap` tablosu (kim kime sen/siz der) tutar; hitap satırları yalnızca iki ad da o
