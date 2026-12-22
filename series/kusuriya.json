@@ -91,7 +91,35 @@
     "Crown Prince": "Veliaht Prens",
     "Mafeisan": "Mafeisan",
     "high consort": "yüksek rütbeli eş",
-    "high consorts": "yüksek rütbeli eşler"
+    "high consorts": "yüksek rütbeli eşler",
+    "insect swarm": "çekirge sürüsü",
+    "freak strategist": "tuhaf stratejist",
+    "Grand Commandant Kan": "Büyük Komutan Kan",
+    "Moon Prince": "Ay Prensi",
+    "Windreaders": "Rüzgar Okuyucuları",
+    "Windreader tribe": "Rüzgar Okuyucusu kabilesi",
+    "Yi clan": "Yi klanı",
+    "You clan": "You klanı",
+    "Board of Rites": "Törenler Bakanlığı",
+    "Board of Revenue": "Maliye Bakanlığı",
+    "empress regnant": "hükümdar imparatoriçe",
+    "Jade General": "Yeşim General",
+    "Promoted Gold": "Terfi Altın",
+    "granduncle": "dedesinin kardeşi",
+    "young mistress": "Küçükhanım",
+    "Master Physician": "Hekim Efendi",
+    "upper physician": "kıdemli hekim",
+    "court lady": "saray hanımı",
+    "administrative building": "yönetim binası",
+    "administrative office": "yönetim dairesi",
+    "annex": "ek bina",
+    "family register": "nüfus kütüğü",
+    "black stone": "kara taş",
+    "burning stone": "yanan taş",
+    "Mother Royal Wang Mu": "Kraliçe Ana Wang Mu",
+    "matriarchal": "anaerkil",
+    "mooncake": "ay çöreği",
+    "mooncakes": "ay çöreği"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -104,7 +132,11 @@
     "Lihua hiçbir ciltte imparatoriçe değildir: 'Consort/Lady Lihua' = 'Lihua Hanım'. Aynı kural Lishu, Ah-Duo ve Loulan için de geçerlidir ('X Hanım').",
     "lady-in-waiting = nedime (bir eşe hizmet eden kadın); ASLA 'harem kadını' yazma. consort (genel) = eş, concubine = cariye. 'Konsort' yalnızca dört yüksek eşin rütbe adlarında geçer: Değerli (Precious), Bilge (Wise), Erdemli (Virtuous), Saf (Pure) Konsort.",
     "Suirei ile Suiren'i karıştırma: Suiren, Jinshi'nin süt annesi ve kıdemli hizmetlisidir; Suirei ise ilaç bilgisi olan ve entrikalara karışan başka bir saray kadınıdır.",
-    "Zui, İmparator'un; Yue, Jinshi'nin gerçek adıdır. Kaynakta bu adlar geçtiğinde olduğu gibi bırak, açıklama ekleme."
+    "Zui, İmparator'un; Yue, Jinshi'nin gerçek adıdır. Kaynakta bu adlar geçtiğinde olduğu gibi bırak, açıklama ekleme.",
+    "Unvanlar: 'Sir X' = 'X Bey'; 'Master X' = 'X Efendi' (ör. Gyokuen Efendi, Lihaku Efendi). İkisi aynı sahnede geçebilir; birbirine çevirme.",
+    "'the swarm' / 'insect swarm' = I-sei'yi vuran çekirge sürüsü: 'çekirge sürüsü' ya da 'çekirge istilası' yaz, 'böcek sürüsü' yazma. 'the freak strategist' = 'tuhaf stratejist' ('deli stratejist' değil).",
+    "Oyun adları: 'shogi' küçük harfle ve eki kesmesiz yazılır (shogiye, shogide); 'Go' büyük harfle kalır (Go taşı). Shogi taşları: Pawn = piyon, Bishop = fil, Silver General = Gümüş General, Gold General = Altın General.",
+    "Klan adlarında 'klan' küçük harfle yazılır: Yi klanı, You klanı, La klanı, Shi klanı."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -282,6 +314,98 @@
       "kime": "Basen",
       "bicim": "sen",
       "not": "ablası"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Lihaku",
+      "bicim": "siz",
+      "not": "Lihaku Efendi"
+    },
+    {
+      "kim": "Lihaku",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "not": "küçük hanım"
+    },
+    {
+      "kim": "şarlatan doktor",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "not": "küçük hanım",
+      "kim_en": "quack doctor"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Lahan'ın Kardeşi",
+      "bicim": "sen",
+      "kime_en": "Lahan's Brother"
+    },
+    {
+      "kim": "Lahan'ın Kardeşi",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "Lahan's Brother"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Tianyu",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Tianyu",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Gyoku-ou",
+      "bicim": "siz",
+      "not": "Gyoku-ou Bey"
+    },
+    {
+      "kim": "Gyoku-ou",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Ay Prensi"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Dahai",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Dahai",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Ay Prensi"
+    },
+    {
+      "kim": "Rikuson",
+      "kime": "Gyoku-ou",
+      "bicim": "siz",
+      "not": "Gyoku-ou Efendi"
+    },
+    {
+      "kim": "Gyoku-ou",
+      "kime": "Rikuson",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Rikuson",
+      "kime": "Chue",
+      "bicim": "siz",
+      "not": "Chue Hanım"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Rikuson",
+      "bicim": "siz",
+      "not": "Rikuson Bey"
+    },
+    {
+      "kim": "Rikuson",
+      "kime": "Maomao",
+      "bicim": "siz"
     }
   ]
 }
