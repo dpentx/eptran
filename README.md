@@ -241,7 +241,14 @@ listesi de değişir.
 
 **Seri dosyası (`series/<seri>.json`):** karakter/terim sözlüğünün yanında `kisa_ad` (epub seri
 adı) ve `hitap` tablosu (kim kime sen/siz der) tutar; hitap satırları yalnızca iki ad da o
-parçada geçiyorsa prompta girer ve QA / tutarlılık raporu bunlara göre denetler.
+parçada geçiyorsa prompta girer ve QA / tutarlılık raporu bunlara göre denetler. Kitap dalında
+çalışan iş akışları seri dosyasını da kod gibi **main'den** okur (`EPTRAN_SERIES_DIR`): sözlükte
+yapılan bir düzeltme yarıda kalmış ciltlere bir sonraki parçada ulaşır.
+
+**İstek bağlamı parça başına süzülür:** modele yalnızca çevrilen parçada geçen karakter/terim
+karşılıkları, o parçadaki adları anan seri notları ve korunacak adlar gider. "Çevirme, olduğu
+gibi bırak" listesine yalnızca gerçek özel adlar girer; sözlükte Türkçe karşılığı olan unvan ve
+terimler ("Empress", "Consort", "Crystal Pavilion"...) girmez (`lib/ner.protected_names`).
 
 **Tipografi:** metinler okunurken (`lib/chapter_format.parse_chapter`) Türkçe tipografiye
 çevrilir: “ ” ‘ ’, …, —. Epub'larda sahne ayraçları ortalanır, seri bilgisi (Calibre + EPUB3)

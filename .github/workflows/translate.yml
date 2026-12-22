@@ -77,8 +77,10 @@ jobs:
         run: |
           git fetch origin main
           mkdir -p "$RUNNER_TEMP/main-code"
-          git archive FETCH_HEAD scripts requirements.txt | tar -x -C "$RUNNER_TEMP/main-code"
+          git archive FETCH_HEAD scripts series requirements.txt | tar -x -C "$RUNNER_TEMP/main-code"
           echo "MAIN_CODE=$RUNNER_TEMP/main-code" >> "$GITHUB_ENV"
+          # Seri sözlükleri de main'den: dalın series/ kopyası dal açıldığı anki eski sürüm (bkz. lib/series.py).
+          echo "EPTRAN_SERIES_DIR=$RUNNER_TEMP/main-code/series" >> "$GITHUB_ENV"
 
       - name: Setup Python
         uses: actions/setup-python@v5
