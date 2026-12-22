@@ -5,7 +5,7 @@
   "branch": "book/knh-02",
   "source_type": "epub",
   "total": 24,
-  "completed": 6,
+  "completed": 7,
   "current_chapter": "Chapter 6: Makeup",
   "started_at": "2026-12-21T18:42:12.809760+00:00",
   "queue_mode": true,
@@ -149,6 +149,6 @@
       "Kusuriya No Hitorigoto": "Eczacının Günlükleri"
     }
   },
-  "updated_at": "2026-12-22T00:07:09.368759+00:00",
+  "updated_at": "2026-12-22T00:07:47.044921+00:00",
   "library_series": "kusuriya"
 }
