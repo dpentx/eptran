@@ -1,12 +1,12 @@
 {
-  "status": "running",
+  "status": "completed",
   "book": "knh-02",
   "epub_file": "knh-02.epub",
   "branch": "book/knh-02",
   "source_type": "epub",
   "total": 24,
   "completed": 24,
-  "current_chapter": "Copyright",
+  "current_chapter": "",
   "started_at": "2026-12-21T18:42:12.809760+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -149,6 +149,6 @@
       "Kusuriya No Hitorigoto": "Eczacının Günlükleri"
     }
   },
-  "updated_at": "2026-12-22T22:58:59.460571+00:00",
+  "updated_at": "2026-12-22T22:59:03.147250+00:00",
   "library_series": "kusuriya"
 }
