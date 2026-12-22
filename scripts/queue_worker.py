@@ -142,7 +142,9 @@ def _split_and_requeue(originals_dir: str, chapter_idx: int, part_idx: int,
         first, second, running = [], [], 0
         for sent in sentences:
             sent_words = len(sent.split())
-            if not first or running + sent_words <= half_words:
+            # İkinci yarı başladıysa sonraki HER cümle oraya gider (sıra bozulmasın; bkz. aşağıdaki
+            # paragraf bölmesindeki not).
+            if not second and (not first or running + sent_words <= half_words):
                 first.append(sent)
                 running += sent_words
             else:
@@ -164,10 +166,16 @@ def _split_and_requeue(originals_dir: str, chapter_idx: int, part_idx: int,
         # paragraf eklenmeden ÖNCE "eklersem yarıyı aşar mıyım" diye
         # kontrol ediyoruz — aşıyorsa (ve "first" zaten boş değilse) bu
         # paragrafı ve sonrasını "second"e bırakıyoruz.
+        #
+        # SIRA HATASI (Aralık 2026, gerçek üretim hatası): yukarıdaki nottaki "bu paragrafı VE
+        # SONRASINI" kısmı kodda yoktu. Bir paragraf ikinci yarıya düştükten sonra gelen KISA
+        # paragraflar ("Evet?", "Küçük Lin?") yine "yarıya sığıyor" diye birinci yarıya ekleniyordu:
+        # bölünen her parçada kısa diyalog satırları yerinden kopup öne toplanıyordu (knh-11/005'te
+        # üç satır ~30 paragraf öne kaymıştı). Artık ikinci yarı başlayınca geri dönülmez.
         first, second, running = [], [], 0
         for para in paragraphs:
             para_words = len(para.split())
-            if not first or running + para_words <= half_words:
+            if not second and (not first or running + para_words <= half_words):
                 first.append(para)
                 running += para_words
             else:
