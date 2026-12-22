@@ -1,14 +1,14 @@
 name: Tests
 
-# scripts/ altındaki birim testleri (python -m unittest). API anahtarı istemez, ağa çıkmaz.
+# scripts/ ve manga/ altındaki birim testleri (python -m unittest). API anahtarı istemez, ağa çıkmaz.
 # Kod main'e girmeden önce (PR) ve girdikten sonra (push) çalışır; kitap dalları scripts/'e
 # dokunmadığı için bu iş onlarda tetiklenmez.
 on:
   pull_request:
-    paths: ["scripts/**", "series/**", "requirements.txt", ".github/workflows/tests.yml"]
+    paths: ["scripts/**", "series/**", "manga/**", "requirements.txt", ".github/workflows/tests.yml"]
   push:
     branches: [main]
-    paths: ["scripts/**", "series/**", "requirements.txt", ".github/workflows/tests.yml"]
+    paths: ["scripts/**", "series/**", "manga/**", "requirements.txt", ".github/workflows/tests.yml"]
   workflow_dispatch:
 
 permissions:
@@ -47,4 +47,8 @@ jobs:
 
       - name: Unit tests
         working-directory: scripts
+        run: python -m unittest discover -s tests -v
+
+      - name: Manga hattı testleri
+        working-directory: manga
         run: python -m unittest discover -s tests -v
