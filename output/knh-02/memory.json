@@ -60,7 +60,11 @@
     "Lady Ah-Duo": "Ah-Duo Hanım",
     "Consort Loulan": "Loulan Hanım",
     "Lady Loulan": "Loulan Hanım",
-    "Moon Prince": "Ay Prensi"
+    "Moon Prince": "Ay Prensi",
+    "Lihua": "Lihua",
+    "Zui": "Zui",
+    "Yue": "Yue",
+    "Auntie Liu": "Liu Teyze"
   },
   "terms": {
     "rear palace": "Arka Saray",
@@ -178,6 +182,11 @@
     "western capital": "Batı Başkenti",
     "courtesans": "fahişeler",
     "madam": "sahibe",
+    "milk brother": "süt kardeşi",
+    "Crown Prince": "Veliaht Prens",
+    "Mafeisan": "Mafeisan",
+    "high consort": "yüksek rütbeli eş",
+    "high consorts": "yüksek rütbeli eşler",
     "chief lady-in-waiting": "baş nedime",
     "Precious Consort": "Değerli Konsort",
     "Wise Consort": "Bilge Konsort",
@@ -187,11 +196,11 @@
   },
   "style_notes": "Anlatım, Jinshi'nin dışarıdan zarif ama içteninde acımasız ve hesapçı tavrı ile Maomao'nun daha samimi, günlük ve duygusal tonu arasında keskin bir kontrast oluşturur; çeviride bu iki farklı karakterin ses tonunu ayırt etmek ve Jinshi'nin 'görev' bilinci ile Maomao'nun aile sıcaklığı arasındaki farkı vurgulamak önemlidir.",
   "summaries": [
-    "Chapter 14: Gaoshun: Jinshi, Suirei'nin ölümü ve Lakan'ın Maomao üzerindeki gizemli etkisi gibi çözülmemiş sorunlarla başa çıkarken, yardımcısı Gaoshun'un Maomao'yu güvenle eve götürdüğünü bildirir. Bölüm, Gaoshun'un Jinshi'ye olan sadakati ve ertesi gün Arka Saray'da yapılacak etkinliklere odaklanarak sona erer.",
     "Chapter 15: Rear Palace Redux: Maomao, Arka Saray'daki rutin görevlerine dönerken İmparatoriçe Gyokuyou'nun belirsiz hamileliği nedeniyle Yeşim Köşkü'nde güvenlik önlemleri alınır ve İmparator'un ziyaret sıklığının korunması için Jinshi aracılığıyla diplomatik bir uyarı yapılır.",
     "Chapter 16: Paper: Maomao, Arka Saray'ın tıp ofisindeki şarlatan doktorun ihmalkârlığı nedeniyle ilaçların bozulmasını önlemek için temizlik yapmaya başlar. Bu süreçte, karakterin Suiren'in disipliniyle şekillenen görev bilinci ve ofisteki kaotik durumun yarattığı gerilim öne çıkar.",
     "Chapter 17: How to Buy Out a Contract: Lihaku, Maomao’dan sevdiği güzel Pairin’in sözleşmesini kapatmanın maliyetini öğrenmek isterken, Maomao bu bedelin borçlar ve geleneksel kutlama masraflarına göre değiştiğini açıklar.",
-    "Chapter 18: Blue Roses: Maomao, Arka Saray'daki görevine alışırken Gyokuyou Hanım'ın hamileliğinin kesinleştiğini ve Prenses Lingli'nin büyüdüğünü gözlemlemektedir. Bu süreçte, prensesin bakımıyla ilgilenen Maomao, Hongniang'ın çocuk sahibi olma hayalleri ve saraydaki gündelik dinamiklerle karşı karşıya kalmaktadır."
+    "Chapter 18: Blue Roses: Maomao, Arka Saray'daki görevine alışırken Gyokuyou Hanım'ın hamileliğinin kesinleştiğini ve Prenses Lingli'nin büyüdüğünü gözlemlemektedir. Bu süreçte, prensesin bakımıyla ilgilenen Maomao, Hongniang'ın çocuk sahibi olma hayalleri ve saraydaki gündelik dinamiklerle karşı karşıya kalmaktadır.",
+    "Chapter 19: Red Nails: Lakan, sıkıcı bulduğu bahçe davetinde insanları Go taşları gibi algılayarak stratejik bir bakış açısı sergilerken, etrafındaki herkesin parmak uçlarındaki kırmızı boya ve kendi kızaran gözleri dikkatini çeker."
   ],
   "alt_basliklar": {}
 }
