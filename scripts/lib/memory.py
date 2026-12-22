@@ -10,6 +10,7 @@ Her kitap için output/<slug>/memory.json dosyasında tutulur:
 İlk bölümden otomatik çıkarılır, sonraki bölümlerde güncellenir.
 """
 import json
+import re
 import os
 import time
 
@@ -233,6 +234,46 @@ def _mentions(source: str, name: str) -> bool:
     return bool(source) and bool(name) and name.lower() in source.lower()
 
 
+def _key_in(source_cf: str, key: str) -> bool:
+    """Sözlük anahtarı metinde bir sözcük olarak geçiyor mu (büyük/küçük harf duyarsız; çoğul
+    -s/-es ve iyelik eki serbest: "eunuch" → "eunuchs", "Gyokuyou" → "Gyokuyou’s")."""
+    k = (key or "").casefold().strip()
+    if not k:
+        return False
+    return re.search(r"(?<!\w)" + re.escape(k) + r"(?:e?s)?(?!\w)", source_cf) is not None
+
+
+def _note_anchors(memory: dict) -> set:
+    """Notları metne bağlayan adlar: sözlük anahtarları ve unvanlı anahtarların ad kısımları
+    ("Consort Lihua" → "Lihua"; "Empress Gyokuyou" → "Gyokuyou")."""
+    out = set()
+    for section in ("characters", "terms"):
+        for key in (memory.get(section) or {}):
+            if not isinstance(key, str) or not key.strip():
+                continue
+            out.add(key.strip())
+            for word in re.findall(r"[A-Za-z][\w'’-]*", key):
+                if len(word) > 3 and word[:1].isupper():
+                    out.add(word)
+    return out
+
+
+def _note_relevant(note: str, source_cf: str, anchors: set) -> bool:
+    """Seri notu bu metinle ilgili mi: notun andığı adlardan (sözlükteki) biri metinde de geçiyorsa.
+    Sözlükteki hiçbir adı anmayan genel bir not her zaman gösterilir."""
+    note_cf = (note or "").casefold()
+    mentioned = [a for a in anchors if _key_in(note_cf, a)]
+    return not mentioned or any(_key_in(source_cf, a) for a in mentioned)
+
+
+def relevant_entries(entries: dict, source_text: str | None) -> dict:
+    """source_text verilmişse yalnızca anahtarı metinde geçen karşılıklar (sıra korunur)."""
+    if not entries or source_text is None:
+        return dict(entries or {})
+    source_cf = source_text.casefold()
+    return {k: v for k, v in entries.items() if isinstance(k, str) and _key_in(source_cf, k)}
+
+
 def hitap_lines(memory: dict, source_text: str | None = None) -> list:
     """Hitap tablosundan bu metne ilişkin satırlar. source_text verilirse yalnızca İKİ tarafı da
     metinde geçen çiftler (Groq'un TPM bütçesi dar; ilgisiz çiftler bağlamı şişirmesin)."""
@@ -255,27 +296,34 @@ def build_context(memory: dict, source_text: str | None = None) -> str:
     Boşsa boş string döner. source_text verilirse hitap tablosu o metne göre süzülür.
     """
     hitap = hitap_lines(memory, source_text)
-    if not any([memory.get("characters"), memory.get("terms"),
-                memory.get("style_notes"), memory.get("summaries"),
-                memory.get("series_notes"), hitap, memory.get("onceki_cilt")]):
+    # source_text verildiğinde (çevrilecek parça) yalnızca o metinde geçen karakter/terim
+    # karşılıkları ve notlar gönderilir. Eskiden kitabın bütün sözlüğü her isteğe ekleniyordu:
+    # knh-02'nin 18. bölümünde bağlam 8 bin karaktere ulaştı, istek Groq'un dakikalık token
+    # sınırına (8000; istem + yanıt payı) hiçbir anahtarda sığmadı ve çeviri saatlerce durdu.
+    chars = relevant_entries(memory.get("characters"), source_text)
+    terms = relevant_entries(memory.get("terms"), source_text)
+    notes = list(memory.get("series_notes") or [])
+    if source_text is not None and notes:
+        source_cf, anchors = source_text.casefold(), _note_anchors(memory)
+        notes = [n for n in notes if _note_relevant(n, source_cf, anchors)]
+    if not any([chars, terms, memory.get("style_notes"), memory.get("summaries"),
+                notes, hitap, memory.get("onceki_cilt")]):
         return ""
 
     parts = ["=== ÇEVİRİ HAFIZASI ==="]
 
-    if memory.get("characters"):
-        chars = ", ".join(f"{k} → {v}" for k, v in memory["characters"].items())
-        parts.append(f"Karakterler: {chars}")
+    if chars:
+        parts.append("Karakterler: " + ", ".join(f"{k} → {v}" for k, v in chars.items()))
 
-    if memory.get("terms"):
-        terms = ", ".join(f"{k} → {v}" for k, v in memory["terms"].items())
-        parts.append(f"Terimler: {terms}")
+    if terms:
+        parts.append("Terimler: " + ", ".join(f"{k} → {v}" for k, v in terms.items()))
 
-    if memory.get("series_notes"):
+    if notes:
         # Seri glossary'sinden gelen, admin'in elle yazdığı notlar (bkz.
         # lib/series.py) — "X ile Y'yi karıştırma" türü uyarılar burada
         # modele doğrudan gösteriliyor, sadece isim eşlemesi değil.
         parts.append("Seri notları (dikkat et):")
-        for note in memory["series_notes"]:
+        for note in notes:
             parts.append(f"  - {note}")
 
     if hitap:

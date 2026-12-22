@@ -52,11 +52,21 @@ import json
 import os
 
 SERIES_DIR = "series"
+# Kitap dalında çalışan iş akışları (queue-worker, review, qa, convert, pr-check...) kodu main'den
+# alıyor; seri dosyaları da main'den gelmeli. Dalın kendi series/ kopyası dal açıldığı anki ESKİ
+# sürümdür: admin'in main'de yaptığı bir sözlük düzeltmesi, yarıda kalan bir cilde bu ortam
+# değişkeni olmadan hiç ulaşmaz (knh-02, seri dosyası düzeltilirken 24 bölümün 17'sindeydi).
+SERIES_DIR_ENV = "EPTRAN_SERIES_DIR"
+
+
+def series_dir() -> str:
+    """Seri dosyalarının okunacağı klasör: EPTRAN_SERIES_DIR (main'deki kopya) ya da series/."""
+    return os.environ.get(SERIES_DIR_ENV) or SERIES_DIR
 
 
 def _path(slug: str) -> str:
     safe = "".join(c for c in slug if c.isalnum() or c in "-_")
-    return os.path.join(SERIES_DIR, f"{safe}.json")
+    return os.path.join(series_dir(), f"{safe}.json")
 
 
 def load(slug: str) -> dict:
@@ -111,9 +121,10 @@ def clean_hitap(raw) -> list:
 
 
 def _list_slugs() -> list:
-    if not os.path.isdir(SERIES_DIR):
+    folder = series_dir()
+    if not os.path.isdir(folder):
         return []
-    return [os.path.splitext(f)[0] for f in os.listdir(SERIES_DIR) if f.endswith(".json")]
+    return [os.path.splitext(f)[0] for f in os.listdir(folder) if f.endswith(".json")]
 
 
 def detect_from_metadata(title: str, author: str = "", filename: str = "") -> str | None:
@@ -162,6 +173,23 @@ def detect_from_metadata(title: str, author: str = "", filename: str = "") -> st
     return None
 
 
+def _apply_winning(memory: dict, source: dict) -> None:
+    """source'un karakter/terim karşılıkları memory'yi EZER. Ezmek yalnızca birebir aynı anahtarı
+    değiştirmek değildir: kitabın kendi öğrendiği, yalnızca büyük/küçük harfi farklı bir anahtar
+    ("Chief lady-in-waiting" ↔ "chief lady-in-waiting") ya da aynı adın öteki bölümdeki kaydı
+    (karakterlerde "Empress Dowager", seride terimlerde) da silinir. Yoksa modele aynı ad için iki
+    çelişkili karşılık gider ve kazanması gereken taraf kazanamaz."""
+    chars = {k: v for k, v in (source.get("characters") or {}).items() if isinstance(k, str)}
+    terms = {k: v for k, v in (source.get("terms") or {}).items() if isinstance(k, str)}
+    folded = {k.casefold() for k in (*chars, *terms)}
+    for section, own in (("characters", chars), ("terms", terms)):
+        target = memory.setdefault(section, {})
+        for key in list(target):
+            if key not in own and isinstance(key, str) and key.casefold() in folded:
+                del target[key]
+        target.update(own)
+
+
 def apply_previous_volume(memory: dict, previous: dict | None) -> dict:
     """Önceki cildin çeviri hafızasını (bkz. lib/previous_volume.py) kitabın hafızasına bindirir.
 
@@ -170,8 +198,7 @@ def apply_previous_volume(memory: dict, previous: dict | None) -> dict:
     Özet yalnızca çalışma anında bağlama girer (memory.json'a yazılmaz)."""
     if not previous:
         return memory
-    memory.setdefault("characters", {}).update(previous.get("characters") or {})
-    memory.setdefault("terms", {}).update(previous.get("terms") or {})
+    _apply_winning(memory, previous)
     if previous.get("ozet"):
         memory["onceki_cilt"] = {"slug": previous.get("slug", ""), "ozet": previous["ozet"]}
     return memory
@@ -189,8 +216,7 @@ def apply_overlay(memory: dict, series_data: dict) -> dict:
     """
     if not series_data:
         return memory
-    memory.setdefault("characters", {}).update(series_data.get("characters", {}))
-    memory.setdefault("terms", {}).update(series_data.get("terms", {}))
+    _apply_winning(memory, series_data)
     if series_data.get("hitap"):
         memory["hitap"] = series_data["hitap"]  # yalnızca çalışma anında (memory.json'a yazılmaz)
     if series_data.get("notes"):

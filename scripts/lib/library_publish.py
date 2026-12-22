@@ -99,7 +99,8 @@ def _series_display_name(series_slug: str) -> str | None:
     doğrudan okuyoruz.)"""
     safe = "".join(c for c in series_slug if c.isalnum() or c in "-_")
     try:
-        with open(os.path.join("series", f"{safe}.json"), encoding="utf-8") as f:
+        folder = os.environ.get("EPTRAN_SERIES_DIR") or "series"  # bkz. lib/series.py
+        with open(os.path.join(folder, f"{safe}.json"), encoding="utf-8") as f:
             name = json.load(f).get("series")
         return name if isinstance(name, str) and name.strip() else None
     except (OSError, ValueError):

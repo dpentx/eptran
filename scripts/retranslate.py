@@ -128,12 +128,13 @@ class Translator:
         """Çalışma biçiminde bölüm metni: '# <kaynak başlık>\\n\\n<çeviri>'."""
         from translate import _chunk
         entities = self._call(ner.extract_from_source, source, self.clients, self.key_index)
-        protected = ner.build_protected_str(memory, entities)
-        memory_ctx = mem.build_context(memory, source_text=source)
         parts, prev_tail = [], ""
         chunks = _chunk(source)
         for i, piece in enumerate(chunks):
             print(f"    parça {i + 1}/{len(chunks)}")
+            # Bağlam parça başına süzülür (bkz. queue_worker.py): yalnızca bu parçada geçenler.
+            protected = ner.build_protected_str(memory, entities, source_text=piece)
+            memory_ctx = mem.build_context(memory, source_text=piece)
             out = self.chunk(title, piece, memory_ctx, protected, i, len(chunks), prev_tail)
             parts.append(out)
             prev_tail = out.strip()[-600:]

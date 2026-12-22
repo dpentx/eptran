@@ -1,0 +1,50 @@
+name: Tests
+
+# scripts/ altındaki birim testleri (python -m unittest). API anahtarı istemez, ağa çıkmaz.
+# Kod main'e girmeden önce (PR) ve girdikten sonra (push) çalışır; kitap dalları scripts/'e
+# dokunmadığı için bu iş onlarda tetiklenmez.
+on:
+  pull_request:
+    paths: ["scripts/**", "series/**", "requirements.txt", ".github/workflows/tests.yml"]
+  push:
+    branches: [main]
+    paths: ["scripts/**", "series/**", "requirements.txt", ".github/workflows/tests.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Birim testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Seri dosyaları geçerli JSON
+        run: |
+          python - <<'EOF'
+          import glob, json
+          for path in sorted(glob.glob("series/*.json")):
+              with open(path, encoding="utf-8") as f:
+                  data = json.load(f)
+              assert isinstance(data, dict), path
+              print("ok", path)
+          EOF
+
+      - name: Unit tests
+        working-directory: scripts
+        run: python -m unittest discover -s tests -v

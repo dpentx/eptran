@@ -141,6 +141,12 @@ yeni bir dersi bulunca buraya ekle.
   yazılmaz; bunun yerine "repo sahibi" denir.
 - Groq: `qwen/qwen3.8-27b` (preview), free planda TPM tavanı ~8K (prompt+completion).
   `GROQ_API_KEY_1..4` dört AYRI hesaptır. Few-shot/prompt eklerken token bütçesine dikkat.
+  Hafıza bağlamı ve korunan adlar parça başına süzülür (`memory.build_context(source_text=parça)`,
+  `ner.build_protected_str(..., source_text=parça)`); bölümün ya da kitabın tamamını prompta
+  koyma (knh-02'de 8 bin karakterlik bağlam yüzünden çeviri saatlerce durmuştu).
+- Kitap dalında çalışan iş akışları `scripts`, `series` ve `requirements.txt`'yi main'den alır;
+  seri dosyası `EPTRAN_SERIES_DIR` ile okunur (`lib/series.series_dir`). Yeni bir dal iş akışı
+  eklersen ikisini de ayarla.
 - Kalite ölçümü: `eval/` (altın set şu an boş). Prompt/model değiştirmeden önce ölç.
 
 ## 4. İlgili repolar ve Vercel projeleri
