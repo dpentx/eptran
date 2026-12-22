@@ -5,7 +5,7 @@
   "branch": "book/knh-02",
   "source_type": "epub",
   "total": 24,
-  "completed": 7,
+  "completed": 8,
   "current_chapter": "Chapter 7: A Jaunt Around Town",
   "started_at": "2026-12-21T18:42:12.809760+00:00",
   "queue_mode": true,
@@ -149,6 +149,6 @@
       "Kusuriya No Hitorigoto": "Eczacının Günlükleri"
     }
   },
-  "updated_at": "2026-12-22T00:13:53.435145+00:00",
+  "updated_at": "2026-12-22T00:14:30.319905+00:00",
   "library_series": "kusuriya"
 }
