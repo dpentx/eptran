@@ -156,15 +156,17 @@
     "suggestion box": "öneri kutusu",
     "altar": "sunak",
     "officiant": "tören yöneticisi",
-    "bezoar": "bezoar"
+    "bezoar": "bezoar",
+    "Thornapple": "Diken Elması",
+    "resurrection drug": "Diriltme İlacı"
   },
   "style_notes": "Anlatım, Jinshi'nin dışarıdan zarif ama içteninde acımasız ve hesapçı tavrı ile Maomao'nun daha samimi, günlük ve duygusal tonu arasında keskin bir kontrast oluşturur; çeviride bu iki farklı karakterin ses tonunu ayırt etmek ve Jinshi'nin 'görev' bilinci ile Maomao'nun aile sıcaklığı arasındaki farkı vurgulamak önemlidir.",
   "summaries": [
-    "Chapter 8: The Plum Poison: Maomao, uzun süredir çalıştığı Jinshi'nin yanından ayrılıp babasının eczanesi olan Yosun Yeşili Evi'ne döner ve burada ağır hasta bir kadına ilaç vererek bakımını üstlenir.",
     "Chapter 9: Lakan: Maomao, bir kadının elini kesmeye çalıştığı ürkütücü bir rüya görür ve bu deneyim onu gün boyu rahatsız eder. Uyanıkken Suiren ve Jinshi ile etkileşime geçen Maomao, Jinshi'nin \"Yosun Yeşili Evi\"nin müşterileri hakkında sorduğu sorularla karşılaşır.",
     "Chapter 10: Suirei: Maomao, Suiren'in Jinshi'nin gizli görevleri ve askeri kamp yakınındaki tehlikeli kişi hakkındaki bilgisiyle ilgili ipuçlarını fark ederken, ikili çay molasında sohbet eder. Bu sırada Suiren'in tuzlu krakerlere olan düşkünlüğü ve Jinshi'nin o akşam yapacağı vejetaryen ritüel arınma töreni hakkında konuşulur.",
     "Chapter 11: Chance or Something More: Maomao, Lihaku’dan ambar yangınıyla aynı gün gerçekleşen ritüel gereçleri hırsızlığı ve gıda zehirlenmesi geçiren memurun durumunu öğrenir. Bu olayların tesadüf olmadığını düşünen Maomao, yangın, hırsızlık ve hastalığın bağlantılı olabileceği şüphesini taşır.",
-    "Chapter 12: The Ritual: Maomao, arşivlerdeki kayıtları incelerken Törenler Dairesi'nde yaşanan gıda zehirlenmesi vakasının ritüel gereçleriyle bağlantılı olduğunu fark eder. Bu keşif üzerine, olayların tesadüf olmadığını düşünerek ilgili pozisyon ve görev sürelerini not alarak soruşturmayı derinleştirir."
+    "Chapter 12: The Ritual: Maomao, arşivlerdeki kayıtları incelerken Törenler Dairesi'nde yaşanan gıda zehirlenmesi vakasının ritüel gereçleriyle bağlantılı olduğunu fark eder. Bu keşif üzerine, olayların tesadüf olmadığını düşünerek ilgili pozisyon ve görev sürelerini not alarak soruşturmayı derinleştirir.",
+    "Chapter 13: Thornapple: Maomao, Jinshi'nin yatak odasında yaralı halde uyandığında, onu ziyaret eden Jinshi, Gaoshun ve öfkeli Basen'e olayın arkasındaki gizemli tesadüfleri açıklamaya başlar."
   ],
   "alt_basliklar": {}
 }
