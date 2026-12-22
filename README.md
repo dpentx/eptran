@@ -1,4 +1,6 @@
-# eptran
+<p align="center"><img src=".github/logo.svg" width="96" height="96" alt=""></p>
+
+<h1 align="center">eptran</h1>
 
 İngilizce epub/pdf dosyalarını Türkçeye çeviren, çok modelli (Groq + Gemini)
 bir GitHub Actions + Vercel aracı.
