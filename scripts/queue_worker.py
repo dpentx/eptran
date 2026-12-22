@@ -298,16 +298,26 @@ def main():
             print(f"Tüm keyler kilitli ({e.wait_seconds}s) — NER yapılamadı, "
                   f"bu run'da self-trigger yapılmıyor.")
             return
-        protected_str = ner.build_protected_str(memory, chapter_entities)
-        if protected_str:
-            print(f"  Korunan: {len(chapter_entities)} isim/terim")
-        meta["protected_str"] = protected_str
+        # NER sonucu bölüm meta'sına kaydedilir; istek bağlamı (korunan adlar + hafıza) ise
+        # aşağıda HER PARÇA için o parçada geçenlere göre süzülerek yeniden kurulur.
+        meta["entities"] = sorted(chapter_entities)
+        meta["protected_str"] = ner.build_protected_str(memory, chapter_entities)
         meta["memory_ctx"] = mem.build_context(memory, source_text=full_source)
+        print(f"  NER: {len(chapter_entities)} isim/terim")
         _save_chapter_meta(originals_dir, chapter_idx, meta)
         subprocess.run(["git", "add", _chapter_meta_path(originals_dir, chapter_idx)])
 
-    protected_str = meta.get("protected_str") or ""
-    memory_ctx = meta.get("memory_ctx") or ""
+    # Parça başına bağlam: yalnızca bu parçada geçen karakter/terim karşılıkları, notlar ve
+    # korunacak adlar. Bölümün tamamına göre kurulan bağlam (eski davranış) uzun bölümlerde
+    # Groq'un dakikalık token sınırını aşıyor, istek hiçbir anahtarda kabul edilmiyordu.
+    # Hafıza bölüm boyunca değişmediği için parçalar arasında tutarlılık bozulmaz. entities
+    # alanı olmayan eski meta'larda (bu değişiklikten önce başlamış bölüm) ad listesi kayıtlı
+    # protected_str'den geri çıkarılır.
+    entities = meta.get("entities")
+    if entities is None:
+        entities = ner.parse_protected_str(meta.get("protected_str") or "")
+    protected_str = ner.build_protected_str(memory, set(entities), source_text=chunk_text)
+    memory_ctx = mem.build_context(memory, source_text=chunk_text)
 
     # Bir önceki parçanın çevirisinin son ~600 karakterini bağlam olarak
     # al — bu, chunk sınırlarında üslup/terim dikişini KAYNAĞINDA önlüyor
