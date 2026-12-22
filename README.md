@@ -254,6 +254,15 @@ terimler ("Empress", "Consort", "Crystal Pavilion"...) girmez (`lib/ner.protecte
 çevrilir: “ ” ‘ ’, …, —. Epub'larda sahne ayraçları ortalanır, seri bilgisi (Calibre + EPUB3)
 yazılır, çevirmen `eptran` olarak eklenir.
 
+## Manga (iskelet)
+
+`manga/`: romanlardaki akışın manga karşılığının ilk iskeleti. Bir cildin sayfalarını (CBZ ya da
+görsel klasörü) alır. Önce yazıları Gemini'nin görsel modeliyle bulur, sonra seri sözlüğüyle
+Groq'ta çevirir ve sayfaya dizip yeni bir CBZ üretir. Kaldığı yerden devam eder (kota). Henüz
+bir iş akışına bağlı değil ve yayın adımı yok: çevrilmiş sayfalar özgün çizimi içerdiğinden,
+nerede tutulacağı ayrıca karara bağlanacak. Ayrıntı ve sıradaki adımlar: `manga/README.md`.
+Testleri `Tests` iş akışında çalışır.
+
 ## Limitler
 
 Groq'un güncel rate limit'lerini kendi hesabından doğrula:

@@ -12,3 +12,6 @@ input/*.pdf
 # Eval: telifli/özel test verisi ve koşu çıktıları git'e girmez
 eval/private/
 eval/results/
+
+# Manga hattının yerel çıktıları (çizim içerir; git'e girmez)
+manga-out/
