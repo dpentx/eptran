@@ -158,15 +158,17 @@
     "officiant": "tören yöneticisi",
     "bezoar": "bezoar",
     "Thornapple": "Diken Elması",
-    "resurrection drug": "Diriltme İlacı"
+    "resurrection drug": "Diriltme İlacı",
+    "longxutang": "longxutang (ejder sakalı şekeri)",
+    "consorts’ seminar": "eşler semineri"
   },
   "style_notes": "Anlatım, Jinshi'nin dışarıdan zarif ama içteninde acımasız ve hesapçı tavrı ile Maomao'nun daha samimi, günlük ve duygusal tonu arasında keskin bir kontrast oluşturur; çeviride bu iki farklı karakterin ses tonunu ayırt etmek ve Jinshi'nin 'görev' bilinci ile Maomao'nun aile sıcaklığı arasındaki farkı vurgulamak önemlidir.",
   "summaries": [
-    "Chapter 10: Suirei: Maomao, Suiren'in Jinshi'nin gizli görevleri ve askeri kamp yakınındaki tehlikeli kişi hakkındaki bilgisiyle ilgili ipuçlarını fark ederken, ikili çay molasında sohbet eder. Bu sırada Suiren'in tuzlu krakerlere olan düşkünlüğü ve Jinshi'nin o akşam yapacağı vejetaryen ritüel arınma töreni hakkında konuşulur.",
     "Chapter 11: Chance or Something More: Maomao, Lihaku’dan ambar yangınıyla aynı gün gerçekleşen ritüel gereçleri hırsızlığı ve gıda zehirlenmesi geçiren memurun durumunu öğrenir. Bu olayların tesadüf olmadığını düşünen Maomao, yangın, hırsızlık ve hastalığın bağlantılı olabileceği şüphesini taşır.",
     "Chapter 12: The Ritual: Maomao, arşivlerdeki kayıtları incelerken Törenler Dairesi'nde yaşanan gıda zehirlenmesi vakasının ritüel gereçleriyle bağlantılı olduğunu fark eder. Bu keşif üzerine, olayların tesadüf olmadığını düşünerek ilgili pozisyon ve görev sürelerini not alarak soruşturmayı derinleştirir.",
     "Chapter 13: Thornapple: Maomao, Jinshi'nin yatak odasında yaralı halde uyandığında, onu ziyaret eden Jinshi, Gaoshun ve öfkeli Basen'e olayın arkasındaki gizemli tesadüfleri açıklamaya başlar.",
-    "Chapter 14: Gaoshun: Jinshi, Suirei'nin ölümü ve Lakan'ın Maomao üzerindeki gizemli etkisi gibi çözülmemiş sorunlarla başa çıkarken, yardımcısı Gaoshun'un Maomao'yu güvenle eve götürdüğünü bildirir. Bölüm, Gaoshun'un Jinshi'ye olan sadakati ve ertesi gün Arka Saray'da yapılacak etkinliklere odaklanarak sona erer."
+    "Chapter 14: Gaoshun: Jinshi, Suirei'nin ölümü ve Lakan'ın Maomao üzerindeki gizemli etkisi gibi çözülmemiş sorunlarla başa çıkarken, yardımcısı Gaoshun'un Maomao'yu güvenle eve götürdüğünü bildirir. Bölüm, Gaoshun'un Jinshi'ye olan sadakati ve ertesi gün Arka Saray'da yapılacak etkinliklere odaklanarak sona erer.",
+    "Chapter 15: Rear Palace Redux: Maomao, Arka Saray'daki rutin görevlerine dönerken İmparatoriçe Gyokuyou'nun belirsiz hamileliği nedeniyle Yeşim Köşkü'nde güvenlik önlemleri alınır ve İmparator'un ziyaret sıklığının korunması için Jinshi aracılığıyla diplomatik bir uyarı yapılır."
   ],
   "alt_basliklar": {}
 }
