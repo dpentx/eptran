@@ -44,7 +44,22 @@
     "Suirei": "Suirei",
     "Zui": "Zui",
     "Yue": "Yue",
-    "Auntie Liu": "Liu Teyze"
+    "Auntie Liu": "Liu Teyze",
+    "Shikyou": "Shikyou",
+    "Master Shikyou": "Shikyou Efendi",
+    "Feilong": "Feilong",
+    "Hulan": "Hulan",
+    "Yinxing": "Yinxing",
+    "Xiaohong": "Xiaohong",
+    "Gyokujun": "Gyokujun",
+    "Dahai": "Dahai",
+    "Yohda": "Yohda",
+    "One-Eyed Dragon": "Tek Gözlü Ejder",
+    "Bear-Man": "ayı adam",
+    "Beghura": "Beghura",
+    "Maachue": "Maachue",
+    "Junjie": "Junjie",
+    "Dr. Li": "Dr. Li"
   },
   "terms": {
     "Red Plum Village": "Kızıl Erik Köyü",
@@ -119,7 +134,33 @@
     "Mother Royal Wang Mu": "Kraliçe Ana Wang Mu",
     "matriarchal": "anaerkil",
     "mooncake": "ay çöreği",
-    "mooncakes": "ay çöreği"
+    "mooncakes": "ay çöreği",
+    "bandit": "eşkıya",
+    "bandits": "eşkıyalar",
+    "bandit boss": "reis",
+    "post town": "han kasabası",
+    "winery": "şaraphane",
+    "distillery": "şaraphane",
+    "fermented horse milk": "kımız",
+    "main house": "ana konak",
+    "succession dispute": "veraset çekişmesi",
+    "biaoshi agency": "biaoshi teşkilatı",
+    "lady biaoshi": "kadın biaoshi",
+    "laoshi": "laoshi",
+    "fellow believer": "dindaş",
+    "scriptures": "kutsal kitap",
+    "blowdart": "üfleme oku",
+    "energy tonic": "güç şurubu",
+    "wolfsbane": "kurtboğan",
+    "Ma clan": "Ma klanı",
+    "Mi clan": "Mi klanı",
+    "named clans": "ad taşıyan klanlar",
+    "aide-de-camp": "yaver",
+    "VIP": "önemli konuk",
+    "lookout platform": "gözcü platformu",
+    "bean buns": "fasulyeli çörek",
+    "Linese": "Li dili",
+    "Shaohnese": "Shaoh dili"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -136,7 +177,10 @@
     "Unvanlar: 'Sir X' = 'X Bey'; 'Master X' = 'X Efendi' (ör. Gyokuen Efendi, Lihaku Efendi). İkisi aynı sahnede geçebilir; birbirine çevirme.",
     "'the swarm' / 'insect swarm' = I-sei'yi vuran çekirge sürüsü: 'çekirge sürüsü' ya da 'çekirge istilası' yaz, 'böcek sürüsü' yazma. 'the freak strategist' = 'tuhaf stratejist' ('deli stratejist' değil).",
     "Oyun adları: 'shogi' küçük harfle ve eki kesmesiz yazılır (shogiye, shogide); 'Go' büyük harfle kalır (Go taşı). Shogi taşları: Pawn = piyon, Bishop = fil, Silver General = Gümüş General, Gold General = Altın General.",
-    "Klan adlarında 'klan' küçük harfle yazılır: Yi klanı, You klanı, La klanı, Shi klanı."
+    "Klan adlarında 'klan' küçük harfle yazılır: Yi klanı, You klanı, La klanı, Shi klanı.",
+    "Xiaohong, Yinxing'in kızıdır; Shikyou ve Hulan onun DAYILARIdır ('dayı', 'dayım'; 'amca' değil). Gyoku-ou'nun kız kardeşleri, Gyoku-ou'nun çocuklarının HALASIdır ('hala'; 'teyze' değil).",
+    "'Bandit' her zaman 'eşkıya'dır, 'haydut' kullanılmaz. Shikyou'nun gözünü oyduğu eşkıya reisinin lakabı küçük harfle 'ayı adam'dır; kendine taktığı ad 'Tek Gözlü Ejder'dir.",
+    "'Laoshi' çevrilmez ('Hoca' değil). Chue, Bakan Yardımcısı Lu'ya 'Mentor' derken 'Ustam' yazılır; Lu, Mi klanında Chue'nin ustasıdır."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -406,6 +450,126 @@
       "kim": "Rikuson",
       "kime": "Maomao",
       "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Shikyou",
+      "bicim": "siz",
+      "not": "Shikyou Efendi"
+    },
+    {
+      "kim": "Shikyou",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Shikyou",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Ay Prensi"
+    },
+    {
+      "kim": "Hulan",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Ay Prensi"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Hulan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Hulan",
+      "kime": "Shikyou",
+      "bicim": "sen",
+      "not": "Shikyou Ağabey"
+    },
+    {
+      "kim": "Shikyou",
+      "kime": "Hulan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Hulan",
+      "bicim": "siz",
+      "not": "Hulan Efendi"
+    },
+    {
+      "kim": "Hulan",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "not": "Maomao Hanım"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Ay Prensi"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Bakan Yardımcısı Lu",
+      "bicim": "siz",
+      "not": "Ustam",
+      "kime_en": "Vice Minister Lu"
+    },
+    {
+      "kim": "Bakan Yardımcısı Lu",
+      "kime": "Chue",
+      "bicim": "sen",
+      "kim_en": "Vice Minister Lu"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Shikyou",
+      "bicim": "sen",
+      "not": "Shikyou Bey"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Hulan",
+      "bicim": "sen",
+      "not": "Hulan Bey"
+    },
+    {
+      "kim": "Hulan",
+      "kime": "Chue",
+      "bicim": "siz",
+      "not": "Chue Hanım"
+    },
+    {
+      "kim": "Baryou",
+      "kime": "Chue",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Baryou",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Baryou",
+      "kime": "Taomei",
+      "bicim": "siz",
+      "not": "anne"
+    },
+    {
+      "kim": "Taomei",
+      "kime": "Baryou",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Xiaohong",
+      "kime": "Shikyou",
+      "bicim": "sen",
+      "not": "Dayı"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Xiaohong",
+      "bicim": "sen"
     }
   ]
 }
