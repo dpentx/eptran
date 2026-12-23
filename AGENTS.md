@@ -142,6 +142,9 @@ yeni bir dersi bulunca buraya ekle.
 - Ciltler arası bağlam: cilt bitince `ozet.json` + `hafiza.json` library'ye yazılır; yeni cildin
   `status.json`'una `onceki_cilt` olarak girer (`lib/previous_volume.py`). Seri dosyası her zaman
   önceki cildi ezer. Hitap tablosu `series/<seri>.json` → `hitap` (taslak; repo sahibi gözden geçirir).
+  Sabitlenmemiş bir terim ciltten cilde kayarsa sağlık raporu uyarır (`health_check.check_glossary_drift`:
+  hafiza.json'larda farklı karşılık, seri dosyasında yok). Hangisinin sabitleneceğine yayımlanan metindeki
+  BİREBİR sayımla karar ver; kök eşleşmesi yanıltır ("kayna-" → "kaynak", "kil-" → "kilit").
 - Kısmi yeniden çeviri `scripts/retranslate.py` (library `yeniden/*` PR'ı); birleşme sonrası işleri
   `lib/suggestions.reconcile_retranslations`. Kaynak/library bölüm sayısı tutmazsa durur.
 - Bildirimler `lib/notify.py` (ntfy, fail-soft); haftalık denetim `scripts/health_check.py`
