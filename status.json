@@ -5,7 +5,7 @@
   "branch": "book/knh-3",
   "source_type": "epub",
   "total": 23,
-  "completed": 4,
+  "completed": 5,
   "current_chapter": "Chapter 4: Perfume Oil",
   "started_at": "2026-12-22T23:14:26.632828+00:00",
   "queue_mode": true,
@@ -154,6 +154,6 @@
   },
   "source_name": "knh-03",
   "intake": "gemini",
-  "updated_at": "2026-12-23T19:36:56.843958+00:00",
+  "updated_at": "2026-12-23T19:37:04.900409+00:00",
   "library_series": "kusuriya"
 }
