@@ -55,6 +55,9 @@ _GENERIC = [
     (re.compile(r"^\s*character\s+profiles?\b", re.IGNORECASE), "Karakter Tanımları"),
     (re.compile(r"^\s*cast\s+of\s+characters\b", re.IGNORECASE), "Karakterler"),
     (re.compile(r"^\s*copyright\b", re.IGNORECASE), "Telif Hakkı"),
+    # knh-02: "Bonus Translator’s Notes" eşleşmiyordu (desen "translator" ile başlıyordu); başlık
+    # modelin satırından ("Bonus Çevirmen Notları") geliyor, kalıntı denetimi de sayfayı hikâye sanıyordu.
+    (re.compile(r"^\s*bonus\s+translator[’']?s?[’']?\s+notes?\b", re.IGNORECASE), "Ek Çevirmen Notları"),
     (re.compile(r"^\s*translator[’']?s?[’']?\s+notes?\b", re.IGNORECASE), "Çevirmen Notları"),
     (re.compile(r"^\s*editor[’']?s?[’']?\s+notes?\b", re.IGNORECASE), "Editörün Notları"),
     (re.compile(r"^\s*(?:table\s+of\s+)?contents\b", re.IGNORECASE), "İçindekiler"),
@@ -76,6 +79,7 @@ _GENERIC_ALIASES = {
     "Karakter Tanımları": ["Karakter Profilleri", "Karakterler", "Karakter Tanıtımları"],
     "Telif Hakkı": ["Telif Hakları", "Telif", "Telif Hakkı Bilgisi"],
     "Çevirmen Notları": ["Çevirmenin Notları", "Çevirmen Notu", "Çevirmenin Notu"],
+    "Ek Çevirmen Notları": ["Bonus Çevirmen Notları", "Çevirmenin Ek Notları", "Ek Çevirmen Notu"],
     "Editörün Notları": ["Editör Notları", "Editörün Notu"],
     "İçindekiler": ["İçerik", "Fihrist"],
     "Giriş": ["Tanıtım", "Önsöz"],
