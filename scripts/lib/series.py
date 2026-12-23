@@ -24,7 +24,7 @@ elle yapacağı, bilinçli bir adım olarak kalıyor.
 DOSYA FORMATI (series/<slug>.json) — admin için mümkün olduğunca basit:
 
     {
-      "series": "Kusuriya no Hitorigoto (Zehir Ustası)",
+      "series": "Kusuriya no Hitorigoto (Eczacı Günlükleri)",
       "characters": {
         "Jinshi": "Jinshi",
         "Lahan's Brother": "Lahan'ın Kardeşi"
