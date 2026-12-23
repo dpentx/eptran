@@ -64,6 +64,25 @@ class ContextFilterTest(unittest.TestCase):
         self.assertIn("Lihua hiçbir", ctx)
         self.assertNotIn("Consort Lihua →", ctx)  # anahtarın tamamı metinde yok
 
+    def test_typographic_apostrophe_matches_straight_key(self):
+        # Kaynak ’ kullanıyor, anahtar ' ile yazılmış: ikisi de eşleşmeli (eskiden hiç eşleşmiyordu).
+        memory = {"characters": {"Lahan's Brother": "Lahan'ın Kardeşi", "En'en": "En'en"},
+                  "terms": {"Kada’s Book": "Kada’nın Kitabı"}}
+        ctx = mem.build_context(memory, "Lahan’s brother waved. En’en read Kada's Book.")
+        self.assertIn("Lahan's Brother → Lahan'ın Kardeşi", ctx)
+        self.assertIn("En'en → En'en", ctx)
+        self.assertIn("Kada’s Book → Kada’nın Kitabı", ctx)
+
+    def test_hitap_names_match_whole_words(self):
+        memory = {"hitap": [{"kim": "Hao", "kime": "İmparator", "bicim": "siz", "kime_en": "Emperor"},
+                            {"kim": "Maomao", "kime": "Lahan'ın Kardeşi", "bicim": "sen",
+                             "kime_en": "Lahan's Brother"}]}
+        self.assertEqual(mem.hitap_lines(memory, "The Emperor feared chaos."), [])  # "chaos" ≠ Hao
+        self.assertEqual(mem.hitap_lines(memory, "Hao bowed to the Emperor."),
+                         ["Hao → İmparator: siz"])
+        self.assertEqual(mem.hitap_lines(memory, "Maomao glared at Lahan’s brother."),
+                         ["Maomao → Lahan'ın Kardeşi: sen"])
+
     def test_without_source_everything(self):
         ctx = mem.build_context(MEMORY)
         self.assertIn("Maomao → Maomao", ctx)
