@@ -69,6 +69,11 @@ yeni bir dersi bulunca buraya ekle.
   Tetikleyiciler: review bitince (`review.yml` son adımı), PR açılınca
   (`start-next-on-pr-open.yml`), PR kapanınca (`delete-merged-book-branch.yml`),
   6 saatlik cron (`translate.yml`; GitHub cron'u düzensizdir, saatlerce gecikebilir).
+  Çeviri zinciri (queue-worker) kopmasın diye iki ek ağ: tüm Groq anahtarları uzun süre kilitliyse
+  işçi `queue-retry.yml`'i tetikler (kilit açılana kadar bekleyip zinciri yeniden başlatır), saatlik
+  `queue-nudge.yml` (`scripts/queue_nudge.py`) da zinciri kopmuş kitabı dürter. İkisi de yalnızca
+  çeviri kuyruğuna bakar; review/QA/ciltleme taramasını sıklaştırma, QA'nın deneme sayacı Gemini'nin
+  günlük kotasına göre ayarlı.
 - `book/*` PR'ı kapanınca (merge edilsin ya da edilmesin) dal otomatik silinir.
   Merge'siz kapatılan kitabın dosyaları dalla birlikte gider.
 - Okuyucu sitesine (eptran-web) gönderim PR MERGE EDİLİNCE yapılır
