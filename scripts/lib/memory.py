@@ -230,14 +230,27 @@ def add_summary(memory: dict, chapter_title: str, translated_text: str,
 MAX_HITAP_LINES = 12
 
 
+# Kaynak metinler (J-Novel Club vb.) tipografik kesme işareti (’) kullanıyor, sözlük anahtarları
+# ise çoğunlukla düz (') yazılıyor ("Lahan's Brother", "En'en"). Eskiden bu anahtarlar hiçbir
+# parçada eşleşmiyor, karşılıkları ve hitap satırları bağlama hiç girmiyordu.
+_APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'"})
+
+
+def _fold(text: str) -> str:
+    """Eşleştirme biçimi: büyük/küçük harf ve kesme işaretinin biçimi fark etmez."""
+    return (text or "").translate(_APOSTROPHES).casefold()
+
+
 def _mentions(source: str, name: str) -> bool:
-    return bool(source) and bool(name) and name.lower() in source.lower()
+    """Ad metinde sözcük olarak geçiyor mu ("Hao" "chaos" içinde, "Yoh" "Yohda" içinde sayılmaz)."""
+    return bool(source) and bool(name) and _key_in(_fold(source), name)
 
 
 def _key_in(source_cf: str, key: str) -> bool:
     """Sözlük anahtarı metinde bir sözcük olarak geçiyor mu (büyük/küçük harf duyarsız; çoğul
-    -s/-es ve iyelik eki serbest: "eunuch" → "eunuchs", "Gyokuyou" → "Gyokuyou’s")."""
-    k = (key or "").casefold().strip()
+    -s/-es ve iyelik eki serbest: "eunuch" → "eunuchs", "Gyokuyou" → "Gyokuyou’s").
+    source_cf _fold() ile hazırlanmış olmalı."""
+    k = _fold(key).strip()
     if not k:
         return False
     return re.search(r"(?<!\w)" + re.escape(k) + r"(?:e?s)?(?!\w)", source_cf) is not None
@@ -261,7 +274,7 @@ def _note_anchors(memory: dict) -> set:
 def _note_relevant(note: str, source_cf: str, anchors: set) -> bool:
     """Seri notu bu metinle ilgili mi: notun andığı adlardan (sözlükteki) biri metinde de geçiyorsa.
     Sözlükteki hiçbir adı anmayan genel bir not her zaman gösterilir."""
-    note_cf = (note or "").casefold()
+    note_cf = _fold(note)
     mentioned = [a for a in anchors if _key_in(note_cf, a)]
     return not mentioned or any(_key_in(source_cf, a) for a in mentioned)
 
@@ -270,7 +283,7 @@ def relevant_entries(entries: dict, source_text: str | None) -> dict:
     """source_text verilmişse yalnızca anahtarı metinde geçen karşılıklar (sıra korunur)."""
     if not entries or source_text is None:
         return dict(entries or {})
-    source_cf = source_text.casefold()
+    source_cf = _fold(source_text)
     return {k: v for k, v in entries.items() if isinstance(k, str) and _key_in(source_cf, k)}
 
 
@@ -304,7 +317,7 @@ def build_context(memory: dict, source_text: str | None = None) -> str:
     terms = relevant_entries(memory.get("terms"), source_text)
     notes = list(memory.get("series_notes") or [])
     if source_text is not None and notes:
-        source_cf, anchors = source_text.casefold(), _note_anchors(memory)
+        source_cf, anchors = _fold(source_text), _note_anchors(memory)
         notes = [n for n in notes if _note_relevant(n, source_cf, anchors)]
     if not any([chars, terms, memory.get("style_notes"), memory.get("summaries"),
                 notes, hitap, memory.get("onceki_cilt")]):
