@@ -383,6 +383,65 @@ def check_titles(work: str, vols: dict, report: Report, originals_dir: str, extr
 
 
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Ciltler arası sözlük kayması
+# ---------------------------------------------------------------------------
+def _norm_term(value: str) -> str:
+    """Yalnızca biçim farkı olan karşılıklar aynı sayılır: büyük/küçük harf, kesme işaretinin biçimi
+    ve açıklama notu ("Jofu (Ördek)" = "Jofu")."""
+    value = re.sub(r"\s*\([^)]*\)", "", value or "").replace("'", "’")
+    return re.sub(r"\s+", " ", value.replace("İ", "i").replace("I", "ı").lower()).strip()
+
+
+def _norm_key(key: str) -> str:
+    return (key or "").replace("'", "’").lower().strip()
+
+
+def glossary_drift(work: str, folder: str, slugs: list, series_dir: str) -> dict:
+    """{terim: {normal_karşılık: (karşılık, [ciltler])}} — ciltlerin hafiza.json'larında farklı
+    çevrilmiş ve series/<seri>.json'da sabitlenmemiş terimler. Sonraki cilt önceki cildin
+    karşılıklarını devraldığı için (lib/previous_volume.py) sabitlenmeyen bir kayma seride sürer."""
+    pinned = set()
+    path = os.path.join(series_dir, f"{folder}.json")
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        pinned = {_norm_key(k) for sec in ("characters", "terms") for k in (data.get(sec) or {})}
+    seen = {}
+    for slug in sorted(slugs):
+        try:
+            with open(os.path.join(work, folder, slug, "hafiza.json"), encoding="utf-8") as f:
+                memory = json.load(f)
+        except (OSError, ValueError):
+            continue
+        for sec in ("characters", "terms"):
+            for key, value in (memory.get(sec) or {}).items():
+                if not isinstance(value, str) or _norm_key(key) in pinned:
+                    continue
+                entry = seen.setdefault(_norm_key(key), {}).setdefault(_norm_term(value), (value, []))
+                entry[1].append(slug)
+    return {k: m for k, m in seen.items() if len(m) > 1}
+
+
+def check_glossary_drift(work: str, vols: dict, series_dir: str, report: Report, examples: int = 6) -> None:
+    by_series = {}
+    for slug, (folder, _entry) in vols.items():
+        by_series.setdefault(folder, []).append(slug)
+    for folder, slugs in sorted(by_series.items()):
+        if len(slugs) < 2:
+            continue
+        drift = glossary_drift(work, folder, slugs, series_dir)
+        if not drift:
+            continue
+        shown = "; ".join(
+            f"`{key}`: " + " / ".join(f"{value} ({', '.join(where)})" for value, where in variants.values())
+            for key, variants in sorted(drift.items())[:examples])
+        more = f" … ve {len(drift) - examples} terim daha" if len(drift) > examples else ""
+        report.add(UYARI, "sözlük", f"`{folder}`: {len(drift)} terim ciltler arasında farklı çevrilmiş ve "
+                                    f"seri dosyasında sabit değil — {shown}{more}. Yayımlanan metinde "
+                                    f"kullanılanı `series/{folder}.json`'a ekle.")
+
+
 def run(work: str, report: Report, lib_repo: str, eptran_repo: str, eptran_root: str,
         gh=None, site_novels=None, now: datetime = None) -> Report:
     now = now or datetime.now(timezone.utc)
@@ -400,6 +459,10 @@ def run(work: str, report: Report, lib_repo: str, eptran_repo: str, eptran_root:
             check_titles(work, vols, report, os.path.join(eptran_root, "input", ".originals"))
         except Exception as e:
             report.add(UYARI, "başlıklar", f"denetlenemedi ({str(e)[:200]}).")
+        try:
+            check_glossary_drift(work, vols, os.path.join(eptran_root, "series"), report)
+        except Exception as e:
+            report.add(UYARI, "sözlük", f"denetlenemedi ({str(e)[:200]}).")
     if site_novels is not None:
         check_site(site_novels, vols, report)
     return report
