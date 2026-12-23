@@ -219,6 +219,10 @@ class Gh:
         return [(b["name"], b["sha"]) for b in
                 self._list(f"repos/{repo}/branches?per_page=100", "{name: .name, sha: .commit.sha}")]
 
+    def ahead_by(self, repo: str, base: str, head: str) -> int:
+        """head, base'in kaç commit önünde (kuyruk dalına gerçekten dosya yüklenmiş mi)."""
+        return int(self._gh(["api", f"repos/{repo}/compare/{base}...{head}", "--jq", ".ahead_by"], repo) or 0)
+
     def commit_date(self, repo: str, sha: str) -> str:
         return self._gh(["api", f"repos/{repo}/commits/{sha}", "--jq", ".commit.committer.date"], repo)
 
@@ -287,7 +291,20 @@ def check_branches(gh, lib_repo: str, eptran_repo: str, vols: dict, report: Repo
                 report.add(UYARI, "dallar", f"eptran `{b}`: {int(age)} gündür ilerlemiyor "
                                             "(kota bekliyor olabilir; Actions loguna bak).")
         elif b.startswith("queue/"):
-            report.add(BILGI, "dallar", f"eptran `{b}`: sırada bekleyen kitap.")
+            slug = b.split("/", 1)[1]
+            try:
+                ahead = gh.ahead_by(eptran_repo, "main", b)
+            except Exception:
+                ahead = None  # karşılaştırılamadı: eski davranış (bilgi) korunur
+            if ahead == 0:
+                # start_next_queue.py yalnızca main'in ÖNÜNDEKİ kuyruk dallarını başlatır; bu dal hiç başlamaz.
+                report.add(UYARI, "dallar", f"eptran `{b}`: main'de olmayan commit'i yok (yükleme yarım kalmış "
+                                            "ya da yetim dal); kuyruk bu dalı atlıyor, silinebilir.")
+            elif slug in vols:
+                report.add(UYARI, "dallar", f"eptran `{b}`: bu cilt library'de zaten yayımlı; sırası gelince "
+                                            "baştan çevrilir (bilerek değilse dal silinmeli).")
+            else:
+                report.add(BILGI, "dallar", f"eptran `{b}`: sırada bekleyen kitap.")
 
 
 # ---------------------------------------------------------------------------
