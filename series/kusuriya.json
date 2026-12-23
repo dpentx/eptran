@@ -59,12 +59,35 @@
     "Beghura": "Beghura",
     "Maachue": "Maachue",
     "Junjie": "Junjie",
-    "Dr. Li": "Dr. Li"
+    "Dr. Li": "Dr. Li",
+    "The Emperor": "İmparator",
+    "Gyouyoh": "Gyouyoh",
+    "Yoh": "Yoh",
+    "Anshi": "Anshi",
+    "Hao": "Hao",
+    "Tairan": "Tairan",
+    "Kokuyou": "Kokuyou",
+    "Dr. Liu": "Dr. Liu",
+    "Dr. Kan": "Dr. Kan",
+    "Tall Senior": "Uzun Kıdemli",
+    "Short Senior": "Kısa Kıdemli",
+    "Middle-Height Peer": "Orta Boy Akran",
+    "Wang Wang": "Wang Wang",
+    "Grand Commandant Kan": "Büyük Komutan Kan",
+    "Zuigetsu": "Zuigetsu",
+    "Yinghua": "Yinghua",
+    "Guiyuan": "Guiyuan",
+    "Ailan": "Ailan",
+    "Changsha": "Changsha",
+    "Shensong": "Shensong",
+    "Shenmei": "Shenmei",
+    "Xiaomao": "Xiaomao",
+    "Xiaodong": "Xiaodong"
   },
   "terms": {
     "Red Plum Village": "Kızıl Erik Köyü",
     "pleasure district": "zevk mahallesi",
-    "wet nurse": "süt annesi",
+    "wet nurse": "sütanne",
     "quack doctor": "şarlatan doktor",
     "The Quack Doctor": "şarlatan doktor",
     "Master Gyokuen": "Gyokuen Efendi",
@@ -160,27 +183,90 @@
     "lookout platform": "gözcü platformu",
     "bean buns": "fasulyeli çörek",
     "Linese": "Li dili",
-    "Shaohnese": "Shaoh dili"
+    "Shaohnese": "Shaoh dili",
+    "Kada's Book": "Kada’nın Kitabı",
+    "royal court": "imparatorluk sarayı",
+    "celestial nymph": "göksel peri",
+    "smallpox": "çiçek hastalığı",
+    "smallpox scars": "çiçek izleri",
+    "autopsy": "otopsi",
+    "autopsies": "otopsi",
+    "dissection": "kadavra incelemesi",
+    "hen-pecked": "kılıbık",
+    "resurrection drug": "diriltme ilacı",
+    "medicine storage room": "ilaç deposu",
+    "selection exam": "seçme sınavı",
+    "rhubarb root": "ravent kökü",
+    "placebo": "sahte ilaç",
+    "drug trial": "ilaç denemesi",
+    "medical trial": "ilaç denemesi",
+    "typhlitis": "kör bağırsak iltihabı",
+    "appendicitis": "apandisit",
+    "appendix": "apandis",
+    "cecum": "kör bağırsak",
+    "large intestine": "kalın bağırsak",
+    "peritonitis": "karın zarı iltihabı",
+    "suture": "dikiş",
+    "anesthetic": "anestezi ilacı",
+    "skin graft": "deri nakli",
+    "decompressive laparotomy": "dekompresif laparotomi",
+    "buckwheat": "karabuğday",
+    "paulownia": "pavlonya",
+    "thornapple": "tatula",
+    "mandrake": "adamotu",
+    "cannabis": "kenevir",
+    "noodles": "erişte",
+    "bean bun": "fasulyeli çörek",
+    "abalone congee": "deniz kulağı lapası",
+    "upper consort": "yüksek rütbeli eş",
+    "middle consort": "orta rütbeli eş",
+    "middle physician": "orta rütbeli hekim",
+    "taster": "çeşnici",
+    "milk sibling": "süt kardeşi",
+    "Special Unit": "Özel Birim",
+    "postsurgical care team": "ameliyat sonrası bakım ekibi",
+    "I-sei Province": "I-sei Eyaleti",
+    "regent": "naip",
+    "shrine maiden": "rahibe",
+    "body double": "dublör",
+    "mother of the nation": "ülkenin annesi",
+    "testing stone": "mihenk taşı",
+    "jade body": "yeşim beden",
+    "Young Master": "Küçük Efendi",
+    "Pops": "İhtiyar",
+    "Master Jinshi": "Jinshi Efendi",
+    "Master Gaoshun": "Gaoshun Efendi",
+    "Master Hao": "Hao Efendi",
+    "Sir Hao": "Hao Bey",
+    "Sir Gyokuen": "Gyokuen Bey",
+    "Master Lakan": "Lakan Efendi",
+    "Sir Lakan": "Lakan Bey",
+    "Sir Gyoku-ou": "Gyoku-ou Bey",
+    "Gyoku clan": "Gyoku klanı",
+    "Shi clan": "Shi klanı"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
     "İmparator'un küçük kardeşi Jinshi'dir. Basen, Maamei'nin küçük kardeşidir (İmparator ile ilgisi yoktur) — 'küçük kardeş' geçen her cümle otomatik olarak İmparator'un kardeşi anlamına gelmez, çoğu zaman sıradan bir aile ilişkisidir.",
     "Gyokuen (Gyokuen Efendi) ve Gyoku-ou (Gyoku-ou Efendi) isimleri son derece benzerdir ve karıştırılmamalıdır. Gyokuen, Gyokuyou'nun babasıdır; Gyoku-ou ise Gyokuen'in en büyük oğlu, Gyokuyou'nun baba bir ağabeyidir (ve batı bölgesinin vekil yöneticisidir).",
     "Gaoshun, Jinshi'nin baş yardımcısıdır ve Basen'in babasıdır. Aralarındaki askeri/hiyerarşik ve ailevi bağa dikkat edilmelidir.",
-    "Luomen, Maomao'yu yetiştiren kişi (babalığı) ve aynı zamanda amcasıdır. Eski bir saray hekimidir.",
-    "Suiren, Jinshi'nin süt annesidir (wet nurse) ve saraydaki kıdemli hizmetlilerdendir.",
+    "Luomen, Maomao'yu yetiştiren kişidir (babalığı; Maomao ona 'İhtiyar' der: 'Pops' = 'İhtiyar', 'my old man' = 'benim ihtiyar'). Lakan'ın amcasıdır, yani Maomao'nun büyük amcası ve kan bağı olan akrabasıdır. Hadımdır, saray ve Arka Saray hekimidir; 'Dr. Kan' diye de anılır.",
+    "Suiren, Jinshi'nin yaşlı nedimesi ve eski sütannesidir (wet nurse = sütanne); İmparator'un da sütannesidir. 15. ciltte Ah-Duo'nun annesi, dolayısıyla Jinshi'nin büyükannesi olduğu anlaşılır.",
     "Gyokuyou'nun unvanını HER ZAMAN kaynaktan al: kaynak 'Consort Gyokuyou' ya da 'Lady Gyokuyou' diyorsa 'Gyokuyou Hanım' yaz; ilk ciltlerde o henüz imparatoriçe DEĞİLDİR (Değerli Konsort'tur). Yalnızca kaynak 'Empress Gyokuyou' diyorsa ya da 'the Empress' ile açıkça onu kastediyorsa 'İmparatoriçe Gyokuyou' yaz. Kaynakta olmayan bir unvanı asla ekleme ya da yükseltme.",
     "Lihua hiçbir ciltte imparatoriçe değildir: 'Consort/Lady Lihua' = 'Lihua Hanım'. Aynı kural Lishu, Ah-Duo ve Loulan için de geçerlidir ('X Hanım').",
     "lady-in-waiting = nedime (bir eşe hizmet eden kadın); ASLA 'harem kadını' yazma. consort (genel) = eş, concubine = cariye. 'Konsort' yalnızca dört yüksek eşin rütbe adlarında geçer: Değerli (Precious), Bilge (Wise), Erdemli (Virtuous), Saf (Pure) Konsort.",
     "Suirei ile Suiren'i karıştırma: Suiren, Jinshi'nin süt annesi ve kıdemli hizmetlisidir; Suirei ise ilaç bilgisi olan ve entrikalara karışan başka bir saray kadınıdır.",
-    "Zui, İmparator'un; Yue, Jinshi'nin gerçek adıdır. Kaynakta bu adlar geçtiğinde olduğu gibi bırak, açıklama ekleme.",
-    "Unvanlar: 'Sir X' = 'X Bey'; 'Master X' = 'X Efendi' (ör. Gyokuen Efendi, Lihaku Efendi). İkisi aynı sahnede geçebilir; birbirine çevirme.",
+    "Jinshi'nin gerçek adı Ka Zuigetsu'dur: İmparator ona 'Zui', Ah-Duo 'Yue' der. Ah-Duo da İmparator'a (Gyouyoh) 'Yoh' der. Kaynakta bu adlar geçtiğinde olduğu gibi bırak, açıklama ekleme.",
+    "Unvanlar: 'Sir X' = 'X Bey'; 'Master X' = 'X Efendi' (ör. Gyokuen Efendi, Lihaku Efendi). İkisi aynı sahnede geçebilir; birbirine çevirme. Bu ayrım hikâyede de işlenir: knh-11/014'te Taomei'nin Gyoku-ou'ya saygısı 'Bey'de kalır, 'Efendi'ye yükselmez.",
     "'the swarm' / 'insect swarm' = I-sei'yi vuran çekirge sürüsü: 'çekirge sürüsü' ya da 'çekirge istilası' yaz, 'böcek sürüsü' yazma. 'the freak strategist' = 'tuhaf stratejist' ('deli stratejist' değil).",
     "Oyun adları: 'shogi' küçük harfle ve eki kesmesiz yazılır (shogiye, shogide); 'Go' büyük harfle kalır (Go taşı). Shogi taşları: Pawn = piyon, Bishop = fil, Silver General = Gümüş General, Gold General = Altın General.",
     "Klan adlarında 'klan' küçük harfle yazılır: Yi klanı, You klanı, La klanı, Shi klanı.",
     "Xiaohong, Yinxing'in kızıdır; Shikyou ve Hulan onun DAYILARIdır ('dayı', 'dayım'; 'amca' değil). Gyoku-ou'nun kız kardeşleri, Gyoku-ou'nun çocuklarının HALASIdır ('hala'; 'teyze' değil).",
     "'Bandit' her zaman 'eşkıya'dır, 'haydut' kullanılmaz. Shikyou'nun gözünü oyduğu eşkıya reisinin lakabı küçük harfle 'ayı adam'dır; kendine taktığı ad 'Tek Gözlü Ejder'dir.",
-    "'Laoshi' çevrilmez ('Hoca' değil). Chue, Bakan Yardımcısı Lu'ya 'Mentor' derken 'Ustam' yazılır; Lu, Mi klanında Chue'nin ustasıdır."
+    "'Laoshi' çevrilmez ('Hoca' değil). Chue, Bakan Yardımcısı Lu'ya 'Mentor' derken 'Ustam' yazılır; Lu, Mi klanında Chue'nin ustasıdır.",
+    "Hao, İmparator'un DAYIsıdır (Ana İmparatoriçe Anshi'nin üvey ağabeyi); 'amca' yazılmaz. 'Empress Dowager' = 'Ana İmparatoriçe' ('Dul İmparatoriçe' değil); 'empress regnant' = 'hükümdar imparatoriçe'.",
+    "Tıp terimleri: 'typhlitis' = 'kör bağırsak iltihabı', 'appendicitis' = 'apandisit', 'appendix' = 'apandis', 'cecum' = 'kör bağırsak', 'placebo' = 'sahte ilaç'; 'tiflit', 'çekum', 'apendis', 'plasebo' yazılmaz. Çevirmen notu İngilizce terimin kendisini tartışıyorsa İngilizce ad korunur.",
+    "'Auntie Liu' = 'Liu Teyze' (ad önce; 'Teyze Liu' değil) ve Dr. Liu'nun küçük kız kardeşidir. 'Tall Senior' = 'Uzun Kıdemli' (asıl adı Wang Wang), 'Short Senior' = 'Kısa Kıdemli', 'Middle-Height Peer' = 'Orta Boy Akran'."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -189,7 +275,7 @@
     "Natsu Hyuuga"
   ],
   "book_prefix": "knh",
-  "_hitap_aciklama": "Hitap tablosu ilk taslaktır: serinin bilinen hiyerarşisine göre yazıldı, yayımlı çevirilerden yalnızca Chue/Maomao doğrulanabildi. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz.",
+  "_hitap_aciklama": "Hitap tablosu knh-1, knh-11, knh-12 ve knh-15 çevirileri İngilizce metinle karşılaştırılarak gözden geçirildikten sonra düzeltildi; öteki satırlar serinin bilinen hiyerarşisine göre yazılmış taslaktır. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz. Kaynak metinde ad farklı geçiyorsa 'kim_en' / 'kime_en' (ör. 'Emperor') o satırın hangi parçalarda gösterileceğini belirler.",
   "hitap": [
     {
       "kim": "Maomao",
@@ -376,7 +462,7 @@
       "kime": "Maomao",
       "bicim": "sen",
       "not": "küçük hanım",
-      "kim_en": "quack doctor"
+      "kim_en": "quack"
     },
     {
       "kim": "Maomao",
@@ -530,8 +616,8 @@
     {
       "kim": "Chue",
       "kime": "Hulan",
-      "bicim": "sen",
-      "not": "Hulan Bey"
+      "bicim": "siz",
+      "not": "Hulan Bey; alaycı resmiyet (knh-12/031'deki tehdit sahnesinde bilinçli olarak sen)"
     },
     {
       "kim": "Hulan",
@@ -569,6 +655,148 @@
     {
       "kim": "Maomao",
       "kime": "Xiaohong",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Dr. Liu",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Dr. Liu",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Uzun Kıdemli",
+      "bicim": "siz",
+      "kime_en": "Tall Senior"
+    },
+    {
+      "kim": "Uzun Kıdemli",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "Tall Senior"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Kısa Kıdemli",
+      "bicim": "siz",
+      "kime_en": "Short Senior"
+    },
+    {
+      "kim": "Kısa Kıdemli",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "Short Senior"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Liu Teyze",
+      "bicim": "siz",
+      "kime_en": "Auntie Liu"
+    },
+    {
+      "kim": "Liu Teyze",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "Auntie Liu"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Ah-Duo",
+      "bicim": "siz",
+      "not": "Ah-Duo Hanım"
+    },
+    {
+      "kim": "Ah-Duo",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Suirei",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Suirei",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Hongniang",
+      "bicim": "siz",
+      "not": "Hongniang Hanım"
+    },
+    {
+      "kim": "Hongniang",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "İmparator",
+      "kime": "Gaoshun",
+      "bicim": "sen",
+      "kim_en": "Emperor"
+    },
+    {
+      "kim": "Gaoshun",
+      "kime": "İmparator",
+      "bicim": "siz",
+      "kime_en": "Emperor",
+      "not": "Majesteleri"
+    },
+    {
+      "kim": "İmparator",
+      "kime": "Hao",
+      "bicim": "siz",
+      "kim_en": "Emperor",
+      "not": "dayısı"
+    },
+    {
+      "kim": "Hao",
+      "kime": "İmparator",
+      "bicim": "siz",
+      "kime_en": "Emperor",
+      "not": "Majesteleri"
+    },
+    {
+      "kim": "Ah-Duo",
+      "kime": "İmparator",
+      "bicim": "sen",
+      "kime_en": "Emperor",
+      "not": "Yoh"
+    },
+    {
+      "kim": "İmparator",
+      "kime": "Ah-Duo",
+      "bicim": "sen",
+      "kim_en": "Emperor"
+    },
+    {
+      "kim": "Suiren",
+      "kime": "İmparator",
+      "bicim": "sen",
+      "kime_en": "Emperor",
+      "not": "sütannesi"
+    },
+    {
+      "kim": "İmparator",
+      "kime": "Suiren",
+      "bicim": "sen",
+      "kim_en": "Emperor"
+    },
+    {
+      "kim": "Ah-Duo",
+      "kime": "Jinshi",
+      "bicim": "sen",
+      "not": "Yue"
+    },
+    {
+      "kim": "Dr. Liu",
+      "kime": "Tianyu",
       "bicim": "sen"
     }
   ]
