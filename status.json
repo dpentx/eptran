@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 23,
   "completed": 2,
-  "current_chapter": "Chapter 1: Books",
+  "current_chapter": "Chapter 2: The Cat",
   "started_at": "2026-12-22T23:14:26.632828+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -154,6 +154,6 @@
   },
   "source_name": "knh-03",
   "intake": "gemini",
-  "updated_at": "2026-12-23T19:14:59.680219+00:00",
+  "updated_at": "2026-12-23T19:15:54.892581+00:00",
   "library_series": "kusuriya"
 }
