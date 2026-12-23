@@ -3,7 +3,8 @@ name: Translate Novel
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */6 * * *"
+    # Dakika başı GitHub'ın en yoğun anı, zamanlanmış çalıştırmalar orada en çok gecikir ya da düşer.
+    - cron: "23 */6 * * *"
 
 # translate/review/convert hepsi aynı git durumunu (status.json, output/)
 # okuyup yazıyor. Aynı grubu paylaşarak, biri çalışırken diğerinin
