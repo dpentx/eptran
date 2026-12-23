@@ -1,4 +1,6 @@
 name: Queue Worker
+# Dal adı run başlığında: queue_nudge.py zincirin canlı olup olmadığını buradan anlar.
+run-name: queue-worker ${{ inputs.branch }}
 
 on:
   workflow_dispatch:
