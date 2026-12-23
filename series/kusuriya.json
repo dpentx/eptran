@@ -266,7 +266,23 @@
     "personal quarters": "özel daire",
     "consorts' seminar": "eşler semineri",
     "doctor's office": "doktorun odası",
-    "old madam": "yaşlı sahibe"
+    "old madam": "yaşlı sahibe",
+    "brothel": "genelev",
+    "caterpillar fungus": "tırtıl mantarı",
+    "ox bezoar": "sığır safra taşı",
+    "calculus bovis": "sığır safra taşı",
+    "butterbur": "kabalak",
+    "abalone": "deniz kulağı",
+    "arrowroot": "ararot",
+    "sauna": "buhar banyosu",
+    "Three Princesses": "Üç Prenses",
+    "garden party": "bahçe şöleni",
+    "goldfish bowl": "japon balığı kâsesi",
+    "war club": "gürz",
+    "mortuary": "morg",
+    "coffin": "tabut",
+    "cat's paw": "kedi pençesi",
+    "Go stone": "Go taşı"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -282,7 +298,7 @@
     "Jinshi'nin gerçek adı Ka Zuigetsu'dur: İmparator ona 'Zui', Ah-Duo 'Yue' der. Ah-Duo da İmparator'a (Gyouyoh) 'Yoh' der. Kaynakta bu adlar geçtiğinde olduğu gibi bırak, açıklama ekleme.",
     "Unvanlar: 'Sir X' = 'X Bey'; 'Master X' = 'X Efendi' (ör. Gyokuen Efendi, Lihaku Efendi). İkisi aynı sahnede geçebilir; birbirine çevirme. Bu ayrım hikâyede de işlenir: knh-11/014'te Taomei'nin Gyoku-ou'ya saygısı 'Bey'de kalır, 'Efendi'ye yükselmez.",
     "'the swarm' / 'insect swarm' = I-sei'yi vuran çekirge sürüsü: 'çekirge sürüsü' ya da 'çekirge istilası' yaz, 'böcek sürüsü' yazma. 'the freak strategist' = 'tuhaf stratejist' ('deli stratejist' değil).",
-    "Oyun adları: 'shogi' küçük harfle ve eki kesmesiz yazılır (shogiye, shogide); 'Go' büyük harfle kalır (Go taşı). Shogi taşları: Pawn = piyon, Bishop = fil, Silver General = Gümüş General, Gold General = Altın General.",
+    "Oyun adları: 'shogi' küçük harfle ve eki kesmesiz yazılır (shogiye, shogide); 'Go' büyük harfle kalır (Go taşı). Shogi taşları: Pawn = piyon, Bishop = fil, Silver General = Gümüş General, Gold General = Altın General. Rook = kale, Lance = mızrak, Knight = at, Dragon King (terfi etmiş kale) = Ejderha Kral, Promoted Silver = Terfi Gümüş.",
     "Klan adlarında 'klan' küçük harfle yazılır: Yi klanı, You klanı, La klanı, Shi klanı.",
     "Xiaohong, Yinxing'in kızıdır; Shikyou ve Hulan onun DAYILARIdır ('dayı', 'dayım'; 'amca' değil). Gyoku-ou'nun kız kardeşleri, Gyoku-ou'nun çocuklarının HALASIdır ('hala'; 'teyze' değil).",
     "'Bandit' her zaman 'eşkıya'dır, 'haydut' kullanılmaz. Shikyou'nun gözünü oyduğu eşkıya reisinin lakabı küçük harfle 'ayı adam'dır; kendine taktığı ad 'Tek Gözlü Ejder'dir.",
@@ -292,7 +308,8 @@
     "'Auntie Liu' = 'Liu Teyze' (ad önce; 'Teyze Liu' değil) ve Dr. Liu'nun küçük kız kardeşidir. 'Tall Senior' = 'Uzun Kıdemli' (asıl adı Wang Wang), 'Short Senior' = 'Kısa Kıdemli', 'Middle-Height Peer' = 'Orta Boy Akran'.",
     "Gyokuyou'nun unvanı: kaynak 'Consort Gyokuyou' / 'Lady Gyokuyou' diyorsa 'Gyokuyou Hanım' yaz; 'İmparatoriçe Gyokuyou' yalnızca kaynak 'Empress Gyokuyou' dediğinde (knh-02'de model 'İmparatoriçe' eklemişti).",
     "'lady-in-waiting' = 'nedime' ('harem kadını', 'hanımefendi' değil); 'chief lady-in-waiting' = 'baş nedime'. 'empress dowager' = 'Ana İmparatoriçe' ('İmparatoriçe Anne' değil). 'outer court' = 'Dış Saray' ('dış mahalle', 'dış avlu', 'dış mahkeme' değil).",
-    "Bitkiler: 'balsam' = 'kına çiçeği' (Fengxian'ın adının anlamı; dokununca patlayan tohum kabukları), 'woodsorrel' = 'ekşi yonca' ('karahindiba' dandelion'dır), 'mugwort' = 'pelin otu', 'thornapple' = 'tatula' ('diken elması' değil)."
+    "Bitkiler: 'balsam' = 'kına çiçeği' (Fengxian'ın adının anlamı; dokununca patlayan tohum kabukları), 'woodsorrel' = 'ekşi yonca' ('karahindiba' dandelion'dır), 'mugwort' = 'pelin otu', 'thornapple' = 'tatula' ('diken elması' değil).",
+    "Maomao, Yosun Yeşili Evi'nin fahişelerine (Pairin, Meimei, Joka) 'Abla' der; İngilizcedeki 'Sis' ya da 'Elder Sister' 'Abla' yazılır, 'Sis' olduğu gibi bırakılmaz. 'courtesan' = 'fahişe' ('güzel' değil); 'brothel' = 'genelev' ('fuhuş evi' değil); 'buy out a contract' = 'sözleşmesini satın almak' ('kapatmak' değil)."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -824,6 +841,35 @@
       "kim": "Dr. Liu",
       "kime": "Tianyu",
       "bicim": "sen"
+    },
+    {
+      "kim": "Suiren",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "not": "Xiaomao"
+    },
+    {
+      "kim": "Suiren",
+      "kime": "Jinshi",
+      "bicim": "sen",
+      "not": "Küçük Efendi"
+    },
+    {
+      "kim": "Gaoshun",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "şarlatan doktor",
+      "bicim": "siz",
+      "kime_en": "quack"
+    },
+    {
+      "kim": "Meimei",
+      "kime": "Lakan",
+      "bicim": "siz",
+      "not": "Lakan Efendi"
     }
   ]
 }
