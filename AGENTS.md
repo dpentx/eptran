@@ -37,9 +37,15 @@ yeni bir dersi bulunca buraya ekle.
   bekleyip tekrar dene.
 - PR'ı repo sahibi istemeden merge etme (istediğinde et). Canlı siteye giden repolarda
   (eptran-web) önce Vercel preview READY mi diye bak.
-- `push_files` (GitHub MCP) TAM dosya içeriği ister, satır içi düzenleme yok.
+- Yazma yolları (M mcp): küçük değişiklikte `edit_file` (yalnızca değişen kısım gider), yeni ya da
+  baştan yazılan dosyada `push_files` (TAM içerik). Claude uygulaması bir argümanı dosyadan
+  (`sha256:<hex>:<yol>`) doldururken çağrı başına ~64 KB taşır (sınır istemcide). Daha büyük dosyayı
+  satır sınırlarından böl, parçaları sırayla `upload_part` ile yükle, sonra `push_files` →
+  `files: [{path, parts: [sha, ...]}]` (parçalar bayt bayt birleşir, tek commit). Base64 ya da anahtar
+  gibi görünen içerik (ör. `package-lock.json`) istemcide dosyadan hiç gönderilemez; oturuma repo
+  bağlıysa (`git push` çalışıyorsa) sandbox'tan dal + `git push` en kolayı, main'e yine PR ile.
   Büyük bir dosyayı baştan yazmak yazım hatası riski taşır (özellikle Türkçe
-  `ı/i`, `İ`). Mümkünse yeni dosya ekle. Mutlaka doğrula:
+  `ı/i`, `İ`). Mümkünse yeni dosya ekle. Mutlaka doğrula: `push_files` yanıtındaki `blobs[].sha`'yı ya da
   `git hash-object <yerel-dosya>` ile push edilen dosyanın sha'sını karşılaştır
   (`get_file_contents` dizin listesi `ref` parametresiyle sha verir) ya da public
   repoda `raw.githubusercontent.com/<owner>/<repo>/<COMMIT_SHA>/<path>` ile diff
