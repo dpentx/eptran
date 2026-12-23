@@ -100,7 +100,8 @@
     "Meimei": "Meimei",
     "Shishou": "Shishou",
     "Lingli": "Lingli",
-    "Jofu": "Jofu"
+    "Jofu": "Jofu",
+    "Shisui": "Şisui"
   },
   "terms": {
     "rear palace": "Arka Saray",
@@ -351,6 +352,8 @@
     "Gegen": "Gegen (kudzu kökü)",
     "Kudzu root": "kudzu kökü",
     "Admonisher of Thieves": "Hırsızlar Azarlayıcısı",
+    "praying mantis oothecae": "uçkur böceği yumurta kesesi",
+    "spider's silk": "örümcek ipeği",
     "chief lady-in-waiting": "baş nedime",
     "Precious Consort": "Değerli Konsort",
     "Wise Consort": "Bilge Konsort",
@@ -362,7 +365,8 @@
   "style_notes": "Üçüncü şahıs bakış açısıyla yazılmış; Maomao'nun gözlemci, pratik ve hafif alaycı mizacını yansıtan akıcı bir anlatım dili vardır.",
   "summaries": [
     "Chapter 1: Books: Hadım Jinshi ve yardımcısı Gaoshun, Maomao ile şarlatan doktorun tıp dairesinde keşfettikleri damıtma cihazıyla gül parfümü hazırladığını fark eder. Maomao, misafirlerine çay atıştırmalıkları ikram ederken, Yeşim Köşkü'nde bu işi yapmanın zorluğuna değinir.",
-    "Chapter 2: The Cat: Prenses Lingli'nin dışarı çıkmasına izin verilmesi ve Maomao'nun ona doğa hakkında ders vermesi planlanırken, Gyokuyou Hanım'ın bu kararın ardındaki siyasi ve evlilik stratejileri ima edilmektedir."
+    "Chapter 2: The Cat: Prenses Lingli'nin dışarı çıkmasına izin verilmesi ve Maomao'nun ona doğa hakkında ders vermesi planlanırken, Gyokuyou Hanım'ın bu kararın ardındaki siyasi ve evlilik stratejileri ima edilmektedir.",
+    "Chapter 3: The Caravan: Maomao, Yinghua ve Ailan, Gyokuyou Hanım'ın hamileliği nedeniyle sarayda artan personel ihtiyacını karşılamak için yeni nedimelerin geleceğini öğrenir. Bu gelişme, özellikle Arka Saray'daki diğer eşlerin kıskançlığını önlemek amacıyla tüm eşlere kendi çevrelerini genişletme imkânı tanınmasıyla açıklanır."
   ],
   "alt_basliklar": {}
 }
