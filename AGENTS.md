@@ -120,7 +120,11 @@ yeni bir dersi bulunca buraya ekle.
   davranış (dosya adı + Groq ile hafıza). (2) PR AÇILINCA (`pr-check.yml` →
   `consistency_report.py`): bölümleri gruplar halinde okuyup tutarsız ad, kalmış İngilizce ve
   anlam kayması bulgularını PR'a DANIŞMANLIK yorumu olarak bırakır; dosya değiştirmez, merge'i
-  engellemez.
+  engellemez. Raporun iki KOTASIZ bölümü de vardır: sözlük (`lib/glossary_check.py`) ve İngilizce
+  aslıyla paragraf paragraf karşılaştırma (`lib/source_checks.py`: sayı, tırnak, kayan diyalog, eksik
+  paragraf). İkincisinin ayarı knh-02'nin ham ve elle düzeltilmiş hâliyle yapıldı (temiz metinde 0,
+  ham metinde 69 bulgu); yeni bir sinyal eklersen aynı karşılaştırmayla yanlış alarmını ölç. Rapor
+  herkese açık PR'a düştüğü için İngilizce kaynaktan metin alıntılanmaz.
 - Okuyucu önerileri: `apply-suggestions.yml` (6 saatte bir) siteden bekleyenleri çeker,
   library'de bölüm başına düzeltme PR'ı açar; PR birleşince siteyi
   `POST /api/ingest-library` ile yeniden okutur. Library'ye doğrudan yazmaz.
