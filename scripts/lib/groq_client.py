@@ -69,8 +69,8 @@ MAX_EMPTY_RETRIES = 3  # model boş yanıt döndürürse bu kadar tekrar dene
 # boşuna yakar. Bunun yerine: en kısa bekleme MAX_ACCEPTABLE_WAIT'i
 # aşıyorsa hemen AllKeysLockedError fırlatıp çıkıyoruz; worker bunu
 # yakalayıp bu run'da hiçbir şey commit'lemeden, kendini yeniden
-# TETİKLEMEDEN sonlanır — bir sonraki deneme translate.yml'nin
-# periyodik "güvenlik ağı" tetiklemesiyle gelir.
+# TETİKLEMEDEN sonlanır; kilidin açılacağı ana kadar bekleyip yeniden
+# tetikleme işini queue-retry.yml üstlenir (bkz. queue_worker._schedule_retry).
 MAX_ACCEPTABLE_WAIT = 120  # saniye
 
 

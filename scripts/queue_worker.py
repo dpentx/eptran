@@ -15,9 +15,11 @@ job'ları concurrency/timeout risklerine açık bırakıyordu. Artık her run
 sadece birkaç dakika sürüyor — kaybedilebilecek en fazla şey tek bir
 parçanın o anki denemesi, hiçbir zaman saatlerce ilerleme değil.
 
-Rate limit / kalıcı hata durumunda: bu run'da hiçbir şey commit'lenmez
-VE self-trigger YAPILMAZ — zincir orada durur, translate.yml'in periyodik
-"güvenlik ağı" tetiklemesi bir sonraki denemeyi başlatır.
+Rate limit durumunda (tüm key'ler uzun süre kilitli): bu run'da hiçbir şey
+commit'lenmez, self-trigger da yapılmaz; onun yerine queue-retry.yml kilidin
+açılacağı ana kadar bekleyip queue-worker'ı yeniden tetikler (_schedule_retry).
+Zincir başka bir nedenle koparsa (zaman aşımı, tetikleme hatası) saatlik
+queue-nudge.yml ve translate.yml'in 6 saatlik taraması güvenlik ağıdır.
 """
 import glob
 import json
@@ -39,6 +41,21 @@ _SUBTITLE_SYSTEM = (
     "(karakter/yer adları) olduğu gibi bırak."
 )
 
+
+
+def _schedule_retry(wait_seconds, where: str) -> None:
+    """Tüm Groq anahtarları kabul edilebilir bekleme süresinden (gc.MAX_ACCEPTABLE_WAIT) uzun
+    kilitliyken çıkmadan önce queue-retry.yml'i tetikler: o iş, kilidin açılacağı ana kadar bekleyip
+    queue-worker'ı yeniden başlatır. Eskiden zincir burada kopar, sonraki deneme translate.yml'in
+    6 saatlik cron'unu beklerdi; GitHub o cron'u saatlerce geciktirip bazen hiç çalıştırmadığı için
+    kitap yarım gün durabiliyordu (knh-3, Aralık 2026). Tetikleme başarısız olursa saatlik
+    queue-nudge.yml ile 6 saatlik tarama yine güvenlik ağı olarak kalır."""
+    try:
+        wait = max(int(wait_seconds or 0), 0)
+    except (TypeError, ValueError):
+        wait = 0
+    print(f"Tüm keyler kilitli ({wait}s) — {where}; kilit açılınca queue-retry.yml yeniden deneyecek.")
+    trigger_workflow("queue-retry.yml", branch=current_branch(), wait_seconds=str(wait))
 
 def _translate_subtitle(clients, key_index, subtitle: str) -> str:
     """Model bölüm başlığını yazmadığında alt başlığı ayrıca çevirir
@@ -282,8 +299,7 @@ def main():
         try:
             memory = mem.extract_from_source(full_source, clients, key_index)
         except gc.AllKeysLockedError as e:
-            print(f"Tüm keyler kilitli ({e.wait_seconds}s) — hafıza çıkarılamadı, "
-                  f"bu run'da self-trigger yapılmıyor.")
+            _schedule_retry(e.wait_seconds, "hafıza çıkarılamadı")
             return
         memory = series_lib.apply_previous_volume(memory, previous)
         memory = series_lib.apply_overlay(memory, series_data)  # seri her zaman kazanır
@@ -303,8 +319,7 @@ def main():
         try:
             chapter_entities = ner.extract_from_source(full_source, clients, key_index)
         except gc.AllKeysLockedError as e:
-            print(f"Tüm keyler kilitli ({e.wait_seconds}s) — NER yapılamadı, "
-                  f"bu run'da self-trigger yapılmıyor.")
+            _schedule_retry(e.wait_seconds, "NER yapılamadı")
             return
         # NER sonucu bölüm meta'sına kaydedilir; istek bağlamı (korunan adlar + hafıza) ise
         # aşağıda HER PARÇA için o parçada geçenlere göre süzülerek yeniden kurulur.
@@ -349,8 +364,7 @@ def main():
             prev_tail=prev_tail,
         )
     except gc.AllKeysLockedError as e:
-        print(f"Tüm keyler kilitli ({e.wait_seconds}s) — bu parça bu run'da "
-              f"çevrilemedi, self-trigger yapılmıyor (güvenlik ağı devralacak).")
+        _schedule_retry(e.wait_seconds, "bu parça bu run'da çevrilemedi")
         return
 
     if translated is None:
