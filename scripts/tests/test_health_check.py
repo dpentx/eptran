@@ -40,9 +40,9 @@ def messages(report):
 
 
 class FakeGh:
-    def __init__(self, releases=(), lib_branches=(), ep_branches=(), open_heads=(), dates=None):
+    def __init__(self, releases=(), lib_branches=(), ep_branches=(), open_heads=(), dates=None, ahead=None):
         self._rel, self._lb, self._eb = list(releases), list(lib_branches), list(ep_branches)
-        self._heads, self._dates = set(open_heads), dates or {}
+        self._heads, self._dates, self._ahead = set(open_heads), dates or {}, ahead or {}
 
     def releases(self, repo):
         return self._rel
@@ -53,6 +53,12 @@ class FakeGh:
 
     def commit_date(self, repo, sha):
         return self._dates.get(sha, "2026-12-20T00:00:00Z")
+
+    def ahead_by(self, repo, base, head):
+        value = self._ahead.get(head, 1)
+        if isinstance(value, Exception):
+            raise value
+        return value
 
     def open_pr_heads(self, repo):
         return self._heads
@@ -130,6 +136,22 @@ def test_branch_hygiene(tmp_path):
     assert "book/eski" in text and "20 gündür" in text
     assert "book/knh-9" not in text              # dün ilerlemiş
     assert "queue/knh-20" in text
+
+
+def test_queue_branches(tmp_path):
+    gh = FakeGh(releases=[rel("knh-1")],
+                ep_branches=["main", "queue/knh-20", "queue/knh-21", "queue/knh-1", "queue/knh-22"],
+                ahead={"queue/knh-21": 0, "queue/knh-22": RuntimeError("compare başarısız")})
+    r = run(tmp_path, gh=gh)
+    by_branch = {b: [(lv, m) for lv, area, m in r.items if f"`{b}`" in m]
+                 for b in ("queue/knh-20", "queue/knh-21", "queue/knh-1", "queue/knh-22")}
+    assert by_branch["queue/knh-20"] == [(hc.BILGI, "eptran `queue/knh-20`: sırada bekleyen kitap.")]
+    (lv, msg), = by_branch["queue/knh-21"]
+    assert lv == hc.UYARI and "yetim" in msg and "silinebilir" in msg
+    (lv, msg), = by_branch["queue/knh-1"]          # knh-1 library'de yayımlı
+    assert lv == hc.UYARI and "zaten yayımlı" in msg and "baştan çevrilir" in msg
+    (lv, msg), = by_branch["queue/knh-22"]         # karşılaştırma başarısız: eski davranış
+    assert lv == hc.BILGI and "sırada bekleyen" in msg
 
 
 def test_site_comparison(tmp_path):
