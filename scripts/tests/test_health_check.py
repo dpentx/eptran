@@ -211,3 +211,39 @@ def test_titles_missing_subtitle_and_count_mismatch(tmp_path):
     text = messages(r)
     assert "knh-1" in text and "002" in text and "alt başlığı" in text
     assert "kaynakta 1, library'de 2" in text
+
+
+def test_glossary_drift(tmp_path):
+    root = str(tmp_path / "lib")
+    os.makedirs(root)
+    make_library(root, chapters={"knh-1": 1, "knh-2": 1})
+
+    def hafiza(slug, terms, chars):
+        with open(os.path.join(root, "kusuriya", slug, "hafiza.json"), "w", encoding="utf-8") as f:
+            json.dump({"characters": chars, "terms": terms}, f, ensure_ascii=False)
+
+    hafiza("knh-1", {"food service": "Yemek Dairesi", "heir apparent": "veliaht", "cacao": "Kakao",
+                     "qilin": "kilin (efsanevi hayvan)"}, {"Lahan’s Brother": "Lahan’ın Kardeşi"})
+    hafiza("knh-2", {"Food Service": "Yemek Servisi", "heir apparent": "taht veliahtı", "Cacao": "kakao",
+                     "qilin": "kilin"}, {"Lahan's Brother": "Lahan'ın Kardeşi"})
+    series = tmp_path / "series"
+    series.mkdir()
+    (series / "kusuriya.json").write_text(json.dumps({"terms": {"heir apparent": "veliaht"}}), encoding="utf-8")
+    report = hc.Report()
+    hc.check_glossary_drift(root, hc.library_volumes(root), str(series), report)
+    text = messages(report)
+    assert levels(report) == [(hc.UYARI, "sözlük")]
+    assert "1 terim" in text and "`food service`" in text and "Yemek Servisi (knh-2)" in text
+    assert "heir apparent" not in text                              # seri dosyasında sabit
+    assert "cacao" not in text and "qilin" not in text and "Lahan" not in text   # yalnızca biçim farkı
+
+
+def test_glossary_drift_tek_cilt_ve_bozuk_hafiza_sessiz(tmp_path):
+    root = str(tmp_path / "lib")
+    os.makedirs(root)
+    make_library(root, chapters={"knh-1": 1, "knh-2": 1})
+    with open(os.path.join(root, "kusuriya", "knh-1", "hafiza.json"), "w", encoding="utf-8") as f:
+        f.write("{bozuk")
+    report = hc.Report()
+    hc.check_glossary_drift(root, hc.library_volumes(root), str(tmp_path / "yok"), report)
+    assert report.items == []
