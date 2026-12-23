@@ -1,5 +1,5 @@
 {
-  "series": "Kusuriya no Hitorigoto (Zehir Ustası / The Apothecary Diaries)",
+  "series": "Kusuriya no Hitorigoto (Eczacı Günlükleri / The Apothecary Diaries)",
   "kisa_ad": "Kusuriya no Hitorigoto",
   "characters": {
     "Lahan's Brother": "Lahan'ın Kardeşi",
@@ -282,7 +282,8 @@
     "mortuary": "morg",
     "coffin": "tabut",
     "cat's paw": "kedi pençesi",
-    "Go stone": "Go taşı"
+    "Go stone": "Go taşı",
+    "The Apothecary Diaries": "Eczacı Günlükleri"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -309,7 +310,8 @@
     "Gyokuyou'nun unvanı: kaynak 'Consort Gyokuyou' / 'Lady Gyokuyou' diyorsa 'Gyokuyou Hanım' yaz; 'İmparatoriçe Gyokuyou' yalnızca kaynak 'Empress Gyokuyou' dediğinde (knh-02'de model 'İmparatoriçe' eklemişti).",
     "'lady-in-waiting' = 'nedime' ('harem kadını', 'hanımefendi' değil); 'chief lady-in-waiting' = 'baş nedime'. 'empress dowager' = 'Ana İmparatoriçe' ('İmparatoriçe Anne' değil). 'outer court' = 'Dış Saray' ('dış mahalle', 'dış avlu', 'dış mahkeme' değil).",
     "Bitkiler: 'balsam' = 'kına çiçeği' (Fengxian'ın adının anlamı; dokununca patlayan tohum kabukları), 'woodsorrel' = 'ekşi yonca' ('karahindiba' dandelion'dır), 'mugwort' = 'pelin otu', 'thornapple' = 'tatula' ('diken elması' değil).",
-    "Maomao, Yosun Yeşili Evi'nin fahişelerine (Pairin, Meimei, Joka) 'Abla' der; İngilizcedeki 'Sis' ya da 'Elder Sister' 'Abla' yazılır, 'Sis' olduğu gibi bırakılmaz. 'courtesan' = 'fahişe' ('güzel' değil); 'brothel' = 'genelev' ('fuhuş evi' değil); 'buy out a contract' = 'sözleşmesini satın almak' ('kapatmak' değil)."
+    "Maomao, Yosun Yeşili Evi'nin fahişelerine (Pairin, Meimei, Joka) 'Abla' der; İngilizcedeki 'Sis' ya da 'Elder Sister' 'Abla' yazılır, 'Sis' olduğu gibi bırakılmaz. 'courtesan' = 'fahişe' ('güzel' değil); 'brothel' = 'genelev' ('fuhuş evi' değil); 'buy out a contract' = 'sözleşmesini satın almak' ('kapatmak' değil).",
+    "Seri adı her yerde 'Eczacı Günlükleri' ('The Apothecary Diaries'; 'Eczacının Günlükleri' ya da 'Zehir Ustası' yazılmaz). Telif sayfası kalıbı: 'The Apothecary Diaries: Volume N' = 'Eczacı Günlükleri: Cilt N', 'by X' = 'Yazar: X', 'Illustrations by X' = 'İllüstrasyonlar: X', 'Translated by X' = 'İngilizce çeviri: X', 'Edited by X' = 'Düzenleme: X', 'Ebook edition 1.0: May 2024' = 'E-kitap baskısı 1.0: Mayıs 2024', 'Premium E-Book for X' = 'X için Premium E-Kitap'. Çevirmen notlarının köşe adı 'The Apothecary Diaries Diaries' = 'Eczacı Günlükleri Günlükleri'."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
