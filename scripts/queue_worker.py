@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 from lib import groq_client as gc, memory as mem, ner, series as series_lib
 from lib import chapter_titles, notify, queue_state
 from lib.git_utils import write_status, trigger_workflow, current_branch
-from translate import translate_chapter, refine_translation
+from translate import translate_chapter, refine_translation, refine_enabled, _chunk, CHUNK_TARGET_WORDS
 
 
 _SUBTITLE_SYSTEM = (
@@ -85,7 +85,7 @@ def _retry_failed_part(status: dict, part_key: str) -> None:
 def _translate_subtitle(clients, key_index, subtitle: str) -> str:
     """Model bölüm başlığını yazmadığında alt başlığı ayrıca çevirir
     (tek kısa çağrı). Hata/boş yanıtta '' döner — çağıran sadece 'Bölüm N' yazar."""
-    return gc.call(clients, key_index, _SUBTITLE_SYSTEM, subtitle, temperature=0.1) or ""
+    return gc.call(clients, key_index, _SUBTITLE_SYSTEM, subtitle, temperature=0.1, max_out=1024) or ""
 
 STATUS_FILE = "status.json"
 PART_RE = re.compile(r"^(\d{3})_(\d{2})\.txt$")
@@ -263,6 +263,44 @@ def _split_and_requeue(originals_dir: str, chapter_idx: int, part_idx: int,
     return True
 
 
+# Eski hedefle (4.500 kelime) önceden bölünmüş, yarıda kalan kitapların parçaları istek sınırına
+# (ITPM 7.000) hiç sığmıyor: her biri önce bir isteği 413'e çarptırıp ikiye bölünüyor, sonra yine.
+# Hedefin bu katından büyük parça, istek atılmadan yeni hedefle (translate.CHUNK_TARGET_WORDS)
+# yeniden bölünür.
+OVERSIZE_FACTOR = 1.3
+
+
+def _resplit_oversized(originals_dir: str, chapter_idx: int, part_idx: int,
+                       total_parts: int, chunk_text: str, meta: dict) -> int:
+    """Parça hedefe göre çok büyükse paragraf sınırlarında hedef boyutta parçalara böler, sonraki
+    (henüz işlenmemiş) parçaları kaydırır ve meta'yı günceller. Döner: yeni parça sayısı ya da 0."""
+    words = len(chunk_text.split())
+    if words <= CHUNK_TARGET_WORDS * OVERSIZE_FACTOR:
+        return 0
+    pieces = _chunk(chunk_text)
+    if len(pieces) < 2:
+        return 0
+    extra = len(pieces) - 1
+    for p in range(total_parts - 1, part_idx, -1):
+        old = f"{originals_dir}/{chapter_idx:03d}_{p:02d}.txt"
+        new = f"{originals_dir}/{chapter_idx:03d}_{p + extra:02d}.txt"
+        if os.path.exists(old):
+            os.rename(old, new)
+            subprocess.run(["git", "add", new])
+            subprocess.run(["git", "rm", "--cached", "--ignore-unmatch", "-q", old])
+    for j, piece in enumerate(pieces):
+        with open(f"{originals_dir}/{chapter_idx:03d}_{part_idx + j:02d}.txt", "w", encoding="utf-8") as f:
+            f.write(piece)
+    subprocess.run(["git", "add", originals_dir])
+    meta["total_parts"] = total_parts + extra
+    _save_chapter_meta(originals_dir, chapter_idx, meta)
+    subprocess.run(["git", "add", _chapter_meta_path(originals_dir, chapter_idx)])
+    print(f"  Parça {part_idx+1}/{total_parts} ({words} kelime) parça hedefinin ({CHUNK_TARGET_WORDS}) "
+          f"çok üstünde — istek atmadan {len(pieces)} parçaya bölündü (bölüm artık "
+          f"{meta['total_parts']} parça).")
+    return len(pieces)
+
+
 def main():
     status = _load_status()
     if status is None or status.get("status") != "running" or not status.get("queue_mode"):
@@ -291,6 +329,10 @@ def main():
     meta = _load_chapter_meta(originals_dir, chapter_idx)
     total_parts = meta["total_parts"]
     title = meta["title"]
+    if _resplit_oversized(originals_dir, chapter_idx, part_idx, total_parts, chunk_text, meta):
+        total_parts = meta["total_parts"]
+        with open(part_path, encoding="utf-8") as f:
+            chunk_text = f.read()
 
     clients = gc.get_clients()
     key_index = [0]
@@ -371,6 +413,8 @@ def main():
         entities = ner.parse_protected_str(meta.get("protected_str") or "")
     protected_str = ner.build_protected_str(memory, set(entities), source_text=chunk_text)
     memory_ctx = mem.build_context(memory, source_text=chunk_text)
+    # Gözden geçirme için hikâyesiz ve notsuz bağlam (bkz. memory.build_context).
+    review_ctx = mem.build_context(memory, source_text=chunk_text, include_story=False, include_notes=False)
 
     # Bir önceki parçanın çevirisinin son ~600 karakterini bağlam olarak
     # al — bu, chunk sınırlarında üslup/terim dikişini KAYNAĞINDA önlüyor
@@ -420,10 +464,11 @@ def main():
     # olsa bu OPSİYONEL iyileştirme adımı ana çeviri akışını ASLA
     # bozamasın — translated zaten başarıyla üretildi, kaybedilmemeli.
     try:
-        translated = refine_translation(
-            chunk_text, translated, clients, key_index, title,
-            memory_ctx=memory_ctx, protected_str=protected_str,
-        )
+        if refine_enabled():
+            translated = refine_translation(
+                chunk_text, translated, clients, key_index, title,
+                memory_ctx=review_ctx, protected_str=protected_str,
+            )
     except Exception as e:
         print(f"    Uyarı: gözden geçirme adımında beklenmeyen hata ({e}), "
               f"orijinal çeviri korunuyor.")
