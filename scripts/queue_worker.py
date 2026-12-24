@@ -569,4 +569,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        summary = gc.usage_summary()
+        if summary:
+            print(summary)
