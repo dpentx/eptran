@@ -166,10 +166,11 @@ yeni bir dersi bulunca buraya ekle.
   (yalnızca istem) ve OTPM 1000 (üretilen yanıt), bazı hesaplarda birleşik TPM 8000.
   - ITPM 413: istem tek başına büyük; anahtar gezmek ya da yanıt payını küçültmek boşa istek harcar,
     `gc.call` hemen vazgeçer, çağıran parçayı böler.
-  - OTPM 413: pay küçültmek işe yaramaz ("Requested" yanıt payıyla değişmez) ve gözlenen her
-    OTPM'de o hesap aynı koşuda günlük payına takıldı: günlük payı bitmek üzere olan hesabın işareti.
-    İlk OTPM'de key 60 sn dinlenir, aynı key yine verirse 15 dk kilitlenir; tüm hesaplar kilitliyse
-    kuyruk kendini sonraya kurar.
+  - OTPM 413: hesabın son dakikalarda ürettiği yanıt token'ları (yeni key 5'te de görüldü, günlük
+    payla ilgisi yok). Bir çeviriden hemen sonra aynı hesap birkaç dakika yanıt üretemez; değer yavaş
+    düşer (key 5: bir dakikada 2048 → 1846). Pay küçültmek işe yaramaz. İlk OTPM'de key 60 sn
+    dinlenir, aynı key yine verirse 15 dk kilitlenir; tüm hesaplar kilitliyse çeviri kuyruğu kendini
+    sonraya kurar, gözden geçirme atlanır.
   - Görünür yanıtsız kesilme (finish_reason=length, içerik boş): model reasoning_effort="none"a
     rağmen düşünmeye dalmış. Bir kez /no_think ile denenir, yine olursa parça bölünür.
   - 413 (istek büyük) ile 429 (dakikalık/günlük pay dolu: bekle) iletilerinin ikisinde de "tokens per
