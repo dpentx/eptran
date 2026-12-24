@@ -5,7 +5,7 @@
   "branch": "book/knh-04",
   "source_type": "epub",
   "total": 26,
-  "completed": 1,
+  "completed": 2,
   "current_chapter": "Chapter 1: The Bath",
   "started_at": "2026-12-24T15:30:53.199185+00:00",
   "queue_mode": true,
@@ -178,6 +178,6 @@
       "shio-karai": "tuzlu-acı"
     }
   },
-  "updated_at": "2026-12-24T16:07:16.891938+00:00",
+  "updated_at": "2026-12-24T16:07:23.104565+00:00",
   "library_series": "kusuriya"
 }
