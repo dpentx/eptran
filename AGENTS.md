@@ -79,7 +79,10 @@ yeni bir dersi bulunca buraya ekle.
   işçi `queue-retry.yml`'i tetikler (kilit açılana kadar bekleyip zinciri yeniden başlatır), saatlik
   `queue-nudge.yml` (`scripts/queue_nudge.py`) da zinciri kopmuş kitabı dürter. İkisi de yalnızca
   çeviri kuyruğuna bakar; review/QA/ciltleme taramasını sıklaştırma, QA'nın deneme sayacı Gemini'nin
-  günlük kotasına göre ayarlı.
+  günlük kotasına göre ayarlı. Parça çevrilemez ve bölünemezse işçi 15 dk sonra yeniden dener; aynı
+  parça art arda 4 kez düşerse kuyruk durur, ntfy haber verir ve dürtme işleri o kitabı başlatmaz
+  (`lib/queue_state.py`, status.json → `takilan_parca`). GitHub saatlik cron'un çoğunu hiç
+  çalıştırmayabiliyor (Aralık 2026: 18 saatte 2 kez); zinciri cron'a bırakan bir çıkış yolu ekleme.
 - `book/*` PR'ı kapanınca (merge edilsin ya da edilmesin) dal otomatik silinir.
   Merge'siz kapatılan kitabın dosyaları dalla birlikte gider.
 - Okuyucu sitesine (eptran-web) gönderim PR MERGE EDİLİNCE yapılır
@@ -158,7 +161,12 @@ yeni bir dersi bulunca buraya ekle.
 - Repo içeriğine (dosya, commit, PR başlığı/gövdesi, yorum) repo sahibinin kişisel adı
   yazılmaz; bunun yerine "repo sahibi" denir.
 - Groq: `qwen/qwen3.8-27b` (preview), free planda TPM tavanı ~8K (prompt+completion).
-  `GROQ_API_KEY_1..4` dört AYRI hesaptır. Few-shot/prompt eklerken token bütçesine dikkat.
+  `GROQ_API_KEY_1..4` dört AYRI hesaptır. Few-shot/prompt eklerken token bütçesine dikkat: knh-3'te
+  çeviri istemi ~6,2K token (kurallar ~1,5K, pitfalls+fewshot ~1,3K, seri notları ~1,3K, özetler ~0,6K,
+  parça ~1,1K); yanıta ~1,7K kalıyor. 413 (istek tek başına sınırdan büyük: küçült) ile 429 (dakikalık
+  ya da günlük pay dolu: bekle) iletilerinin ikisinde de "tokens per minute" geçer; ayrım sayılarla
+  yapılır (`groq_client._is_too_large_error`: Requested > Limit). Eskiden 429 da "çok büyük" sayılıyor,
+  zincir saniyeler içinde kopuyordu.
   Hafıza bağlamı ve korunan adlar parça başına süzülür (`memory.build_context(source_text=parça)`,
   `ner.build_protected_str(..., source_text=parça)`); bölümün ya da kitabın tamamını prompta
   koyma (knh-02'de 8 bin karakterlik bağlam yüzünden çeviri saatlerce durmuştu).
