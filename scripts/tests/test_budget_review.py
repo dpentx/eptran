@@ -325,6 +325,30 @@ class ReviewModelTest(unittest.TestCase):
         self.assertEqual(sent, ["openai/gpt-oss-120b"])
 
 
+class UsageSummaryTest(unittest.TestCase):
+    def setUp(self):
+        self._saved = dict(gc.USAGE)
+        gc.USAGE.clear()
+
+    def tearDown(self):
+        gc.USAGE.clear()
+        gc.USAGE.update(self._saved)
+
+    def test_basarili_yanitlarin_tokenlari_model_basina_toplanir(self):
+        def resp(p, c):
+            r = ok()
+            r.usage = types.SimpleNamespace(prompt_tokens=p, completion_tokens=c)
+            return r
+        log = []
+        cl = [{"client": FakeClient([resp(4600, 1800), resp(4300, 40)], log, 1), "locked_until": 0, "id": 1}]
+        gc.call(cl, [0], "s", "u")
+        gc.call(cl, [0], "s", "u", model="openai/gpt-oss-120b")
+        self.assertEqual(gc.USAGE[gc.MODEL], {"istek": 1, "istem": 4600, "yanit": 1800})
+        self.assertIn("openai/gpt-oss-120b 1 istek, 4.300 istem + 40 yanıt token", gc.usage_summary())
+        gc.USAGE.clear()
+        self.assertEqual(gc.usage_summary(), "")
+
+
 class ResplitTest(unittest.TestCase):
     def setUp(self):
         self._run = qw.subprocess.run
