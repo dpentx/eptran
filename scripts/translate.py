@@ -17,7 +17,7 @@ import ebooklib
 from ebooklib import epub
 from bs4 import BeautifulSoup
 
-from lib import boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books
+from lib import boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state
 from lib.git_utils import (
     write_status, trigger_workflow, create_book_branch,
     list_active_book_branches, peek_remote_file, is_stale_running, git_push,
@@ -620,6 +620,10 @@ def _scan_and_nudge_active_books() -> None:
             continue
 
         if status.get("status") == "running" and status.get("queue_mode"):
+            if queue_state.halted(status):
+                # Aynı parça art arda düştü, işçi kuyruğu durdurup haber verdi (lib/queue_state.py).
+                print(f"[{branch}] çeviri kuyruğu takılan parça yüzünden durduruldu — dürtülmüyor.")
+                continue
             print(f"[{branch}] çeviri kuyruğu sürüyor — queue-worker dürtülüyor.")
             trigger_workflow("queue-worker.yml", branch=branch)
             continue
