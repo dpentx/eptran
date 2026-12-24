@@ -684,6 +684,8 @@
     .cover.sm { width: 34px; }
     .cover.empty { display: none; }
     .queue-item { align-items: center; gap: 12px; }
+    .queue-name { display: flex; flex-direction: column; min-width: 0; }
+    .queue-name small { color: var(--md-outline); font-size: .75rem; }
     .epub-download .dl-draft { opacity: .85; }
     footer .repos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 10px; }
     footer .repos a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px;
@@ -1020,16 +1022,18 @@
     }
   }
 
-  // Kapak: library'den gelen URL; yüklenemezse (henüz yok/404) gizlenir.
-  function setCover(el, url) {
+  // Kapak: library'den gelen URL; yüklenemezse (henüz yok/404) gizlenir. keep: kapak yoksa
+  // yer tutucu (renkli kutu) kalsın, gizlenmesin (sıra listesi).
+  function setCover(el, url, keep) {
     if (!el) return;
-    if (!url) { el.classList.add('empty'); el.innerHTML = ''; delete el.dataset.src; return; }
+    const none = () => { if (!keep) el.classList.add('empty'); el.innerHTML = ''; };
+    if (!url) { none(); delete el.dataset.src; return; }
     if (el.dataset.src === url) return;
     el.dataset.src = url;
     const img = new Image();
     img.alt = '';
     img.onload = () => { el.innerHTML = ''; el.appendChild(img); el.classList.remove('empty'); };
-    img.onerror = () => { el.classList.add('empty'); el.innerHTML = ''; };
+    img.onerror = none;
     img.src = url;
   }
 
@@ -1135,14 +1139,27 @@
       return;
     }
     queueCard.classList.add('visible');
+    // Sayfa 10 sn'de bir yoklanıyor: liste değişmediyse yeniden çizme (kapaklar yanıp sönmesin).
+    const sig = JSON.stringify(queue.map(q => [q.position, q.slug, q.title, q.cover_url]));
+    if (list.dataset.sig === sig) return;
+    list.dataset.sig = sig;
+    // Kapak ve başlık library'nin "bekleyenler" dalından (yüklemeden hemen sonra hazırlanır);
+    // henüz yoksa renkli yer tutucu ve dosya adı.
     list.innerHTML = queue
-      .map(item => `
+      .map(item => {
+        const slug = escapeHtml(String(item.slug).replace(/_/g, ' '));
+        const name = item.title
+          ? `<span class="queue-name">${escapeHtml(item.title)}<small>${slug}</small></span>`
+          : `<span class="queue-name">${slug}</span>`;
+        return `
         <div class="queue-item">
           <span class="queue-pos">${item.position}</span>
           <div class="cover sm" style="--h:${hueOf(item.slug)}"></div>
-          <span>${escapeHtml(String(item.slug).replace(/_/g, ' '))}</span>
-        </div>`)
+          ${name}
+        </div>`;
+      })
       .join('');
+    list.querySelectorAll('.queue-item .cover').forEach((el, i) => setCover(el, queue[i].cover_url, true));
   }
 
   function updateReviewUI(data) {
