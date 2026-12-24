@@ -1,0 +1,37 @@
+Çevirmen Notları Ekleri
+
+Eczacı Günlükleri Günlükleri
+
+Cilt 3
+
+Günlük Çeviri
+
+Eczacı Günlükleri çevirmen notlarına tekrar hoş geldiniz. Umarım 3. cildin tadını çıkarmışsınızdır! Bu notların son birkaç bölümünde, bir çeviriye nasıl başlanacağına ve özel bir durumda oldukça büyük bir hayal gücü sıçraması nasıl yapıldığına baktık. Bu sefer, daha “sıradan” çeviri işinin nasıl göründüğüne dair bir perspektif sunmak istiyorum. Bu amaçla, oldukça düz bir pasajı inceleyeceğiz; geçen sefer baktığımız gibi büyük kültürel veya yerelleştirme sorunları göremeyeceksiniz, ancak bu, Japonca ve İngilizce versiyonları arasında dilin kendisinin nasıl uyarlandığına odaklanabileceğimiz anlamına geliyor.
+
+Pasaja geçmeden önce, çevirinin ne olduğu ve ne olmadığı hakkında biraz konuşalım. Çeviri, genellikle bir uçta “sözcük sözcük” (kaynak dile en yakın olarak düşünülen) ile diğer uçta “dinamik” (parafraz sınırında, yani orijinalin ifadesini soyutlayan) arasında kayan bir ölçek olarak sunulur. Bazen bunlara “kelimesi kelimesine” karşısında “düşünceden düşünceye” çeviri gibi başka adlar verilir, ancak kavramlar yaygındır. Sözcük sözcük çevirinin orijinale daha sadık olması gerektiğini düşünmek kolaydır—kaynak dile “daha yakın”sa, bu onu kaynak metnin daha iyi bir yansıması yapmaz mı? Çekici bir fikir, ancak sözcük sözcük çevirinin hangi açıdan “sözcük sözcük” olduğunu sormak için durup kendimize sormamız gerekiyor.
+
+İşte basit bir Japonca cümle (inceleyeceğimiz pasajdan değil):
+
+猫猫が薬を飲んだ。
+Maomao ga kusuri wo nonda.
+
+Bu cümlenin doğal çevirisi muhtemelen “Maomao ilacı aldı” olurdu. Bu, Japonca anlamına oldukça yakın olsa da, en katı anlamda gerçekten “sözcük sözcük” değildir. Kaynak metnin tavizsiz bir yansıması şöyle görünecekti:
+
+Maomao (özne işareti) ilaç (nesne işareti) içti.
+
+Bu, Japonca'nın (okuyucularımızın çoğunun bildiği gibi) cümlenin başına özneyi, ortasına nesneyi ve sonuna fiili koyan, akademisyenlerin “ÖNZ [Özne-Nesne-Fiil] dili” olarak adlandırdığı bir yapıya sahip olması nedeniyledir. Buna karşılık İngilizce, ÖNF dilidir: özne (Maomao) önce gelir, ardından fiil (aldı) ve son olarak fiilin etkilediği nesne (ilaç) gelir.
+
+Gördüğünüz gibi, bu basit örnekte bile “sözcük sözcük” çevirinin hedef dile bazı tavizler vermesi gerekiyor. Örneğin, Japonca cümlenin özne ve nesnesini özel parçacıklarla işaretler; bu uygulama İngilizce'de basitçe var değildir ve yalnızca zahmetli parantez içi etiketlerle gösterilebilir. Benzer şekilde, kusuri genellikle “ilaç” olarak çevrilebilir, ancak Eczacı Günlükleri bağlamında çok yaygın olan “uyuşturucu” anlamına da gelebilir. İngilizce'de bu iki kelimenin hem örtüşen hem de farklı anlamları vardır ve herhangi bir durumda hangisinin en uygun olduğuna çevirmen karar verir. Sözcük sözcük çevirimiz bile bir olası anlamı/dolaylı anlamı diğerine tercih etmek zorunda kaldı. (İtiraf etmeliyim ki, tek bir izole cümle yerine bazı bir bağlamımız olsaydı en uygun anlam daha açık olabilir, ancak nokta hâlâ geçerlidir.)
+
+Ayrıca, “sözcük sözcük” çeviriden bir İngilizce konuşanın söyleyebileceği bir şeye (“Maomao ilacı aldı”) ulaşmak için daha fazla işleme (masaj) gerektiğini de fark edeceksiniz. Sadece kelimelerin sırası İngilizce'nin normal yapısına uymak için değiştirilmedi, aynı zamanda fiil “içmek” (nomu'nun temel anlamı, suya da ilaca da uygulanabilir) olarak değil, modern İngilizce'nin tıbbi bir ilacın tüketimini belirtmek için tipik olarak kullandığı fiil olan “almak” olarak çevrildi. (Bu tür yaygın kelime kombinasyonlarına kolokasyon denir. “Almak”ın “ilaç”la kolokasyon oluşturduğunu söyleriz.)
+
+Bu girişle amacım şuydu: Kaynak dil cümlesinin en sözcük sözcük olası çevirisi nadiren en doğal veya açık olanıdır ve bunu fark etmek, “sözcük sözcük çeviri”den söz ederken ne demek istediğimiz ve ne istediğimiz konusunda hassas olmamız gerektiğini hatırlatmalıdır. Bana göre, çevirinin amacı genellikle orijinalin okuma deneyimini başka bir dilde yeniden yaratmaktır. Dolayısıyla, orijinal akıcı okunuyorsa, çeviri de öyle olmalıdır. Ve Japonca ile İngilizce okuyucu kitlelerinin “akıcı” neye benzediği konusunda farklı fikirleri olabileceğinden, bu, metnin akışını yeniden düzenlemeyi, kimin konuştuğunu netleştirmek için diyalog işaretleri eklemeyi veya kültürel meseleleri açıklamak için küçük kenar notları eklemeyi içerebilir (örneğin “Oda ortasındaki küçük ısıtılmış masa olan kotatsu'ya oturdu”). Bana göre, bunların hiçbiri çevirinin “sadakatini” lekelemez; aksine, orijinal metnin yapısına (hatta içindeki kelimelerin sözlük tanımlarına, ki bunlar çok sık kutsal kabul edilir) çok sıkı sıkıya bağlı kalan bir çevirinin malzemeye zarar verdiğini iddia edebilirim.
+
+Aşağıdaki paragrafa baktığımızda bu şeyleri aklınızda tutun. Bu, Maomao'nun önceki imparatorun resim odasına girip etrafına baktığı sahneden geliyor. Aşağıda, pasajı hem Japonca hem de romaji transkripsiyonuyla sağladım, ardından “sözcük sözcük” olmayan (bu terimin tuzaklarını artık biliyoruz), ancak en az uyarlamayı yaptığım bir çeviri izliyor.
+
+猫猫は床に半透明の欠片を見つけた。煮詰めた飴のようなそれをまじまじと見る。そして、床にちらほらとある汚れ。必死に取ろうと拭いた跡があるその汚れをじっと見る。ふと、壁に近づくほど汚れが増えているように思えた。
+Maomao wa toko ni hantoumei no kakera wo mitsuketa. Nitsumeta ame no you na sore wo maji-maji to miru. Soshite, toko ni chirahora to aru yogore. Hisshi ni torou to fuita ato ga aru sono yogore wo jitto miru. Futo, kabe ni chikazuku hodo yogore ga fuete iru you ni omoeta.
+
+Maomao, yerde yarı saydam parçacıklar keşfetti. Sert şeker gibi parçacıklara dikkatle baktı. Sonra, yerde dağınık lekeler. Onları çıkarmak için çaresizce silinmiş izler taşıyan bu lekelere dikkatle baktı. Aniden, lekelerin duvara yaklaştıkça arttığı gibi geldi [ona].
+
+Tekrar vurgulamak istiyorum ki, tüm bunlar Japonca'da tamamen sıradan ve oldukça okunabilir geliyor. İngilizce'yi bu daha doğrudan biçimde sunma niyetim, uyarlanmamış bir çevirinin akıcı bir Japonca anlatımı, açıkça sakar, hatta takip etmesi zor bir şeye dönüştürdüğünü göstermek için.
