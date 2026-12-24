@@ -32,7 +32,14 @@ def clean_output(text: str) -> str:
     return result
 
 
-def get_clients() -> list:
+# Çeviri modeli. Groq'ta paylar model başınadır (her model için ayrı TPD/TPM); gözden geçirme
+# başka bir modelle yapılırsa (REVIEW_MODEL) çevirinin günlük payından yemez.
+MODEL = "qwen/qwen3.8-27b"
+
+
+def get_clients(quiet: bool = False) -> list:
+    """Anahtar başına bir istemci. Kilit durumu (locked_until) listeye bağlıdır: başka bir modelle
+    çalışacak çağrılar (paylar model başına) kendi listesini almalı."""
     clients = []
     # GROQ_API_KEY_1..8: her biri AYRI bir hesap (kendi dakikalık/günlük payı). Tanımsız olanlar atlanır;
     # yeni anahtar eklemek için iş akışlarının env bloğuna da yazılmalı.
@@ -40,14 +47,16 @@ def get_clients() -> list:
         key = os.environ.get(f"GROQ_API_KEY_{i}")
         if key:
             clients.append({"client": Groq(api_key=key), "locked_until": 0, "id": i})
-            print(f"Key {i} yüklendi.")
+            if not quiet:
+                print(f"Key {i} yüklendi.")
     single = os.environ.get("GROQ_API_KEY")
     if single and not clients:
         clients.append({"client": Groq(api_key=single), "locked_until": 0, "id": "Default"})
         print("Tekli GROQ_API_KEY yüklendi.")
     if not clients:
         raise ValueError("Hiçbir GROQ_API_KEY bulunamadı.")
-    print(f"Toplam {len(clients)} key aktif.")
+    if not quiet:
+        print(f"Toplam {len(clients)} key aktif.")
     return clients
 
 
@@ -202,7 +211,8 @@ def _shrunk_max_out(err, max_out: int) -> int:
 
 def call(clients: list, key_index: list, system_msg: str, user_msg: str,
          temperature: float = 0.2, reasoning_effort: str = "none",
-         max_out: int | None = None, retries: int = MAX_EMPTY_RETRIES) -> str | None:
+         max_out: int | None = None, retries: int = MAX_EMPTY_RETRIES,
+         model: str = MODEL) -> str | None:
     """
     Groq'a system+user mesajı gönder, rate limit'e göre key rotasyonu yap.
     Dönen çıktıyı clean_output() ile temizleyerek döndür.
@@ -304,7 +314,7 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
         info = clients[idx]
         try:
             response = info["client"].chat.completions.create(
-                model="qwen/qwen3.8-27b",
+                model=model,
                 messages=[
                     {"role": "system", "content": system_msg},
                     {"role": "user", "content": user_msg + ("\n\n/no_think" if no_think else "")},

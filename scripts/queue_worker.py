@@ -33,7 +33,8 @@ from datetime import datetime, timezone
 from lib import groq_client as gc, memory as mem, ner, series as series_lib
 from lib import chapter_titles, notify, queue_state
 from lib.git_utils import write_status, trigger_workflow, current_branch
-from translate import translate_chapter, refine_translation, refine_enabled, _chunk, CHUNK_TARGET_WORDS
+from translate import (translate_chapter, refine_translation, refine_mode, review_model, _chunk,
+                       CHUNK_TARGET_WORDS)
 
 
 _SUBTITLE_SYSTEM = (
@@ -466,10 +467,16 @@ def main():
     # olsa bu OPSİYONEL iyileştirme adımı ana çeviri akışını ASLA
     # bozamasın — translated zaten başarıyla üretildi, kaybedilmemeli.
     try:
-        if refine_enabled():
+        mode = refine_mode()
+        if mode != "off":
+            rmodel = review_model()
+            # Başka model: paylar model başına, kilit durumu da ayrı tutulmalı (ayrı istemci listesi).
+            rclients, rkey = ((clients, key_index) if rmodel == gc.MODEL
+                              else (gc.get_clients(quiet=True), [0]))
             translated = refine_translation(
-                chunk_text, translated, clients, key_index, title,
+                chunk_text, translated, rclients, rkey, title,
                 memory_ctx=review_ctx, protected_str=protected_str,
+                model=rmodel, dry_run=(mode == "dry"),
             )
     except Exception as e:
         print(f"    Uyarı: gözden geçirme adımında beklenmeyen hata ({e}), "

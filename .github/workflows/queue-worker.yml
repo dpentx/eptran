@@ -94,6 +94,9 @@ jobs:
           # Aynı parça art arda çevrilemeyip kuyruk durunca haber verilir (lib/queue_state.py).
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NTFY_URL: ${{ vars.NTFY_URL }}
-          # Parça başına gözden geçirme: repo değişkeni REFINE=0 kapatır (varsayılan açık).
+          # Parça başına gözden geçirme: REFINE=0 kapatır, REFINE=dry önerileri yalnızca loga yazar
+          # (varsayılan: açık, uygular). REVIEW_MODEL: gözden geçirme modeli (varsayılan çeviri modeli;
+          # başka model çevirinin günlük payından yemez, örn. openai/gpt-oss-120b).
           REFINE: ${{ vars.REFINE }}
+          REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
         run: python "$MAIN_CODE/scripts/queue_worker.py"

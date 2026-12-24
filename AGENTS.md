@@ -192,7 +192,12 @@ yeni bir dersi bulunca buraya ekle.
     düzeltme çiftleri döner, kod her birini çeviride tek bir yerde bulursa uygular
     (`translate.apply_review`). Akıl yürütmesiz çalışır (`reasoning_effort="none"`): "low" ile model
     bütün payı görünmez akıl yürütmeye harcayıp yanıt yazamadı. Kapatmak için repo değişkeni
-    `REFINE=0` (kelime başına ~5 token kazandırır, kaliteden verir).
+    `REFINE=0` (kelime başına ~5 token kazandırır, kaliteden verir); `REFINE=dry` önerileri yalnızca
+    loga yazar (Türkçe cümleler; İngilizce kaynak loga girmez). `REVIEW_MODEL` (örn.
+    `openai/gpt-oss-120b`) gözden geçirmeyi başka bir modele taşır: Groq'ta paylar model başına, yani
+    çevirinin günlük payından yemez; o model için ayrı istemci listesi kullanılır (kilitler listeye
+    bağlı). gpt-oss akıl yürütmeyi kapatamaz: "low" ve daha geniş pay (`REVIEW_MAX_OUT_REASONING`).
+    Yeni bir gözden geçirme modelini önce `dry` ile birkaç parçada izle, sonra uygula.
   - Bölüm başında yeni ad taraması (`memory.learn_new_names`). Adaylar LLM'siz bulunur
     (`ner.candidate_names`): büyük harfli, metinde hiç küçük harfle geçmeyen, sözlükte olmayan
     sözcükler; İngilizce sözlük sözcüğüyse bir kez de cümle ortasında büyük harfle yazılmış olmalı.
