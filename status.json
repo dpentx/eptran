@@ -5,7 +5,7 @@
   "branch": "book/knh-04",
   "source_type": "epub",
   "total": 26,
-  "completed": 15,
+  "completed": 16,
   "current_chapter": "Chapter 15: The Stronghold",
   "started_at": "2026-12-24T15:30:53.199185+00:00",
   "queue_mode": true,
@@ -178,6 +178,6 @@
       "shio-karai": "tuzlu-acı"
     }
   },
-  "updated_at": "2026-12-24T22:42:19.539163+00:00",
+  "updated_at": "2026-12-24T22:43:24.259383+00:00",
   "library_series": "kusuriya"
 }
