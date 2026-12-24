@@ -1,12 +1,12 @@
 {
-  "status": "running",
+  "status": "completed",
   "book": "knh-3",
   "epub_file": "knh-03.epub",
   "branch": "book/knh-3",
   "source_type": "epub",
   "total": 23,
   "completed": 23,
-  "current_chapter": "Copyright",
+  "current_chapter": "",
   "started_at": "2026-12-22T23:14:26.632828+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -154,6 +154,6 @@
   },
   "source_name": "knh-03",
   "intake": "gemini",
-  "updated_at": "2026-12-24T11:14:38.309735+00:00",
+  "updated_at": "2026-12-24T11:14:42.702075+00:00",
   "library_series": "kusuriya"
 }
