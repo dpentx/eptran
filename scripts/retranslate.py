@@ -131,7 +131,7 @@ class Translator:
     def chapter(self, title: str, source: str, memory: dict) -> str:
         """Çalışma biçiminde bölüm metni: '# <kaynak başlık>\\n\\n<çeviri>'."""
         from translate import _chunk
-        entities = self._call(ner.extract_from_source, source, self.clients, self.key_index)
+        memory, entities = self._call(mem.learn_new_names, memory, source, self.clients, self.key_index)
         parts, prev_tail = [], ""
         chunks = _chunk(source)
         for i, piece in enumerate(chunks):
