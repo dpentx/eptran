@@ -88,6 +88,8 @@ yeni bir dersi bulunca buraya ekle.
   açılınca review'u kaldığı dosyadan sürdürür (eskiden 6 saatlik taramayı bekliyor, sıradaki kitap
   da onunla bekliyordu). Kilit anında dosyanın içindeki ilerleme de checkpoint'e yazılır
   (`review_fix.fix_text`); yazılmazsa dosya baştan taranır, aynı düzeltmeler yeniden modele gider.
+  Run'ın zaman bütçesi (50 dk) dolunca da durum "paused" olur ve `review.yml` kendini yeniden tetikler
+  (eşzamanlılık grubu yüzünden bu run bitince başlar); eskiden "running" kalıp 6 saatlik taramayı bekliyordu.
 - `book/*` PR'ı kapanınca (merge edilsin ya da edilmesin) dal otomatik silinir.
   Merge'siz kapatılan kitabın dosyaları dalla birlikte gider.
 - Okuyucu sitesine (eptran-web) gönderim PR MERGE EDİLİNCE yapılır
