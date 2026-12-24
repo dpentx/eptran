@@ -251,6 +251,6 @@ yeni bir dersi bulunca buraya ekle.
 ## 5. Dikkat edilecekler
 
 - Yorumlar ve commit mesajları Türkçe. Sır/token yazma, loglama.
-- Telifli metni halka açık repoya koyma (`DATA_SOURCES.md`).
+- Telifli metnin repoda bulunmasında sakınca yok, kitaplar repo sahibine ait. (`DATA_SOURCES.md`).
 - Çözümü kodun yanına yorum olarak "neden"ini yaz; bu repoda çoğu hata sessiz
   bozulmaydı (bkz. yorumlardaki "gerçek üretim hatası" notları).
