@@ -136,11 +136,16 @@ yeni bir dersi bulunca buraya ekle.
   davranış (dosya adı + Groq ile hafıza). (2) PR AÇILINCA (`pr-check.yml` →
   `consistency_report.py`): bölümleri gruplar halinde okuyup tutarsız ad, kalmış İngilizce ve
   anlam kayması bulgularını PR'a DANIŞMANLIK yorumu olarak bırakır; dosya değiştirmez, merge'i
-  engellemez. Raporun iki KOTASIZ bölümü de vardır: sözlük (`lib/glossary_check.py`) ve İngilizce
+  engellemez. Raporun üç KOTASIZ bölümü de vardır: sözlük (`lib/glossary_check.py`), İngilizce
   aslıyla paragraf paragraf karşılaştırma (`lib/source_checks.py`: sayı, tırnak, kayan diyalog, eksik
-  paragraf). İkincisinin ayarı knh-02'nin ham ve elle düzeltilmiş hâliyle yapıldı (temiz metinde 0,
-  ham metinde 69 bulgu); yeni bir sinyal eklersen aynı karşılaştırmayla yanlış alarmını ölç. Rapor
-  herkese açık PR'a düştüğü için İngilizce kaynaktan metin alıntılanmaz.
+  paragraf) ve çeviri kalıpları (`lib/style_metrics.py`: "eğer", "-e sahip ol-", "tarafından",
+  "sıfat + bir şekilde", "görünüşe göre" sıklığı). İkincisinin ayarı knh-02'nin ham ve elle düzeltilmiş
+  hâliyle yapıldı (temiz metinde 0, ham metinde 69 bulgu); yeni bir sinyal eklersen aynı karşılaştırmayla
+  yanlış alarmını ölç. Üçüncüsü beş düzeltilmiş cilt ile hattın ham çıktısıyla ayarlandı (1000 kelimede
+  ~0,7 / ~4,1). Aynı ölçümde yakın kelime tekrarı iki tarafı AYIRT ETMEDİ (ikisinde de 1000 kelimede ~8;
+  ikilemeler düzeltilmiş metinde daha çok), tekrar dedektörü bu yüzden yok. Eşanlamlı tercihleri
+  (sadece/yalnızca, tüm/bütün) de ölçüye girmez: tek kişinin zevki. Rapor herkese açık PR'a düştüğü
+  için İngilizce kaynaktan metin alıntılanmaz.
 - Okuyucu önerileri: `apply-suggestions.yml` (6 saatte bir) siteden bekleyenleri çeker,
   library'de bölüm başına düzeltme PR'ı açar; PR birleşince siteyi
   `POST /api/ingest-library` ile yeniden okutur. Library'ye doğrudan yazmaz.
@@ -215,7 +220,10 @@ yeni bir dersi bulunca buraya ekle.
 - Kitap dalında çalışan iş akışları `scripts`, `series` ve `requirements.txt`'yi main'den alır;
   seri dosyası `EPTRAN_SERIES_DIR` ile okunur (`lib/series.series_dir`). Yeni bir dal iş akışı
   eklersen ikisini de ayarla.
-- Kalite ölçümü: `eval/` (altın set şu an boş). Prompt/model değiştirmeden önce ölç.
+- Kalite ölçümü: `eval/` (altın set şu an boş). Prompt/model değiştirmeden önce ölç. Kotasız karşılaştırma:
+  `python scripts/style_report.py <bölüm klasörü>...` (çeviri kalıpları; library ya da `output/` klasörü).
+  Çeviri isteminin 9. kuralı bu beş kalıp için (Aralık 2026, istemde ~+90 token); etkisi knh-04'ten
+  itibaren PR raporunda ve bu komutta görülür, knh-3 (eski istem) 4,0.
 
 ## 4. İlgili repolar ve Vercel projeleri
 
