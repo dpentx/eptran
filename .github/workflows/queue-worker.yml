@@ -86,8 +86,12 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_API_KEY_5: ${{ secrets.GROQ_API_KEY_5 }}
+          GROQ_API_KEY_6: ${{ secrets.GROQ_API_KEY_6 }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           # Aynı parça art arda çevrilemeyip kuyruk durunca haber verilir (lib/queue_state.py).
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NTFY_URL: ${{ vars.NTFY_URL }}
+          # Parça başına gözden geçirme: repo değişkeni REFINE=0 kapatır (varsayılan açık).
+          REFINE: ${{ vars.REFINE }}
         run: python "$MAIN_CODE/scripts/queue_worker.py"

@@ -33,7 +33,9 @@ def clean_output(text: str) -> str:
 
 def get_clients() -> list:
     clients = []
-    for i in range(1, 5):
+    # GROQ_API_KEY_1..8: her biri AYRI bir hesap (kendi dakikalık/günlük payı). Tanımsız olanlar atlanır;
+    # yeni anahtar eklemek için iş akışlarının env bloğuna da yazılmalı.
+    for i in range(1, 9):
         key = os.environ.get(f"GROQ_API_KEY_{i}")
         if key:
             clients.append({"client": Groq(api_key=key), "locked_until": 0, "id": i})
@@ -116,6 +118,14 @@ _MIN_MAX_COMPLETION_TOKENS = 1024
 _TOKEN_NUMBERS_RE = re.compile(r"Limit\s+(\d+)(?:,\s*Used\s+(\d+))?,\s*Requested\s+~?(\d+)")
 _FIT_MARGIN = 64  # sohbet şablonu vb. için pay
 
+# OTPM 413'ü "istek büyük" değil "hesap bu dakika meşgul" demek (knh-3 logları, 24 Aralık 2026):
+# Requested yanıt payıyla değişmiyor (aynı key'de 3500 ve 1750 payla ikisinde de 1123), anahtardan
+# anahtara ve dakikadan dakikaya değişiyor (1123 ... 2355) ve 3500 payla gelen istekler gün boyu
+# geçiyor. Yani pay küçültmek işe yaramaz; key bir dakika dinlendirilip başka hesaba geçilir. Aynı
+# istek dinlenmiş hesaplarda da takılırsa (OTPM_STRIKE_EXTRA) eski yola dönülür: pay küçülür.
+OTPM_COOLDOWN = 60  # saniye
+OTPM_STRIKE_EXTRA = 2
+
 
 def _token_numbers(err):
     """Groq token hatasındaki (Limit, Used, Requested); yoksa None. Used yalnızca 429'da olur."""
@@ -154,10 +164,28 @@ def _is_too_large_error(err) -> bool:
     return "reduce your message size" in msg
 
 
+def _bucket(err) -> str:
+    """İletideki pay adı ("TPM", "ITPM", "OTPM", "TPD" ...); yoksa ""."""
+    m = _BUCKET_RE.search(str(err))
+    return m.group(1) if m else ""
+
+
 def _shrunk_max_out(err, max_out: int) -> int:
-    """413'ten sonra denenecek yanıt payı; sığacak pay yoksa 0. Hatadaki sayılar varsa istemin
-    gerçek boyutundan hesaplanır (Requested - max_out = istem), yoksa eskisi gibi yarıya iner."""
+    """413'ten sonra denenecek yanıt payı; sığacak pay yoksa 0.
+
+    Groq bu modelde payı ikiye ayırıyor (knh-3 logları, 24 Aralık 2026): ITPM (yalnızca istem,
+    Limit 7000) ve OTPM (yanıt, Limit 1000). ITPM'de yanıt payını küçültmek hiçbir şey değiştirmez
+    (eskiden pay 3500'den 1432'ye beş adımda inip her adımda aynı 413'ü alıyordu): hemen vazgeçilir,
+    çağıran parçayı böler. OTPM'yi call() önce dinlendirerek çözer (bkz. OTPM_COOLDOWN); buraya ancak
+    o da tutmazsa gelinir ve pay orantılı küçültülür. Birleşik TPM'de Requested = istem + yanıt payı;
+    yeni pay istemin gerçek boyutundan hesaplanır."""
+    bucket = _bucket(err)
+    if bucket == "ITPM":
+        return 0
     nums = _token_numbers(err)
+    if nums and bucket == "OTPM" and nums[2] > nums[0]:
+        fit = int(max_out * nums[0] / nums[2]) - _FIT_MARGIN
+        return fit if fit >= _MIN_MAX_COMPLETION_TOKENS else 0
     if nums and nums[2] > nums[0] and nums[2] >= max_out:
         fit = nums[0] - (nums[2] - max_out) - _FIT_MARGIN
         return fit if fit >= _MIN_MAX_COMPLETION_TOKENS else 0
@@ -167,7 +195,8 @@ def _shrunk_max_out(err, max_out: int) -> int:
 
 
 def call(clients: list, key_index: list, system_msg: str, user_msg: str,
-         temperature: float = 0.2, reasoning_effort: str = "none") -> str | None:
+         temperature: float = 0.2, reasoning_effort: str = "none",
+         max_out: int | None = None) -> str | None:
     """
     Groq'a system+user mesajı gönder, rate limit'e göre key rotasyonu yap.
     Dönen çıktıyı clean_output() ile temizleyerek döndür.
@@ -236,7 +265,14 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
     OLMAYAN key'lerle sınırlı.
     """
     empty_retries = 0
-    max_out = _DEFAULT_MAX_COMPLETION_TOKENS
+    # max_out: çağıranın beklediği yanıt boyutuna göre başlangıç payı (yoksa varsayılan). Model
+    # takılıp (görünmez akıl yürütme döngüsü gibi) boşa token ürettiğinde kayıp bu payla sınırlı kalır;
+    # yanıt sığmazsa bir kez tam payla yeniden denenir. shrunk: pay 413 yüzünden küçültüldü mü.
+    # otpm_strikes: bu çağrıda kaç kez "hesap bu dakika meşgul" (OTPM) alındı.
+    max_out = min(int(max_out), _DEFAULT_MAX_COMPLETION_TOKENS) if max_out else _DEFAULT_MAX_COMPLETION_TOKENS
+    max_out = max(max_out, _MIN_MAX_COMPLETION_TOKENS)
+    shrunk = False
+    otpm_strikes = 0
     tried_at_this_size = set()
     while True:
         now = time.time()
@@ -281,12 +317,17 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 # sessizce "tamamlanmış" gibi kabul ETME.
                 print(f"  Uyarı: model yanıtı yarıda kesildi (finish_reason=length, "
                       f"key {info['id']}, ham uzunluk: {len(raw or '')})")
-                if max_out < _DEFAULT_MAX_COMPLETION_TOKENS:
+                if shrunk:
                     # Pay TPM yüzünden küçültülmüştü: aynı payla yeniden denemek aynı yerde keser,
                     # yalnızca dakikalık payı tüketir. Parça atlanır, çağıran böler.
                     print(f"  Hata: yanıt küçültülmüş paya ({max_out} token) sığmadı — "
                           f"bu parça ATLANACAK (üzerine yazılmayacak).")
                     return None
+                if max_out < _DEFAULT_MAX_COMPLETION_TOKENS:
+                    # Çağıran payı bilerek küçük başlatmıştı (beklenen yanıt boyutu); tahmin tutmadı.
+                    max_out = _DEFAULT_MAX_COMPLETION_TOKENS
+                    print(f"  Yanıt tahmin edilen paya sığmadı — tam payla ({max_out}) yeniden deneniyor.")
+                    continue
                 empty_retries += 1
                 if empty_retries <= MAX_EMPTY_RETRIES:
                     wait = 5 * empty_retries
@@ -328,6 +369,18 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
         except Exception as e:
             if _is_too_large_error(e):
                 note = _numbers_note(e)
+                if _bucket(e) == "ITPM":
+                    # İstem tek başına girdi sınırını aşıyor; hesaplar aynı sınırda, anahtar gezmek
+                    # ve yanıt payını küçültmek boşa istek harcar. Çağıran böler / vazgeçer.
+                    print(f"  Hata: istem girdi sınırını aşıyor (413{note}) — bu parça ATLANIYOR.")
+                    return None
+                if _bucket(e) == "OTPM" and otpm_strikes < len(clients) + OTPM_STRIKE_EXTRA:
+                    otpm_strikes += 1
+                    info["locked_until"] = time.time() + OTPM_COOLDOWN
+                    key_index[0] = (idx + 1) % len(clients)
+                    print(f"  Uyarı: key {info['id']} bu dakikanın yanıt payını doldurmuş (413{note}) — "
+                          f"{OTPM_COOLDOWN}s dinlendiriliyor, aynı payla başka hesaba geçiliyor.")
+                    continue
                 tried_at_this_size.add(idx)
                 now2 = time.time()
                 untried = [i for i in range(len(clients))
@@ -346,6 +399,7 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 new_out = _shrunk_max_out(e, max_out)
                 if new_out:
                     max_out = new_out
+                    shrunk = True
                     print(f"  Uyarı: istek TPM limiti için çok büyük (413{note}) — TÜM "
                           f"key'lerde başarısız, max_completion_tokens {max_out}'a "
                           f"düşürülüp hemen tekrar deneniyor.")

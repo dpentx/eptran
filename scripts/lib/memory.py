@@ -216,7 +216,8 @@ def add_summary(memory: dict, chapter_title: str, translated_text: str,
         print(f"  Özet atlandı (boilerplate içerik): {chapter_title[:60]}")
         return memory
 
-    summary = gc.call(clients, key_index, _SUMMARY_SYSTEM, cleaned_sample, temperature=0.1)
+    summary = gc.call(clients, key_index, _SUMMARY_SYSTEM, cleaned_sample, temperature=0.1,
+                      max_out=1024)
     time.sleep(1)
     if not summary:
         print(f"  Özet alınamadı (model boş yanıt döndürdü): {chapter_title[:60]}")
@@ -256,27 +257,54 @@ def _key_in(source_cf: str, key: str) -> bool:
     return re.search(r"(?<!\w)" + re.escape(k) + r"(?:e?s)?(?!\w)", source_cf) is not None
 
 
-def _note_anchors(memory: dict) -> set:
-    """Notları metne bağlayan adlar: sözlük anahtarları ve unvanlı anahtarların ad kısımları
-    ("Consort Lihua" → "Lihua"; "Empress Gyokuyou" → "Gyokuyou")."""
-    out = set()
+def _note_anchor_sets(memory: dict):
+    """Notları metne bağlayan adlar: (sözlük anahtarları, unvanlı anahtarların ad parçaları).
+    "Consort Lihua" → anahtar "Consort Lihua", parçalar "Consort" ve "Lihua"."""
+    full, parts = set(), set()
     for section in ("characters", "terms"):
         for key in (memory.get(section) or {}):
-            if not isinstance(key, str) or not key.strip():
+            if isinstance(key, str) and key.strip():
+                full.add(key.strip())
+    for section in ("characters", "terms"):
+        for key in (memory.get(section) or {}):
+            if not isinstance(key, str):
                 continue
-            out.add(key.strip())
             for word in re.findall(r"[A-Za-z][\w'’-]*", key):
-                if len(word) > 3 and word[:1].isupper():
-                    out.add(word)
-    return out
+                if len(word) > 3 and word[:1].isupper() and word not in full:
+                    parts.add(word)
+    return full, parts
 
 
-def _note_relevant(note: str, source_cf: str, anchors: set) -> bool:
-    """Seri notu bu metinle ilgili mi: notun andığı adlardan (sözlükteki) biri metinde de geçiyorsa.
-    Sözlükteki hiçbir adı anmayan genel bir not her zaman gösterilir."""
+def _note_anchors(memory: dict) -> set:
+    full, parts = _note_anchor_sets(memory)
+    return full | parts
+
+
+def _part_in(source_text: str, part: str) -> bool:
+    """Ad parçası metinde BÜYÜK harfle, sözcük olarak geçiyor mu (iyelik/çoğul serbest)."""
+    src = (source_text or "").translate(_APOSTROPHES)
+    p = part.translate(_APOSTROPHES)
+    return re.search(r"(?<!\w)" + re.escape(p) + r"(?:e?s)?(?!\w)", src) is not None
+
+
+def _note_relevant(note: str, source_text: str, full: set, parts: set) -> bool:
+    """Seri notu bu metinle ilgili mi: notun andığı adlardan biri metinde de geçiyorsa. Sözlükteki
+    hiçbir adı anmayan genel bir not her zaman gösterilir.
+
+    Sözlük anahtarı büyük/küçük harf duyarsız eşleşir ("consort" terimi); çok sözcüklü bir addan
+    alınan parça ise yalnızca BÜYÜK harfle, yani ad olarak geçtiğinde sayılır. Gerçek üretim ölçümü
+    (knh-3, Aralık 2026): "lady", "consort", "book", "general", "apothecary" gibi parçalar metinde
+    küçük harfle hemen her yerde geçtiği için onlara bağlı notlar (291 token'lık seri adı notu,
+    shogi notu, Gyokuyou'nun unvanı...) ilgisiz parçalara da giriyordu. Bu kural 11 gerçek parçada
+    not bağlamını ~%20 küçülttü; düşen her notun metinde gerçekten karşılığı yoktu."""
     note_cf = _fold(note)
-    mentioned = [a for a in anchors if _key_in(note_cf, a)]
-    return not mentioned or any(_key_in(source_cf, a) for a in mentioned)
+    mentioned_full = [a for a in full if _key_in(note_cf, a)]
+    mentioned_parts = [a for a in parts if _key_in(note_cf, a)]
+    if not mentioned_full and not mentioned_parts:
+        return True
+    source_cf = _fold(source_text)
+    return (any(_key_in(source_cf, a) for a in mentioned_full)
+            or any(_part_in(source_text, a) for a in mentioned_parts))
 
 
 def relevant_entries(entries: dict, source_text: str | None) -> dict:
@@ -303,10 +331,17 @@ def hitap_lines(memory: dict, source_text: str | None = None) -> list:
     return lines
 
 
-def build_context(memory: dict, source_text: str | None = None) -> str:
+def build_context(memory: dict, source_text: str | None = None, include_story: bool = True,
+                  include_notes: bool = True) -> str:
     """
     Hafızayı translate/review prompt'larına eklenecek context string'e dönüştür.
     Boşsa boş string döner. source_text verilirse hitap tablosu o metne göre süzülür.
+    include_story=False: önceki cilt özeti, stil notu ve bölüm özetleri eklenmez. Gözden geçirme
+    (refine) ad/terim/ilişki hatası arar, akışı yeniden kurmaz; bu bölümler onun isteğini girdi
+    sınırının (ITPM 7000) üstüne çıkarıp adımı sessizce atlatıyordu (knh-3, Aralık 2026).
+    include_notes=False: seri notları da eklenmez. Notlar çevirmenin terim seçimleri içindir ve
+    gözden geçirme isteğinin en büyük kalemiydi (knh-3'te parça başına ~1.200 token); gözden geçirme
+    yalnızca dört somut hata türünü arar, düzelttiği cümlede ilk çevirinin terimlerine uyar.
     """
     hitap = hitap_lines(memory, source_text)
     # source_text verildiğinde (çevrilecek parça) yalnızca o metinde geçen karakter/terim
@@ -315,12 +350,13 @@ def build_context(memory: dict, source_text: str | None = None) -> str:
     # sınırına (8000; istem + yanıt payı) hiçbir anahtarda sığmadı ve çeviri saatlerce durdu.
     chars = relevant_entries(memory.get("characters"), source_text)
     terms = relevant_entries(memory.get("terms"), source_text)
-    notes = list(memory.get("series_notes") or [])
+    notes = list(memory.get("series_notes") or []) if include_notes else []
     if source_text is not None and notes:
-        source_cf, anchors = _fold(source_text), _note_anchors(memory)
-        notes = [n for n in notes if _note_relevant(n, source_cf, anchors)]
-    if not any([chars, terms, memory.get("style_notes"), memory.get("summaries"),
-                notes, hitap, memory.get("onceki_cilt")]):
+        anchor_full, anchor_parts = _note_anchor_sets(memory)
+        notes = [n for n in notes if _note_relevant(n, source_text, anchor_full, anchor_parts)]
+    story = include_story and any([memory.get("style_notes"), memory.get("summaries"),
+                                   memory.get("onceki_cilt")])
+    if not any([chars, terms, notes, hitap, story]):
         return ""
 
     parts = ["=== ÇEVİRİ HAFIZASI ==="]
@@ -346,14 +382,14 @@ def build_context(memory: dict, source_text: str | None = None) -> str:
         for line in hitap:
             parts.append(f"  - {line}")
 
-    if memory.get("onceki_cilt"):
+    if include_story and memory.get("onceki_cilt"):
         prev = memory["onceki_cilt"]
         parts.append(f"Önceki cilt ({prev.get('slug', '')}) özeti: {prev.get('ozet', '')}")
 
-    if memory.get("style_notes"):
+    if include_story and memory.get("style_notes"):
         parts.append(f"Stil: {memory['style_notes']}")
 
-    if memory.get("summaries"):
+    if include_story and memory.get("summaries"):
         parts.append("Önceki bölümler:")
         for s in memory["summaries"]:
             parts.append(f"  - {s}")
