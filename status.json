@@ -5,7 +5,7 @@
   "branch": "book/knh-3",
   "source_type": "epub",
   "total": 23,
-  "completed": 18,
+  "completed": 19,
   "current_chapter": "Chapter 18: The Hunt (Part Two)",
   "started_at": "2026-12-22T23:14:26.632828+00:00",
   "queue_mode": true,
@@ -154,6 +154,6 @@
   },
   "source_name": "knh-03",
   "intake": "gemini",
-  "updated_at": "2026-12-24T10:46:21.088125+00:00",
+  "updated_at": "2026-12-24T10:47:25.464048+00:00",
   "library_series": "kusuriya"
 }
