@@ -22,6 +22,7 @@ için few-shot desteği için translate.py'ye dokunmak gerekmedi.
 
 import json
 import os
+import re
 
 from . import fewshot
 
@@ -39,8 +40,52 @@ def _load_entries() -> list:
     return data.get("entries", [])
 
 
-def _build_pitfalls_block() -> str:
+# Parçaya göre süzme (Aralık 2026). Liste her isteğe tamamen giriyordu (~1.300 token); 800-1.000
+# kelimelik bir parçada 29 kayıttan çoğu zaman 3-6'sının kalıbı geçiyor. Ölçüm (knh-3'ün 43 parçası):
+# ortalama ~370 token kalıyor. Kural bilerek gevşek, yani kaçırmaktansa fazla gösterir: kalıbın
+# 4+ harfli anlamlı sözcüklerinden HERHANGİ biri (ekleriyle: glance → glanced, neigh → neighing)
+# metinde geçiyorsa kayıt gösterilir; süzülecek sözcüğü olmayan kalıp ("let (oneself) go",
+# "Boy!") her zaman gösterilir. Parantez içi açıklamalar ve yer tutucular (X, someone) sayılmaz.
+_PATTERN_STOP = {"someone", "someone's", "oneself", "their", "this", "that", "with", "from", "into",
+                 "what's"}
+
+
+def _pattern_stems(alternative: str) -> list:
+    alternative = re.sub(r"\([^)]*\)", " ", alternative)
+    stems = []
+    for w in re.findall(r"[A-Za-z][A-Za-z'’-]*", alternative):
+        w = w.lower().strip("'’")
+        if len(w) < 4 or w in _PATTERN_STOP:
+            continue
+        for suffix in ("ing", "ed", "es", "s"):
+            if w.endswith(suffix) and len(w) - len(suffix) >= 4:
+                w = w[: -len(suffix)]
+                break
+        stems.append(w)
+    return stems
+
+
+def entry_relevant(pattern: str, source_words: set) -> bool:
+    """Kayıt bu metinle ilgili mi (bkz. yukarıdaki not). source_words: metnin küçük harfli sözcükleri."""
+    alternatives = [a for a in (pattern or "").split(" / ") if a.strip()] or [pattern or ""]
+    for alt in alternatives:
+        stems = _pattern_stems(alt)
+        if not stems:
+            return True
+        if any(word.startswith(stem) for stem in stems for word in source_words):
+            return True
+    return False
+
+
+def source_words(text: str) -> set:
+    return set(re.findall(r"[a-z][a-z'’-]*", (text or "").lower()))
+
+
+def _build_pitfalls_block(source_text: str | None = None) -> str:
     entries = _load_entries()
+    if source_text is not None:
+        words = source_words(source_text)
+        entries = [e for e in entries if entry_relevant(e.get("pattern", ""), words)]
     if not entries:
         return ""
 
@@ -64,12 +109,12 @@ def _build_pitfalls_block() -> str:
     return "\n".join(lines)
 
 
-def build_context() -> str:
+def build_context(source_text: str | None = None) -> str:
     """
     common_pitfalls.json'daki genel tuzakları (ve varsa fewshot.json'daki
     örnek çevirileri), sistem prompt'una eklenecek okunabilir bir blok
     olarak döner. İkisi de yoksa/boşsa "" döner (çağıran taraf zaten
-    falsy kontrolü yapıyor).
+    falsy kontrolü yapıyor). source_text verilirse tuzaklar o metne göre süzülür.
     """
-    blocks = [b for b in (_build_pitfalls_block(), fewshot.build_context()) if b]
+    blocks = [b for b in (_build_pitfalls_block(source_text), fewshot.build_context()) if b]
     return "\n\n".join(blocks)

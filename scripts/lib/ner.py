@@ -58,7 +58,9 @@ def extract_from_source(source_text: str, clients: list, key_index: list) -> set
     Küçük harf set döner.
     """
     sample = representative_sample(source_text)
-    result = gc.call(clients, key_index, _SOURCE_NER_SYSTEM, sample, temperature=0.1)
+    # Yanıt bir ad listesi (birkaç yüz token): model takılırsa kayıp bu küçük payla sınırlı kalır;
+    # sığmazsa gc.call tam payla bir kez daha dener.
+    result = gc.call(clients, key_index, _SOURCE_NER_SYSTEM, sample, temperature=0.1, max_out=1024)
     time.sleep(1)
 
     entities = set()

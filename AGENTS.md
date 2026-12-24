@@ -160,16 +160,34 @@ yeni bir dersi bulunca buraya ekle.
   (salt okunur).
 - Repo içeriğine (dosya, commit, PR başlığı/gövdesi, yorum) repo sahibinin kişisel adı
   yazılmaz; bunun yerine "repo sahibi" denir.
-- Groq: `qwen/qwen3.8-27b` (preview), free planda TPM tavanı ~8K (prompt+completion).
-  `GROQ_API_KEY_1..4` dört AYRI hesaptır. Few-shot/prompt eklerken token bütçesine dikkat: knh-3'te
-  çeviri istemi ~6,2K token (kurallar ~1,5K, pitfalls+fewshot ~1,3K, seri notları ~1,3K, özetler ~0,6K,
-  parça ~1,1K); yanıta ~1,7K kalıyor. 413 (istek tek başına sınırdan büyük: küçült) ile 429 (dakikalık
-  ya da günlük pay dolu: bekle) iletilerinin ikisinde de "tokens per minute" geçer; ayrım sayılarla
-  yapılır (`groq_client._is_too_large_error`: Requested > Limit). Eskiden 429 da "çok büyük" sayılıyor,
-  zincir saniyeler içinde kopuyordu.
-  Hafıza bağlamı ve korunan adlar parça başına süzülür (`memory.build_context(source_text=parça)`,
-  `ner.build_protected_str(..., source_text=parça)`); bölümün ya da kitabın tamamını prompta
-  koyma (knh-02'de 8 bin karakterlik bağlam yüzünden çeviri saatlerce durmuştu).
+- Groq: `qwen/qwen3.8-27b` (preview). `GROQ_API_KEY_1..8` AYRI hesaplardır (kod 8'e kadar okur;
+  iş akışları 1..6'yı aktarır, yeni anahtar eklerken ikisine de bak). Hesap başına paylar (logdaki
+  413/429 iletilerinden, Aralık 2026): TPD 200K/gün; dakikalık pay çoğu hesapta ikiye ayrık: ITPM 7000
+  (yalnızca istem) ve OTPM 1000 (üretilen yanıt), bazı hesaplarda birleşik TPM 8000.
+  - ITPM 413: istem tek başına büyük; anahtar gezmek ya da yanıt payını küçültmek boşa istek harcar,
+    `gc.call` hemen vazgeçer, çağıran parçayı böler.
+  - OTPM 413: istek büyük değil, hesap o dakika meşgul ("Requested" yanıt payıyla değişmez, aynı
+    istek az sonra geçer). Key 60 sn dinlendirilip başka hesaba geçilir; pay ancak dinlenmiş
+    hesaplarda da sürerse küçülür.
+  - 413 (istek büyük) ile 429 (dakikalık/günlük pay dolu: bekle) iletilerinin ikisinde de "tokens per
+    minute" geçer; ayrım sayılarla yapılır (`_is_too_large_error`: Requested > Limit).
+  Bütçe (knh-3, Qwen tokenizer; Groq ~%10 fazla sayar): çeviri istemi ort. ~4,6K / en çok ~5,5K,
+  gözden geçirme istemi ort. ~4,3K / en çok ~5,0K. Prompta bir şey eklerken ITPM 7000'i aşmadığını
+  ölç: istemi gerçek parçalarla kur (`gc.call`'ı yakalayan sahte fonksiyonla), Qwen tokenizer'ıyla
+  say (dashscope paketindeki `qwen.tiktoken` + `tiktoken`). Eskiden gözden geçirme ~7,5K'ya çıkıp
+  neredeyse her parçada sessizce atlanıyordu.
+  - Parça hedefi `translate.CHUNK_TARGET_WORDS` (1000; eskiden 4500 ve her parça çalışırken 2-3 kez
+    yarılanıyordu). Eski hedefle bölünmüş parçalar `queue_worker._resplit_oversized` ile istek
+    atılmadan yeniden bölünür. Daha büyük hedef (1200) en büyük parçalarda ITPM'e dayanıyor.
+  - Tuzak listesi (`pitfalls.build_context(source_text=parça)`) ve seri notları parçada geçenlere
+    göre süzülür; hafıza bağlamı ve korunan adlar da (`memory.build_context(source_text=parça)`,
+    `ner.build_protected_str(..., source_text=parça)`). Bölümün ya da kitabın tamamını prompta
+    koyma (knh-02'de 8 bin karakterlik bağlam yüzünden çeviri saatlerce durmuştu).
+  - Gözden geçirme (`refine_translation`) hikâyesiz ve notsuz bağlamla çalışır
+    (`include_story=False, include_notes=False`) ve metni yeniden yazmaz: "TAMAM" ya da ESKİ/YENİ
+    düzeltme çiftleri döner, kod her birini çeviride tek bir yerde bulursa uygular
+    (`translate.apply_review`). Kapatmak için repo değişkeni `REFINE=0` (kelime başına ~5 token
+    kazandırır, kaliteden verir).
 - Kitap dalında çalışan iş akışları `scripts`, `series` ve `requirements.txt`'yi main'den alır;
   seri dosyası `EPTRAN_SERIES_DIR` ile okunur (`lib/series.series_dir`). Yeni bir dal iş akışı
   eklersen ikisini de ayarla.
