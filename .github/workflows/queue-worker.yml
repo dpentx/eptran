@@ -62,7 +62,7 @@ jobs:
         run: |
           git fetch origin main
           mkdir -p "$RUNNER_TEMP/main-code"
-          git archive FETCH_HEAD scripts series requirements.txt | tar -x -C "$RUNNER_TEMP/main-code"
+          git archive FETCH_HEAD scripts series requirements.txt requirements-worker.txt | tar -x -C "$RUNNER_TEMP/main-code"
           echo "MAIN_CODE=$RUNNER_TEMP/main-code" >> "$GITHUB_ENV"
           # Seri sözlükleri de main'den: dalın series/ kopyası dal açıldığı anki eski sürüm (bkz. lib/series.py).
           echo "EPTRAN_SERIES_DIR=$RUNNER_TEMP/main-code/series" >> "$GITHUB_ENV"
@@ -72,8 +72,10 @@ jobs:
         with:
           python-version: "3.11"
 
+      # İşçi yalnızca hafif paketleri kurar (bkz. requirements-worker.txt); tam liste her koşuda
+      # ~15 sn sürüyordu (pymupdf, pdfplumber, google-genai yalnızca yükleme aşamasında gerekli).
       - name: Install dependencies
-        run: pip install -r "$MAIN_CODE/requirements.txt"
+        run: pip install -r "$MAIN_CODE/requirements-worker.txt"
 
       - name: Configure git
         run: |
