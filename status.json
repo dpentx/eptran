@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 23,
   "completed": 20,
-  "current_chapter": "Chapter 19: The Hunt (Part Three)",
+  "current_chapter": "Epilogue",
   "started_at": "2026-12-22T23:14:26.632828+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -154,6 +154,6 @@
   },
   "source_name": "knh-03",
   "intake": "gemini",
-  "updated_at": "2026-12-24T11:08:08.657560+00:00",
+  "updated_at": "2026-12-24T11:09:04.564144+00:00",
   "library_series": "kusuriya"
 }
