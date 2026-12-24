@@ -154,12 +154,12 @@
   },
   "source_name": "knh-03",
   "intake": "gemini",
-  "updated_at": "2026-12-24T18:41:27.679829+00:00",
+  "updated_at": "2026-12-24T18:41:31.632044+00:00",
   "library_series": "kusuriya",
   "review_status": "completed",
   "review_total": 23,
   "review_completed": 23,
   "review_current": "",
-  "convert_status": "running",
+  "convert_status": "completed",
   "epub_output": "output/knh-3/knh-3_tr.epub"
 }
