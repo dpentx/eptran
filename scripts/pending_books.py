@@ -351,7 +351,9 @@ def _clone_url() -> str:
 
 def prepare(work: str) -> None:
     url = _clone_url()
-    if _run(["git", "ls-remote", "--heads", url, BRANCH], check=False):
+    # Tam ref adı: "bekleyenler" deseni ls-remote'ta sondan eşleşir ve "koreader/bekleyenler" gibi
+    # başka bir dalı da bulur (ilk canlı çalıştırmada böyle oldu, klon "dal yok" diye düştü).
+    if _run(["git", "ls-remote", url, f"refs/heads/{BRANCH}"], check=False):
         _run(["git", "clone", "--quiet", "--depth", "1", "--branch", BRANCH, url, work])
     else:
         os.makedirs(work, exist_ok=True)
