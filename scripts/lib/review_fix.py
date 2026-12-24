@@ -346,9 +346,24 @@ def fix_text(text: str, clients: list, key_index: list, memory: dict,
                     print(f"    düzeltiliyor (tutarsız terim varyantı): "
                           f"{list(consistency_issues.keys())[:3]}")
                 term_map = _relevant_term_map(cleaned, memory)
-                fixed = fix_paragraph(cleaned, whitelist, truly_bad,
-                                      clients, key_index, term_map,
-                                      consistency_issues)
+                try:
+                    fixed = fix_paragraph(cleaned, whitelist, truly_bad,
+                                          clients, key_index, term_map,
+                                          consistency_issues)
+                except gc.AllKeysLockedError:
+                    # Anahtarlar kilitli: bu ana kadar işlenen paragraflar kaybolmasın. Eskiden checkpoint
+                    # yalnızca zaman bütçesi dolunca yazılıyordu; kilit beklemesinden sonra
+                    # (review._review_waiting_for_locks) ya da queue-retry ile sürdürülünce dosya BAŞTAN
+                    # taranıyor, düzeltilmiş paragraflar yeniden modele gidiyordu (knh-3, 24 Aralık: 8. dosya
+                    # kilitten sonra iki kez 0. paragraftan başladı, aynı düzeltmeler yeniden istendi).
+                    # Bu paragraf işlenmedi: checkpoint onu yeniden dener. Dosya git'e bir sonraki
+                    # commit'le girer (git_push "git add -A" yapar; "paused" yolunda write_status).
+                    if checkpoint_path:
+                        _save_checkpoint(checkpoint_path, idx, result)
+                        print(f"    Anahtarlar kilitli: {idx}/{len(paragraphs)} paragraf işlendi, "
+                              f"checkpoint kaydedildi.")
+                    dictionary.flush()
+                    raise
                 result.append(fixed)
                 fixed_count += 1
 
