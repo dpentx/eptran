@@ -129,3 +129,34 @@ class ReviewCheckpointOnLockTest(unittest.TestCase):
                                                fname="008.txt", sleep=lambda s: None, now=lambda: now[0])
         self.assertTrue(out[1])
         self.assertEqual(self.sent, ["Bir ENG.", "İki ENG.", "Üç ENG."])   # her paragraf bir kez
+
+
+class ReviewTimeBudgetChainTest(unittest.TestCase):
+    """Zaman bütçesi dolunca review kendini yeniden tetikler; eskiden durum "running" kalıp 6 saatlik
+    taramayı (ve sıradaki kitap da onu) bekliyordu."""
+
+    def test_butce_dolunca_paused_yazip_kendini_tetikler(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        os.makedirs(os.path.join(tmp.name, "output", "knh-x"))
+        for name in ("001_knh-x.txt", "002_knh-x.txt"):
+            with open(os.path.join(tmp.name, "output", "knh-x", name), "w", encoding="utf-8") as f:
+                f.write("# Chapter\n\nBölüm\n\nMetin.\n")
+        cwd = os.getcwd()
+        os.chdir(tmp.name)
+        self.addCleanup(os.chdir, cwd)
+        written, triggered = [], []
+        status = {"status": "completed", "book": "knh-x", "review_status": "paused", "review_completed": 1}
+        with mock.patch.object(review, "read_status", return_value=status), \
+                mock.patch.object(review, "write_status", side_effect=lambda s, label="": written.append(dict(s))), \
+                mock.patch.object(review.gc, "get_clients", return_value=[]), \
+                mock.patch.object(review.mem, "load", return_value={}), \
+                mock.patch.object(review, "review_file", return_value=False) as review_file, \
+                mock.patch.object(review, "trigger_workflow",
+                                  side_effect=lambda wf, **kw: triggered.append((wf, kw))), \
+                mock.patch.object(review, "current_branch", return_value="book/knh-x"):
+            review.main()
+        self.assertEqual(review_file.call_count, 1)            # 1. dosya atlandı, 2.'de bütçe doldu
+        self.assertEqual(written[-1]["review_status"], "paused")
+        self.assertEqual(written[-1]["review_completed"], 1)
+        self.assertEqual(triggered, [("review.yml", {"branch": "book/knh-x"})])
