@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 26,
   "completed": 0,
-  "current_chapter": "",
+  "current_chapter": "Prologue",
   "started_at": "2026-12-24T15:30:53.199185+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -178,6 +178,6 @@
       "shio-karai": "tuzlu-acı"
     }
   },
-  "updated_at": "2026-12-24T15:30:53.662587+00:00",
+  "updated_at": "2026-12-24T15:31:36.742036+00:00",
   "library_series": "kusuriya"
 }
