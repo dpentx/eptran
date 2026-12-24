@@ -512,7 +512,8 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
 
 def refine_translation(source_text: str, translation: str, clients: list,
                        key_index: list, chapter_title: str,
-                       memory_ctx: str = "", protected_str: str = "") -> str:
+                       memory_ctx: str = "", protected_str: str = "",
+                       model: str | None = None, dry_run: bool = False) -> str:
     """
     İlk çeviriyi kaynakla KARŞILAŞTIRIP gözden geçiren, AYRI ve ODAKLI
     bir ikinci geçiş. translate_chapter()'ın hemen ardından çağrılır.
@@ -583,12 +584,17 @@ def refine_translation(source_text: str, translation: str, clients: list,
 
     user_msg = f"KAYNAK:\n{source_text}\n\nİLK ÇEVİRİ:\n{translation}"
 
+    model = model or gc.MODEL
+    # Qwen'de reasoning_effort="none": "low" ile model ilk canlı denemede (knh-3, 24 Aralık 10:17) 2048
+    # ve 3500 token'ı görünmez akıl yürütmeye harcayıp tek satır yanıt yazamadı (~14 bin token boşa).
+    # gpt-oss ailesi akıl yürütmeyi kapatamıyor: en düşük ayar ve ona yer bırakan pay.
+    qwen = model.startswith("qwen/")
     try:
-        # reasoning_effort="none": "low" ile model ilk canlı denemede (knh-3, 24 Aralık 10:17) 2048 ve
-        # 3500 token'ı görünmez akıl yürütmeye harcayıp tek satır yanıt yazamadı (~14 bin token boşa).
         # retries=0: opsiyonel adım; bir kez daha da olmazsa vazgeçilir, çeviri zaten hazır.
-        reply = gc.call(clients, key_index, system_msg, user_msg,
-                        temperature=0.1, reasoning_effort="none", max_out=REVIEW_MAX_OUT, retries=0)
+        reply = gc.call(clients, key_index, system_msg, user_msg, temperature=0.1,
+                        reasoning_effort="none" if qwen else "low",
+                        max_out=REVIEW_MAX_OUT if qwen else REVIEW_MAX_OUT_REASONING,
+                        retries=0, model=model)
     except gc.AllKeysLockedError:
         # Bu adım opsiyonel bir İYİLEŞTİRME — ana çeviri zaten başarıyla
         # tamamlanmıştı, keyler kilitliyse burada run'ı durdurmuyoruz,
@@ -604,18 +610,49 @@ def refine_translation(source_text: str, translation: str, clients: list,
     if problem:
         print(f"    Uyarı: gözden geçirme yanıtı kullanılamadı ({problem}), orijinal çeviri korunuyor.")
         return translation
+    if dry_run:
+        _log_dry_run(translation, reply, applied, missed, model)
+        return translation
     if applied or missed:
         print(f"    Gözden geçirme {applied} düzeltme uyguladı"
               + (f", {missed} düzeltme çeviride bulunamadı (atlandı)." if missed else "."))
     return refined
 
 
-def refine_enabled(env=None) -> bool:
-    """Parça başına gözden geçirme açık mı? Varsayılan açık; repo değişkeni REFINE=0 kapatır.
+def _log_dry_run(translation: str, reply: str, applied: int, missed: int, model: str) -> None:
+    """Kuru mod (REFINE=dry): önerilen düzeltmeler uygulanmaz, değerlendirilebilsin diye loga yazılır.
+    Loga yalnızca Türkçe çeviri cümleleri girer (İngilizce kaynak değil)."""
+    print(f"    [kuru] {model}: {applied} düzeltme önerdi"
+          + (f", {missed} tanesi çeviride bulunamadı" if missed else "") + " — UYGULANMADI.")
+    for old, new in _FIX_RE.findall((reply or "").strip())[:MAX_DRY_RUN_LOG]:
+        print(f"      ESKİ: {old.strip()[:160]}")
+        print(f"      YENİ: {new.strip()[:160]}")
+
+
+def refine_mode(env=None) -> str:
+    """Parça başına gözden geçirme: "apply" (varsayılan), "off" (REFINE=0) ya da "dry" (REFINE=dry:
+    önerileri yalnızca loga yazar, uygulamaz; başka bir gözden geçirme modelini denemek için).
     Gözden geçirme kaynağı ve çeviriyi yeniden okuduğu için kelime başına ~5 token ekler (knh-3
-    ölçümü: çeviri ~6,8, gözden geçirme ~4,9); kapatmak aynı günlük payla ~%70 daha çok metin demek."""
+    ölçümü: çeviri ~6,7, gözden geçirme ~4,9); çeviriyle aynı modeldeyse aynı günlük paydan yer."""
     env = os.environ if env is None else env
-    return str(env.get("REFINE", "")).strip().lower() not in ("0", "false", "no", "off", "kapali", "kapalı")
+    value = str(env.get("REFINE", "")).strip().lower()
+    if value in ("0", "false", "no", "off", "kapali", "kapalı"):
+        return "off"
+    if value in ("dry", "kuru", "log"):
+        return "dry"
+    return "apply"
+
+
+def refine_enabled(env=None) -> bool:
+    return refine_mode(env) != "off"
+
+
+def review_model(env=None) -> str:
+    """Gözden geçirme modeli: repo değişkeni REVIEW_MODEL (örn. openai/gpt-oss-120b), yoksa çeviri
+    modeli. Groq'ta paylar model başına olduğu için başka bir model çevirinin günlük payından yemez;
+    o zaman çağıran ayrı bir istemci listesi kullanmalı (gc.get_clients, kilitler listeye bağlı)."""
+    env = os.environ if env is None else env
+    return str(env.get("REVIEW_MODEL", "")).strip() or gc.MODEL
 
 
 # Gözden geçirme yanıtı (Aralık 2026). Eskiden model çevirinin TAMAMINI yeniden yazıyordu: sorun
@@ -623,6 +660,8 @@ def refine_enabled(env=None) -> bool:
 # aşıp adım çoğu parçada sessizce atlanıyordu. Artık yalnızca düzeltmeler gelir ve kodla uygulanır:
 # hiçbir cümle kazara değişmez, bulunamayan düzeltme atlanır, çeviri hiçbir koşulda kaybolmaz.
 REVIEW_MAX_OUT = 2048  # "TAMAM" ya da birkaç düzeltme çifti; model takılırsa kayıp bununla sınırlı
+REVIEW_MAX_OUT_REASONING = 3072  # akıl yürütmesi kapatılamayan modeller (gpt-oss) için
+MAX_DRY_RUN_LOG = 5
 MAX_REVIEW_FIXES = 25
 # Satır başında "1." / "-" ya da **kalın** yazılmış etiketler de kabul edilir (model bazen öyle yazıyor).
 _LABEL = r"[ \t]*(?:[-*>]+|\d+[.)])?[ \t]*[*_]*(?:{})[*_]*[ \t]*:[*_]*[ \t]*"

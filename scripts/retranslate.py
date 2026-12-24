@@ -91,9 +91,11 @@ class Translator:
 
     def __init__(self, clients, key_index, deadline: float):
         self.clients, self.key_index, self.deadline = clients, key_index, deadline
-        from translate import refine_enabled, refine_translation, translate_chapter
+        from translate import refine_mode, refine_translation, review_model, translate_chapter
         self._translate, self._refine = translate_chapter, refine_translation
-        self._refine_on = refine_enabled()
+        self._refine_mode, self._review_model = refine_mode(), review_model()
+        self._refine_on = self._refine_mode != "off"
+        self._review_clients = None
 
     def _call(self, fn, *args, **kw):
         while True:
@@ -121,9 +123,15 @@ class Translator:
         if not self._refine_on:
             return out
         try:
-            out = self._refine(text, out, self.clients, self.key_index, title,
+            clients, key_index = self.clients, self.key_index
+            if self._review_model != gc.MODEL:  # ayrı model: ayrı pay ve kilit durumu
+                if self._review_clients is None:
+                    self._review_clients = (gc.get_clients(quiet=True), [0])
+                clients, key_index = self._review_clients
+            out = self._refine(text, out, clients, key_index, title,
                                memory_ctx=review_ctx if review_ctx is not None else memory_ctx,
-                               protected_str=protected)
+                               protected_str=protected, model=self._review_model,
+                               dry_run=self._refine_mode == "dry")
         except Exception as e:  # gözden geçirme opsiyonel: çeviri kaybolmasın
             print(f"    Uyarı: gözden geçirme atlandı ({e}).")
         return out

@@ -271,6 +271,60 @@ class RefineSwitchTest(unittest.TestCase):
         self.assertEqual(t.chunk("Ch", "text", "", "", 0, 1, ""), "çeviri")
 
 
+class ReviewModelTest(unittest.TestCase):
+    """Gözden geçirme başka bir modelle (ayrı günlük pay) ve kuru modda (yalnızca log) çalışabilir."""
+
+    def setUp(self):
+        self.calls = []
+        self._call = gc.call
+
+        def fake_call(clients, key_index, system_msg, user_msg, **kw):
+            self.calls.append(kw)
+            return "ESKİ: Kimse içeri girmedi.\nYENİ: Herkes içeri girdi."
+        gc.call = fake_call
+
+    def tearDown(self):
+        gc.call = self._call
+
+    def test_mod_ve_model_degiskenleri(self):
+        self.assertEqual(translate.refine_mode({}), "apply")
+        self.assertEqual(translate.refine_mode({"REFINE": "0"}), "off")
+        self.assertEqual(translate.refine_mode({"REFINE": "dry"}), "dry")
+        self.assertEqual(translate.review_model({}), gc.MODEL)
+        self.assertEqual(translate.review_model({"REVIEW_MODEL": " openai/gpt-oss-120b "}),
+                         "openai/gpt-oss-120b")
+
+    def test_kuru_mod_uygulamaz_loga_yazar(self):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            out = translate.refine_translation("Nobody came in.", TRANSLATION, [], [0], "Ch",
+                                               dry_run=True)
+        self.assertEqual(out, TRANSLATION)
+        self.assertIn("UYGULANMADI", buf.getvalue())
+        self.assertIn("YENİ: Herkes içeri girdi.", buf.getvalue())
+
+    def test_akil_yurutmesi_kapanmayan_model_icin_ayar(self):
+        translate.refine_translation("x", TRANSLATION, [], [0], "Ch", model="openai/gpt-oss-120b")
+        kw = self.calls[-1]
+        self.assertEqual(kw["model"], "openai/gpt-oss-120b")
+        self.assertEqual(kw["reasoning_effort"], "low")
+        self.assertEqual(kw["max_out"], translate.REVIEW_MAX_OUT_REASONING)
+        translate.refine_translation("x", TRANSLATION, [], [0], "Ch")
+        self.assertEqual((self.calls[-1]["model"], self.calls[-1]["reasoning_effort"]), (gc.MODEL, "none"))
+
+    def test_model_istege_gider(self):
+        log = []
+        cl = [{"client": FakeClient([ok()], log, 1), "locked_until": 0, "id": 1}]
+        gc.call = self._call
+        sent = []
+        orig_create = cl[0]["client"].create
+        cl[0]["client"].chat.completions.create = lambda **kw: sent.append(kw["model"]) or orig_create(**kw)
+        gc.call(cl, [0], "s", "u", model="openai/gpt-oss-120b")
+        self.assertEqual(sent, ["openai/gpt-oss-120b"])
+
+
 class ResplitTest(unittest.TestCase):
     def setUp(self):
         self._run = qw.subprocess.run
