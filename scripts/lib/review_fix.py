@@ -354,7 +354,7 @@ def fix_text(text: str, clients: list, key_index: list, memory: dict,
                     # Anahtarlar kilitli: bu ana kadar işlenen paragraflar kaybolmasın. Eskiden checkpoint
                     # yalnızca zaman bütçesi dolunca yazılıyordu; kilit beklemesinden sonra
                     # (review._review_waiting_for_locks) ya da queue-retry ile sürdürülünce dosya BAŞTAN
-                    # taranıyor, düzeltilmiş paragraflar yeniden modele gidiyordu (knh-3, 24 Aralık: 8. dosya
+                    # taranıyor, düzeltilmiş paragraflar yeniden modele gidiyordu (knh-3, 24 Aralık: 9. dosya
                     # kilitten sonra iki kez 0. paragraftan başladı, aynı düzeltmeler yeniden istendi).
                     # Bu paragraf işlenmedi: checkpoint onu yeniden dener. Dosya git'e bir sonraki
                     # commit'le girer (git_push "git add -A" yapar; "paused" yolunda write_status).
