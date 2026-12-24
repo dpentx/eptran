@@ -119,13 +119,14 @@ _MIN_MAX_COMPLETION_TOKENS = 1024
 _TOKEN_NUMBERS_RE = re.compile(r"Limit\s+(\d+)(?:,\s*Used\s+(\d+))?,\s*Requested\s+~?(\d+)")
 _FIT_MARGIN = 64  # sohbet şablonu vb. için pay
 
-# OTPM 413'ü "istek büyük" değil "hesap bu dakika meşgul" demek (knh-3 logları, 24 Aralık 2026):
-# Requested yanıt payıyla değişmiyor (aynı key'de 3500 ve 1750 payla ikisinde de 1123), anahtardan
-# anahtara ve dakikadan dakikaya değişiyor (1123 ... 2355) ve 3500 payla gelen istekler gün boyu
-# geçiyor. Yani pay küçültmek işe yaramaz; key bir dakika dinlendirilip başka hesaba geçilir. Aynı
-# istek dinlenmiş hesaplarda da takılırsa (OTPM_STRIKE_EXTRA) eski yola dönülür: pay küçülür.
+# OTPM 413 (knh-3 logları, 24 Aralık 2026): pay küçültmek işe yaramıyor (aynı key 3500 ve 1750 payla
+# ikisinde de "Requested 1123"), 3500 payla gelen istekler gün boyu geçiyor ve gözlenen her OTPM'de o
+# hesap aynı koşuda günlük payına (TPD) takıldı: günlük payı bitmek üzere olan hesabın işareti. Bir
+# dakika dinlenmek de yetmedi (09:47: aynı key üç dakika boyunca aynı "Requested 2938"). İlk OTPM'de
+# key bir dakika dinlenir, aynı key yine OTPM verirse günlük pay gibi uzun kilitlenir; diğer hesaplar
+# da kilitliyse çağrı AllKeysLockedError ile çıkar ve kuyruk kendini sonraya kurar.
 OTPM_COOLDOWN = 60  # saniye
-OTPM_STRIKE_EXTRA = 2
+OTPM_LONG_LOCK = 900  # saniye
 
 
 def _token_numbers(err):
@@ -177,16 +178,12 @@ def _shrunk_max_out(err, max_out: int) -> int:
     Groq bu modelde payı ikiye ayırıyor (knh-3 logları, 24 Aralık 2026): ITPM (yalnızca istem,
     Limit 7000) ve OTPM (yanıt, Limit 1000). ITPM'de yanıt payını küçültmek hiçbir şey değiştirmez
     (eskiden pay 3500'den 1432'ye beş adımda inip her adımda aynı 413'ü alıyordu): hemen vazgeçilir,
-    çağıran parçayı böler. OTPM'yi call() önce dinlendirerek çözer (bkz. OTPM_COOLDOWN); buraya ancak
-    o da tutmazsa gelinir ve pay orantılı küçültülür. Birleşik TPM'de Requested = istem + yanıt payı;
-    yeni pay istemin gerçek boyutundan hesaplanır."""
+    çağıran parçayı böler. OTPM buraya hiç gelmez: call() key'i dinlendirir (bkz. OTPM_COOLDOWN).
+    Birleşik TPM'de Requested = istem + yanıt payı; yeni pay istemin gerçek boyutundan hesaplanır."""
     bucket = _bucket(err)
     if bucket == "ITPM":
         return 0
     nums = _token_numbers(err)
-    if nums and bucket == "OTPM" and nums[2] > nums[0]:
-        fit = int(max_out * nums[0] / nums[2]) - _FIT_MARGIN
-        return fit if fit >= _MIN_MAX_COMPLETION_TOKENS else 0
     if nums and nums[2] > nums[0] and nums[2] >= max_out:
         fit = nums[0] - (nums[2] - max_out) - _FIT_MARGIN
         return fit if fit >= _MIN_MAX_COMPLETION_TOKENS else 0
@@ -269,11 +266,9 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
     # max_out: çağıranın beklediği yanıt boyutuna göre başlangıç payı (yoksa varsayılan). Model
     # takılıp (görünmez akıl yürütme döngüsü gibi) boşa token ürettiğinde kayıp bu payla sınırlı kalır;
     # yanıt sığmazsa bir kez tam payla yeniden denenir. shrunk: pay 413 yüzünden küçültüldü mü.
-    # otpm_strikes: bu çağrıda kaç kez "hesap bu dakika meşgul" (OTPM) alındı.
     max_out = min(int(max_out), _DEFAULT_MAX_COMPLETION_TOKENS) if max_out else _DEFAULT_MAX_COMPLETION_TOKENS
     max_out = max(max_out, _MIN_MAX_COMPLETION_TOKENS)
     shrunk = False
-    otpm_strikes = 0
     # no_think: model görünür hiçbir şey yazmadan payı bitirdiyse sonraki istek Qwen'in düşünmeyi
     # kapatan anahtarıyla gider (bkz. finish_reason == "length" dalı).
     no_think = False
@@ -310,6 +305,7 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 reasoning_effort=reasoning_effort,
             )
             key_index[0] = (idx + 1) % len(clients)
+            info.pop("otpm_strikes", None)
             choice = response.choices[0]
             raw = choice.message.content
             finish_reason = getattr(choice, "finish_reason", None)
@@ -396,12 +392,15 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                     # ve yanıt payını küçültmek boşa istek harcar. Çağıran böler / vazgeçer.
                     print(f"  Hata: istem girdi sınırını aşıyor (413{note}) — bu parça ATLANIYOR.")
                     return None
-                if _bucket(e) == "OTPM" and otpm_strikes < len(clients) + OTPM_STRIKE_EXTRA:
-                    otpm_strikes += 1
-                    info["locked_until"] = time.time() + OTPM_COOLDOWN
+                if _bucket(e) == "OTPM":
+                    # Pay küçültülmez (bkz. OTPM_COOLDOWN notu). Key'in ikinci OTPM'si: günlük payı
+                    # bitmek üzere, uzun kilitlenir. Başarılı yanıt sayacı sıfırlar.
+                    info["otpm_strikes"] = info.get("otpm_strikes", 0) + 1
+                    wait = OTPM_COOLDOWN if info["otpm_strikes"] == 1 else OTPM_LONG_LOCK
+                    info["locked_until"] = time.time() + wait
                     key_index[0] = (idx + 1) % len(clients)
-                    print(f"  Uyarı: key {info['id']} bu dakikanın yanıt payını doldurmuş (413{note}) — "
-                          f"{OTPM_COOLDOWN}s dinlendiriliyor, aynı payla başka hesaba geçiliyor.")
+                    print(f"  Uyarı: key {info['id']} yanıt payı sınırında (413{note}) — {wait}s "
+                          f"kilitlendi, aynı payla başka hesaba geçiliyor.")
                     continue
                 tried_at_this_size.add(idx)
                 now2 = time.time()
