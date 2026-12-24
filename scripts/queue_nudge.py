@@ -23,6 +23,8 @@ import os
 import subprocess
 import sys
 
+from lib import queue_state
+
 ACTIVE_STATES = {"queued", "in_progress", "waiting", "pending", "requested"}
 WATCHED_WORKFLOWS = ("queue-worker.yml", "queue-retry.yml")
 
@@ -62,7 +64,10 @@ def active_run_titles(repo: str, gh=_gh) -> list:
 
 
 def translation_running(status) -> bool:
-    return bool(status) and status.get("status") == "running" and bool(status.get("queue_mode"))
+    """Çevirisi süren ve bilerek durdurulmamış kitap (aynı parça art arda düşünce işçi kuyruğu
+    durdurur; dürtmek aynı hatayı tekrarlatırdı, bkz. lib/queue_state.py)."""
+    return (bool(status) and status.get("status") == "running" and bool(status.get("queue_mode"))
+            and not queue_state.halted(status))
 
 
 def chain_alive(branch: str, titles: list) -> bool:
