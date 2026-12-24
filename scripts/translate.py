@@ -584,9 +584,11 @@ def refine_translation(source_text: str, translation: str, clients: list,
     user_msg = f"KAYNAK:\n{source_text}\n\nİLK ÇEVİRİ:\n{translation}"
 
     try:
-        # retries=0: opsiyonel adım; tam payla bir deneme de kesilirse vazgeçilir, çeviri zaten hazır.
+        # reasoning_effort="none": "low" ile model ilk canlı denemede (knh-3, 24 Aralık 10:17) 2048 ve
+        # 3500 token'ı görünmez akıl yürütmeye harcayıp tek satır yanıt yazamadı (~14 bin token boşa).
+        # retries=0: opsiyonel adım; bir kez daha da olmazsa vazgeçilir, çeviri zaten hazır.
         reply = gc.call(clients, key_index, system_msg, user_msg,
-                        temperature=0.1, reasoning_effort="low", max_out=REVIEW_MAX_OUT, retries=0)
+                        temperature=0.1, reasoning_effort="none", max_out=REVIEW_MAX_OUT, retries=0)
     except gc.AllKeysLockedError:
         # Bu adım opsiyonel bir İYİLEŞTİRME — ana çeviri zaten başarıyla
         # tamamlanmıştı, keyler kilitliyse burada run'ı durdurmuyoruz,
@@ -620,7 +622,7 @@ def refine_enabled(env=None) -> bool:
 # olmasa bile ~1,6 bin token yanıt, istek de bağlam + kaynak + çeviri ile girdi sınırını (ITPM 7.000)
 # aşıp adım çoğu parçada sessizce atlanıyordu. Artık yalnızca düzeltmeler gelir ve kodla uygulanır:
 # hiçbir cümle kazara değişmez, bulunamayan düzeltme atlanır, çeviri hiçbir koşulda kaybolmaz.
-REVIEW_MAX_OUT = 2048  # akıl yürütme (reasoning_effort="low") + birkaç düzeltme
+REVIEW_MAX_OUT = 2048  # "TAMAM" ya da birkaç düzeltme çifti; model takılırsa kayıp bununla sınırlı
 MAX_REVIEW_FIXES = 25
 # Satır başında "1." / "-" ya da **kalın** yazılmış etiketler de kabul edilir (model bazen öyle yazıyor).
 _LABEL = r"[ \t]*(?:[-*>]+|\d+[.)])?[ \t]*[*_]*(?:{})[*_]*[ \t]*:[*_]*[ \t]*"

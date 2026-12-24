@@ -189,6 +189,7 @@ class RequestShapeTest(unittest.TestCase):
                                            memory_ctx="HAFIZA", protected_str="")
         call = self.calls[0]
         self.assertEqual(call["max_out"], translate.REVIEW_MAX_OUT)
+        self.assertEqual(call["reasoning_effort"], "none")  # "low" bütün payı düşünmeye harcadı
         self.assertIn("YANIT BİÇİMİ", call["system"])
         self.assertIn("TUZAKLAR[Nobody came ]", call["system"])
         self.assertIn("Herkes içeri girdi.", out)
