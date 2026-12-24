@@ -119,12 +119,12 @@ _MIN_MAX_COMPLETION_TOKENS = 1024
 _TOKEN_NUMBERS_RE = re.compile(r"Limit\s+(\d+)(?:,\s*Used\s+(\d+))?,\s*Requested\s+~?(\d+)")
 _FIT_MARGIN = 64  # sohbet şablonu vb. için pay
 
-# OTPM 413 (knh-3 logları, 24 Aralık 2026): pay küçültmek işe yaramıyor (aynı key 3500 ve 1750 payla
-# ikisinde de "Requested 1123"), 3500 payla gelen istekler gün boyu geçiyor ve gözlenen her OTPM'de o
-# hesap aynı koşuda günlük payına (TPD) takıldı: günlük payı bitmek üzere olan hesabın işareti. Bir
-# dakika dinlenmek de yetmedi (09:47: aynı key üç dakika boyunca aynı "Requested 2938"). İlk OTPM'de
-# key bir dakika dinlenir, aynı key yine OTPM verirse günlük pay gibi uzun kilitlenir; diğer hesaplar
-# da kilitliyse çağrı AllKeysLockedError ile çıkar ve kuyruk kendini sonraya kurar.
+# OTPM 413 (knh-3 logları, 24 Aralık 2026): hesabın son dakikalarda ürettiği yanıt token'ları. Pay
+# küçültmek işe yaramıyor (aynı key 3500 ve 1750 payla ikisinde de "Requested 1123"), yeni açılmış
+# key 5'te de görüldü (günlük payla ilgisi yok) ve bir dakikalık dinlenme çoğu zaman yetmiyor: değer
+# yavaş düşüyor (key 5: 2048 → 1846; 09:47'de bir key üç dakika boyunca aynı 2938). İlk OTPM'de key
+# bir dakika dinlenir, aynı key yine OTPM verirse uzun kilitlenir; diğer hesaplar da kilitliyse çağrı
+# AllKeysLockedError ile çıkar ve kuyruk kendini sonraya kurar.
 OTPM_COOLDOWN = 60  # saniye
 OTPM_LONG_LOCK = 900  # saniye
 
