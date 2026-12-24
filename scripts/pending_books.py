@@ -94,13 +94,21 @@ class GitHub:
         except Exception:
             return None
 
-    def download(self, path: str, ref: str, dest: str) -> None:
-        with open(dest, "wb") as f:
-            proc = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw+json",
-                                   f"repos/{self.repo}/contents/{path}?ref={ref}"], stdout=f,
-                                  stderr=subprocess.PIPE)
-        if proc.returncode != 0:
-            raise RuntimeError((proc.stderr or b"").decode(errors="replace").strip()[:300])
+    def download(self, path: str, ref: str, dest: str, urlopen=None) -> None:
+        """Dosyayı ham haliyle indirir (100 MB'a kadar). gh api burada kullanılamıyor: ikili yanıtı
+        metin sanıp çeviriyor ve "transform: short source buffer" ile düşüyor (ilk canlı çalıştırma)."""
+        from urllib.parse import quote
+        from urllib.request import Request
+        if urlopen is None:
+            from urllib.request import urlopen
+        url = (f"https://api.github.com/repos/{self.repo}/contents/{quote(path, safe='/')}"
+               f"?ref={quote(ref, safe='')}")
+        headers = {"Accept": "application/vnd.github.raw", "User-Agent": "eptran-pending-books"}
+        token = os.environ.get("GH_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        with urlopen(Request(url, headers=headers), timeout=120) as resp, open(dest, "wb") as f:
+            shutil.copyfileobj(resp, f)
 
 
 # ---------------------------------------------------------------- liste
