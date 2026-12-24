@@ -5,7 +5,7 @@
   "branch": "book/knh-04",
   "source_type": "epub",
   "total": 26,
-  "completed": 12,
+  "completed": 13,
   "current_chapter": "Chapter 12: Lantern Plant",
   "started_at": "2026-12-24T15:30:53.199185+00:00",
   "queue_mode": true,
@@ -178,6 +178,6 @@
       "shio-karai": "tuzlu-acı"
     }
   },
-  "updated_at": "2026-12-24T21:06:02.819756+00:00",
+  "updated_at": "2026-12-24T21:08:43.317495+00:00",
   "library_series": "kusuriya"
 }
