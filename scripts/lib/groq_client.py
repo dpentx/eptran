@@ -128,6 +128,14 @@ _FIT_MARGIN = 64  # sohbet şablonu vb. için pay
 OTPM_COOLDOWN = 60  # saniye
 OTPM_LONG_LOCK = 900  # saniye
 
+# Diğer hatalar (Aralık 2026): eskiden her biri 30 sn arayla SONSUZA dek aynı key'de yeniden deneniyordu.
+# Geçersiz/iptal edilmiş bir anahtar (401) ya da var olmayan model (404) işi 20 dakikalık zaman
+# aşımına kadar kilitler, kendini yeniden tetiklemeyen işçi zinciri koparırdı.
+AUTH_LOCK = 6 * 3600  # 401/403: o anahtar bu süre kullanılmaz, diğerlerine geçilir
+MAX_TRANSIENT_ERRORS = 5  # 5xx/ağ hatası: bu kadar denemeden sonra "sonra yeniden dene"
+TRANSIENT_RETRY_SECONDS = 300
+_ORG_RE = re.compile(r"org_[A-Za-z0-9]+")
+
 
 def _token_numbers(err):
     """Groq token hatasındaki (Limit, Used, Requested); yoksa None. Used yalnızca 429'da olur."""
@@ -269,6 +277,7 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
     max_out = min(int(max_out), _DEFAULT_MAX_COMPLETION_TOKENS) if max_out else _DEFAULT_MAX_COMPLETION_TOKENS
     max_out = max(max_out, _MIN_MAX_COMPLETION_TOKENS)
     shrunk = False
+    transient_errors = 0
     # no_think: model görünür hiçbir şey yazmadan payı bitirdiyse sonraki istek Qwen'in düşünmeyi
     # kapatan anahtarıyla gider (bkz. finish_reason == "length" dalı).
     no_think = False
@@ -438,5 +447,23 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 info["locked_until"] = time.time() + wait
                 key_index[0] = (idx + 1) % len(clients)
                 continue
-            print(f"Hata: {e} — 30s sonra tekrar deneniyor...")
+            status = getattr(e, "status_code", None)
+            detail = _ORG_RE.sub("org_…", str(e))[:300]
+            if status in (401, 403):
+                print(f"Key {info['id']} reddedildi ({status}: anahtar geçersiz ya da yetkisiz) — "
+                      f"{AUTH_LOCK // 3600} saat kullanılmayacak, diğer hesaplara geçiliyor.")
+                info["locked_until"] = time.time() + AUTH_LOCK
+                key_index[0] = (idx + 1) % len(clients)
+                continue
+            if status in (400, 404, 422):
+                # İstek ya da model geçersiz: hangi hesapta denense aynı yanıt gelir.
+                print(f"Hata: istek kabul edilmedi ({status}): {detail} — bu istek ATLANIYOR.")
+                return None
+            transient_errors += 1
+            if transient_errors > MAX_TRANSIENT_ERRORS:
+                print(f"Hata: {MAX_TRANSIENT_ERRORS} denemede de geçmedi ({detail}) — "
+                      f"{TRANSIENT_RETRY_SECONDS}s sonra yeniden denenecek.")
+                raise AllKeysLockedError(TRANSIENT_RETRY_SECONDS)
+            print(f"Hata: {detail} — 30s sonra tekrar deneniyor ({transient_errors}/{MAX_TRANSIENT_ERRORS})...")
+            key_index[0] = (idx + 1) % len(clients)
             time.sleep(30)
