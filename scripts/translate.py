@@ -584,8 +584,9 @@ def refine_translation(source_text: str, translation: str, clients: list,
     user_msg = f"KAYNAK:\n{source_text}\n\nİLK ÇEVİRİ:\n{translation}"
 
     try:
+        # retries=0: opsiyonel adım; tam payla bir deneme de kesilirse vazgeçilir, çeviri zaten hazır.
         reply = gc.call(clients, key_index, system_msg, user_msg,
-                        temperature=0.1, reasoning_effort="low", max_out=REVIEW_MAX_OUT)
+                        temperature=0.1, reasoning_effort="low", max_out=REVIEW_MAX_OUT, retries=0)
     except gc.AllKeysLockedError:
         # Bu adım opsiyonel bir İYİLEŞTİRME — ana çeviri zaten başarıyla
         # tamamlanmıştı, keyler kilitliyse burada run'ı durdurmuyoruz,

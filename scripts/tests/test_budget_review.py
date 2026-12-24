@@ -301,6 +301,61 @@ class ResplitTest(unittest.TestCase):
         self.assertEqual(qw._resplit_oversized(self.dir, 0, 0, 1, text, {"total_parts": 1}), 0)
 
 
+class RecordingClient(FakeClient):
+    """FakeClient + gönderilen kullanıcı mesajlarını kaydeder."""
+
+    def __init__(self, script, log, kid, users):
+        super().__init__(script, log, kid)
+        self.users = users
+
+    def create(self, **kw):
+        self.users.append(kw["messages"][1]["content"])
+        return super().create(**kw)
+
+
+class HiddenThinkingTest(unittest.TestCase):
+    """knh-3, 24 Aralık 09:43: aynı parça iki hesapta görünür tek kelime olmadan payı bitirdi."""
+
+    def setUp(self):
+        self._time = gc.time
+        self.clock = FakeClock()
+        gc.time = types.SimpleNamespace(time=self.clock.time, sleep=self.clock.sleep)
+        self.log, self.users = [], []
+
+    def tearDown(self):
+        gc.time = self._time
+
+    def clients(self, *scripts):
+        return [{"client": RecordingClient(s, self.log, i + 1, self.users), "locked_until": 0, "id": i + 1}
+                for i, s in enumerate(scripts)]
+
+    def test_bos_kesilme_no_think_ile_ayni_payla_bir_kez(self):
+        cl = self.clients([ok("", finish="length")], [ok()])
+        self.assertEqual(gc.call(cl, [0], "s", "metin", max_out=2000), "Merhaba dünya.")
+        self.assertEqual(self.log, [(1, 2000), (2, 2000)])
+        self.assertEqual(self.users[0], "metin")
+        self.assertTrue(self.users[1].endswith("/no_think"))
+
+    def test_no_think_de_bos_donerse_hemen_vazgecilir(self):
+        cl = self.clients([ok("", finish="length")], [ok("", finish="length")], [ok()])
+        self.assertIsNone(gc.call(cl, [0], "s", "metin"))
+        self.assertEqual(len(self.log), 2, "eskiden aynı parça 4-5 kez 3.500 token yakıyordu")
+
+    def test_dolu_ama_kesik_yanit_tam_payla_denenir(self):
+        cl = self.clients([ok("Yarım", finish="length")], [ok()])
+        self.assertEqual(gc.call(cl, [0], "s", "metin", max_out=1500), "Merhaba dünya.")
+        self.assertEqual(self.log, [(1, 1500), (2, 3500)])
+        self.assertNotIn("/no_think", self.users[1])
+
+    def test_gozden_gecirme_bir_tam_payli_denemeden_sonra_vazgecer(self):
+        cl = self.clients([ok("", finish="length")], [ok("", finish="length")], [ok()])
+        self.assertIsNone(gc.call(cl, [0], "s", "u", reasoning_effort="low", max_out=2048, retries=0))
+        self.assertEqual(self.log, [(1, 2048), (2, 3500)])
+
+    def test_anahtar_yansirsa_temizlenir(self):
+        self.assertEqual(gc.clean_output("Merhaba.\n\n/no_think"), "Merhaba.")
+
+
 class ChunkAndKeysTest(unittest.TestCase):
     def test_parca_hedefi_bin_kelime(self):
         paras = ["kelime " * 100] * 25  # 2.500 kelime
