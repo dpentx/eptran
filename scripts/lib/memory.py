@@ -7,7 +7,8 @@ Her kitap için output/<slug>/memory.json dosyasında tutulur:
   - style_notes : "Anlatıcı kısa, kuru cümleler kullanıyor..."
   - summaries   : ["Bölüm 1: ...", "Bölüm 2: ..."]
 
-İlk bölümden otomatik çıkarılır, sonraki bölümlerde güncellenir.
+İlk bölümden otomatik çıkarılır; her bölümün başında sözlükte olmayan yeni adlar eklenir
+(learn_new_names).
 """
 import json
 import re
@@ -15,6 +16,7 @@ import os
 import time
 
 from . import groq_client as gc
+from . import ner
 from .ner import representative_sample
 
 MEMORY_FILE = "memory.json"
@@ -32,10 +34,17 @@ Kurallar:
 - Kültüre özgü terimler, büyü/güç adları, unvanlar önemlidir
 - style_notes kısa ve net olsun"""
 
-_UPDATE_SYSTEM = """Sen bir çeviri editörüsün. Sana verilen bölüm metninde geçen,
-henüz bilinmeyen YENİ özel isim/terimleri bul. SADECE bunları JSON olarak
-döndür, başka hiçbir şey ekleme. Zaten bilinen isimleri/terimleri tekrar
-döndürme."""
+_LEARN_SYSTEM = """Sen bir çeviri editörüsün. Sana bir İngilizce roman bölümünden, çeviri
+sözlüğünde henüz olmayan sözcükler ve geçtikleri birer cümle verilecek. Bunlardan özel isim
+(kişi, yer, kurum, eser adı, unvan, takma ad) ya da kurgu dünyasına özgü terim olanları seç ve
+Türkçe karşılıklarıyla JSON olarak döndür. SADECE JSON döndür, başka hiçbir şey ekleme:
+{"characters": {"İsim": "Türkçe karşılığı"}, "terms": {"terim": "Türkçe karşılığı"}}
+
+Kurallar:
+- Adı cümlede geçtiği tam hâliyle yaz (sözcük cümlede "Amber Hall"un parçasıysa "Amber Hall").
+- Kişi adları genellikle olduğu gibi kalır (Lo-en → Lo-en).
+- Ünlem, ses yansıması, sıradan sözcük, cümle başı zarf gibi özel isim olmayanları DÖNDÜRME.
+- Hiçbiri özel isim değilse: {"characters": {}, "terms": {}}"""
 
 _SUMMARY_SYSTEM = (
     "Sana verilen Türkçe çeviri metninin 1-2 cümlelik özetini yaz. "
@@ -114,88 +123,55 @@ def extract_from_source(source_text: str, clients: list, key_index: list) -> dic
         return {"characters": {}, "terms": {}, "style_notes": "", "summaries": []}
 
 
-def update_from_translation(memory: dict, source_text: str,
-                             clients: list, key_index: list) -> dict:
-    """
-    Yeni bölümün KAYNAK (İngilizce) metninden YENİ karakter/terim
-    bilgileri çıkar, mevcut hafızaya ekle.
-
-    NOT (Ağustos 2026, ilk versiyon): Bu fonksiyon eskiden ÇEVRİLMİŞ
-    (Türkçe) metni alıyordu. characters/terms sözlüğü "İngilizce isim →
-    Türkçe karşılık" formatında olduğu için modelin elinde zaten
-    Türkçeye çevrilmiş bir metin varken orijinal İngilizce isimleri
-    çıkarması imkansızdı — model de Türkçe cümle parçalarını kendi
-    kendine eşleyip hafızayı çöp kayıtlarla dolduruyordu. Kaynak
-    (İngilizce) metni vermek modelin gerçek İngilizce isim/terimleri
-    doğru çıkarmasını sağladı.
-
-    NOT (Ağustos 2026, ikinci düzeltme): İlk düzeltmeden SONRA bile
-    ayrı bir kararlılık sorunu vardı — fonksiyon her bölümde hafızanın
-    TAMAMINI ("Mevcut hafıza: {...tüm dict...}") LLM'e gönderip "güncelle"
-    diyor, dönen JSON'u DOĞRUDAN memory'nin yerine koyuyordu
-    (`return updated`). Prompt'ta "mevcut kayıtları silme" yazsa da bu
-    hiçbir yerde KOD SEVİYESİNDE zorlanmıyordu — model her defasında
-    tüm sözlüğü yeniden ürettiği için, dokunması istenmeyen kayıtları
-    bile "iyileştireyim" diye değiştirebiliyor ya da unutup düşürebiliyordu.
-    Gerçek üretimde (knh-11) "Vice Minister Lu" üç farklı bölümde üç
-    farklı Türkçe karşılığa dönüştü ("Lu Vekil Bakanı" → admin'in elle
-    düzelttiği "Lu Bakan Vekili" → sonra kendiliğinden "Başbakan Yardımcısı
-    Lu"), ve "pleasure district"/"wet nurse" gibi bazı terimler sözlükten
-    tamamen KAYBOLDU — admin'in serie/kitaba özel düzeltmeleri de dahil,
-    HİÇBİR kayıt güvende değildi.
-
-    Artık model'e sadece YENİ (henüz bilinmeyen) karakter/terimleri
-    bulmasını söylüyoruz, ve birleştirmeyi KOD içinde `setdefault` ile
-    yapıyoruz — var olan bir anahtarın değeri ne olursa olsun (otomatik
-    çıkarım, seri glossary'si, ya da admin'in elle düzelttiği bir kayıt)
-    ASLA otomatik olarak değiştirilmiyor/silinmiyor. Bir çeviriyi
-    düzeltmek artık her zaman bilinçli bir insan/seri-glossary
-    kararı — bu fonksiyonun kendisi asla "düzeltme" yapmıyor, sadece
-    eksik olanı tamamlıyor.
-    """
-    sample = representative_sample(source_text, max_chars=6000)
-    known_chars = ", ".join(sorted(memory.get("characters", {}).keys())) or "(henüz yok)"
-    known_terms = ", ".join(sorted(memory.get("terms", {}).keys())) or "(henüz yok)"
-    user_msg = (
-        f"Zaten bilinen karakterler (bunları TEKRAR döndürme): {known_chars}\n"
-        f"Zaten bilinen terimler (bunları TEKRAR döndürme): {known_terms}\n\n"
-        f"Yeni bölümün İNGİLİZCE kaynak metni:\n{sample}\n\n"
-        f"SADECE yukarıdaki listelerde OLMAYAN, bu bölümde geçen yeni "
-        f'özel isim/terimleri şu formatta JSON olarak döndür: '
-        f'{{"characters": {{"İsim": "Türkçe karşılığı"}}, '
-        f'"terms": {{"terim": "Türkçe karşılığı"}}}}. '
-        f"Hiç yeni bir şey yoksa boş sözlüklerle döndür."
-    )
-    raw = gc.call(clients, key_index, _UPDATE_SYSTEM, user_msg, temperature=0.1)
-    time.sleep(1)
-
+def _merge_new_entries(memory: dict, raw: str):
+    """Modelin JSON yanıtındaki karakter/terimleri hafızaya YALNIZCA eksikse ekler; var olan hiçbir
+    kayıt (otomatik, seri sözlüğü ya da elle düzeltilmiş) değiştirilmez/silinmez. Döner:
+    (hafıza, eklenen anahtarlar)."""
+    raw = (raw or "").strip()
+    m = re.search(r"\{.*\}", raw, re.DOTALL)
     try:
-        raw = (raw or "").strip()
-        if raw.startswith("```"):
-            raw = raw.split("```")[1]
-            if raw.startswith("json"):
-                raw = raw[4:]
-        new_data = json.loads(raw)
-        new_data = _sanitize(new_data)
-    except json.JSONDecodeError:
+        new_data = _sanitize(json.loads(m.group(0) if m else raw))
+    except (json.JSONDecodeError, AttributeError):
         print("  Hafıza güncellenemedi (JSON parse hatası), mevcut korunuyor.")
-        return memory
-
-    # KRİTİK: sadece EKSİK olan anahtarları ekliyoruz — var olan hiçbir
-    # kayıt (otomatik ya da elle girilmiş) bu fonksiyon tarafından asla
-    # değiştirilmiyor/silinmiyor.
-    added = 0
-    for k, v in new_data.get("characters", {}).items():
-        if k not in memory["characters"]:
-            memory["characters"][k] = v
-            added += 1
-    for k, v in new_data.get("terms", {}).items():
-        if k not in memory["terms"]:
-            memory["terms"][k] = v
-            added += 1
+        return memory, set()
+    added = set()
+    for section in ("characters", "terms"):
+        entries = new_data.get(section)
+        if not isinstance(entries, dict):
+            continue
+        target = memory.setdefault(section, {})
+        for k, v in entries.items():
+            if isinstance(k, str) and k.strip() and isinstance(v, str) and k not in target:
+                target[k] = v
+                added.add(k)
     if added:
-        print(f"  Hafızaya {added} yeni kayıt eklendi (mevcutlar korundu).")
-    return memory
+        print(f"  Hafızaya {len(added)} yeni kayıt eklendi (mevcutlar korundu): "
+              + ", ".join(sorted(added)[:12]))
+    return memory, added
+
+
+def learn_new_names(memory: dict, source_text: str, clients: list, key_index: list):
+    """Bölümün kaynak metnindeki, sözlükte olmayan özel ad/terimleri hafızaya ekler (çeviriden
+    ÖNCE). Döner: (hafıza, eklenen anahtarlar).
+
+    Adaylar LLM'siz bulunur (ner.candidate_names); aday yoksa istek atılmaz, varsa modele
+    yalnızca adaylar ve geçtikleri birer cümle gider. Eskiden bölüm başında NER (16 bin
+    karakterlik örnek, ~4 bin token) ve bölüm sonunda "yeni adları bul" (bütün sözlük + 6 bin
+    karakter, ~3 bin token) olmak üzere iki çağrı vardı; ikincisi çeviriden SONRA çalıştığı için
+    bölümün kendisi yeni adların kaydedilen karşılığını göremiyordu. Birleştirme setdefault'la:
+    var olan kayıt asla değişmez (knh-11'de "Vice Minister Lu" üç bölümde üç karşılığa dönüşmüştü)."""
+    candidates = ner.candidate_names(source_text, memory)
+    if not candidates:
+        print("  Sözlükte olmayan ad adayı yok — istek atılmadı.")
+        return memory, set()
+    lines = "\n".join(f"- {word}: «{sentence}»" for word, sentence in candidates.items())
+    print(f"  Sözlükte olmayan {len(candidates)} aday: {', '.join(list(candidates)[:12])}")
+    raw = gc.call(clients, key_index, _LEARN_SYSTEM, lines, temperature=0.1, max_out=1024)
+    time.sleep(1)
+    if not raw:
+        print("  Yeni ad yanıtı alınamadı, hafıza olduğu gibi.")
+        return memory, set()
+    return _merge_new_entries(memory, raw)
 
 
 def add_summary(memory: dict, chapter_title: str, translated_text: str,
