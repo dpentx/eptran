@@ -195,9 +195,16 @@ def main():
             # hiçbir checkpoint olmadığı için bir sonraki run dosyayı
             # SIFIRDAN deniyordu, büyük dosyalar asla bitmiyordu (gerçek
             # bir kitapta 4 gün boyunca aynı dosyada takılı kalmıştık).
+            # Eskiden durum "running" kalıp run bitiyordu; review'u sürdüren tek şey translate.yml'in
+            # 6 saatlik taramasıydı (30 dk bayatlık eşiği, GitHub cron'u da saatlerce gecikebiliyor) ve
+            # sıradaki kitap da onu bekliyordu. Artık "paused" yazılıp review.yml aynı dal için yeniden
+            # tetikleniyor: eşzamanlılık grubu (review.yml) yüzünden bu run bitince başlar, "paused"ı
+            # görür ve checkpoint'ten sürer. Her run en az bir paragraf ilerlediği için döngü sonludur.
+            status["review_status"] = "paused"
             write_status(status, f"review: {i}/{total} (parça bazlı devam ediyor: {fname})")
             print(f"  Bu run'da zaman bitti, '{fname}' henüz tamamlanmadı — "
-                  f"bir sonraki tetiklemede kaldığı paragraftan devam edecek.")
+                  f"review.yml yeniden tetikleniyor, kaldığı paragraftan devam edecek.")
+            trigger_workflow("review.yml", branch=current_branch())
             return
 
         status["review_completed"] = i + 1
