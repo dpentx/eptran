@@ -189,8 +189,9 @@ yeni bir dersi bulunca buraya ekle.
   - Gözden geçirme (`refine_translation`) hikâyesiz ve notsuz bağlamla çalışır
     (`include_story=False, include_notes=False`) ve metni yeniden yazmaz: "TAMAM" ya da ESKİ/YENİ
     düzeltme çiftleri döner, kod her birini çeviride tek bir yerde bulursa uygular
-    (`translate.apply_review`). Kapatmak için repo değişkeni `REFINE=0` (kelime başına ~5 token
-    kazandırır, kaliteden verir).
+    (`translate.apply_review`). Akıl yürütmesiz çalışır (`reasoning_effort="none"`): "low" ile model
+    bütün payı görünmez akıl yürütmeye harcayıp yanıt yazamadı. Kapatmak için repo değişkeni
+    `REFINE=0` (kelime başına ~5 token kazandırır, kaliteden verir).
 - Kitap dalında çalışan iş akışları `scripts`, `series` ve `requirements.txt`'yi main'den alır;
   seri dosyası `EPTRAN_SERIES_DIR` ile okunur (`lib/series.series_dir`). Yeni bir dal iş akışı
   eklersen ikisini de ayarla.
