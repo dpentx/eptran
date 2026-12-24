@@ -126,14 +126,21 @@ def _token_numbers(err):
     return int(limit), (int(used) if used else None), int(requested)
 
 
+# Hangi pay: "(TPM)", "(TPD)", "(RPM)" ... Groq bazen beklenmedik bir payla da 413 veriyor (knh-3,
+# 24 Aralık: aynı çağrıda "Limit 7000" ile "Limit 1000" yan yana); hangisi olduğu logda görünsün.
+_BUCKET_RE = re.compile(r"\(([A-Z]{2,6})\):\s*Limit")
+
+
 def _numbers_note(err) -> str:
-    """Loga eklenecek kısa not: ' (Limit 8000, Requested 9734)'. Kuruluş kimliği yazılmaz."""
+    """Loga eklenecek kısa not: ' (TPM: Limit 8000, Requested 9734)'. Kuruluş kimliği yazılmaz."""
     nums = _token_numbers(err)
     if not nums:
         return ""
     limit, used, requested = nums
     used_part = f", Used {used}" if used is not None else ""
-    return f" (Limit {limit}{used_part}, Requested {requested})"
+    m = _BUCKET_RE.search(str(err))
+    bucket = f"{m.group(1)}: " if m else ""
+    return f" ({bucket}Limit {limit}{used_part}, Requested {requested})"
 
 
 def _is_too_large_error(err) -> bool:

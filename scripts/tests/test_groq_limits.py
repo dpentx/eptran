@@ -108,8 +108,11 @@ class ClassificationTest(unittest.TestCase):
             RateLimitError("Error code: 429 - tokens per minute", response=httpx.Response(429, request=_REQ), body=None)))
 
     def test_log_notu_sayilari_verir_kurulus_kimligini_vermez(self):
-        self.assertEqual(gc._numbers_note(too_large(9734)), " (Limit 8000, Requested 9734)")
-        self.assertEqual(gc._numbers_note(per_minute()), " (Limit 8000, Used 6830, Requested 2520)")
+        self.assertEqual(gc._numbers_note(too_large(9734)), " (TPM: Limit 8000, Requested 9734)")
+        self.assertEqual(gc._numbers_note(per_minute()), " (TPM: Limit 8000, Used 6830, Requested 2520)")
+        self.assertEqual(gc._numbers_note(per_day()), " (TPD: Limit 500000, Used 498765, Requested 4321)")
+        bare = Exception("Limit 1000, Requested 1868")  # pay adı yoksa yalnızca sayılar
+        self.assertEqual(gc._numbers_note(bare), " (Limit 1000, Requested 1868)")
         self.assertNotIn("org_", gc._numbers_note(per_minute()))
 
     def test_yeni_pay_istemin_gercek_boyutundan(self):
