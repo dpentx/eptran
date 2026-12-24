@@ -347,7 +347,7 @@ def main():
     # bağlıysa (status.json'da "series"), admin'in elle yazdığı
     # series/<slug>.json'ı hafızaya işle. BİR KEZE MAHSUS değil — her
     # run'da (ucuz, LLM çağrısı yok) tekrar uygulanıyor ki kitabın
-    # kendi öğrenme süreci (extract_from_source/update_from_translation)
+    # kendi öğrenme süreci (extract_from_source/learn_new_names)
     # seri düzeyinde zaten doğrulanmış bir değeri YANLIŞLIKLA ezemesin
     # (knh-10'da "Lahan'ın Kardeşi"nin "Lakan'ın Kardeşi"ye dönüşüp 10
     # bölüme yayılması tam olarak böyle önlenmek isteniyor).
@@ -381,24 +381,26 @@ def main():
               f"{len(memory['terms'])} terim"
               + (f" (+ seri: {status['series']})" if series_data else ""))
 
-    # Bu bölümün ilk parçasıysa NER + hafıza context'ini hesaplayıp
-    # bölümün meta dosyasına önbelleğe al — diğer parçalar bunu tekrar
-    # hesaplamadan aynen kullanacak (tutarlılık + gereksiz API çağrısını
-    # önlemek için).
+    # Bu bölümün ilk parçasıysa: sözlükte olmayan yeni adları çeviriden ÖNCE hafızaya ekle
+    # (bkz. memory.learn_new_names; aday yoksa istek atılmaz) ve sonucu bölümün meta dosyasına
+    # önbelleğe al — diğer parçalar tekrar hesaplamadan aynen kullanır.
     if part_idx == 0 and meta.get("protected_str") is None:
-        print(f"[{chapter_idx+1}/{total}] NER taraması: {title}")
+        print(f"[{chapter_idx+1}/{total}] Yeni ad taraması: {title}")
         full_source = _reconstruct_source(originals_dir, chapter_idx, total_parts)
         try:
-            chapter_entities = ner.extract_from_source(full_source, clients, key_index)
+            memory, chapter_entities = mem.learn_new_names(memory, full_source, clients, key_index)
         except gc.AllKeysLockedError as e:
-            _schedule_retry(e.wait_seconds, "NER yapılamadı")
+            _schedule_retry(e.wait_seconds, "yeni adlar çıkarılamadı")
             return
-        # NER sonucu bölüm meta'sına kaydedilir; istek bağlamı (korunan adlar + hafıza) ise
-        # aşağıda HER PARÇA için o parçada geçenlere göre süzülerek yeniden kurulur.
+        # Seri ve önceki cilt her zaman kazanır (learn_new_names zaten yalnızca eksikleri ekler).
+        memory = series_lib.apply_previous_volume(memory, previous)
+        memory = series_lib.apply_overlay(memory, series_data)
+        mem.save(output_dir, memory)
+        # İstek bağlamı (korunan adlar + hafıza) aşağıda HER PARÇA için o parçada geçenlere göre
+        # süzülerek yeniden kurulur.
         meta["entities"] = sorted(chapter_entities)
         meta["protected_str"] = ner.build_protected_str(memory, chapter_entities)
         meta["memory_ctx"] = mem.build_context(memory, source_text=full_source)
-        print(f"  NER: {len(chapter_entities)} isim/terim")
         _save_chapter_meta(originals_dir, chapter_idx, meta)
         subprocess.run(["git", "add", _chapter_meta_path(originals_dir, chapter_idx)])
 
@@ -513,24 +515,14 @@ def main():
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(f"# {title}\n\n{full_translation}\n")
 
+        # Yeni adlar bölüm BAŞINDA öğrenildi (learn_new_names); sonda yalnızca özet kalır.
         try:
-            # update_from_translation artık KAYNAK (İngilizce) metni
-            # bekliyor (bkz. memory.py'deki açıklama) — originals henüz
-            # silinmedi (temizlik aşağıda), o yüzden burada güvenle
-            # yeniden okunabilir.
-            full_source = _reconstruct_source(originals_dir, chapter_idx, total_parts)
-            memory = mem.update_from_translation(memory, full_source,
-                                                  clients, key_index)
             memory = mem.add_summary(memory, title, full_translation,
                                       clients, key_index)
         except gc.AllKeysLockedError:
-            print("Uyarı: hafıza güncellenemedi (tüm keyler kilitli), "
+            print("Uyarı: bölüm özeti eklenemedi (tüm keyler kilitli), "
                   "mevcut hafıza korunuyor.")
-        # Seri her zaman kazanır: update_from_translation modelin kendi
-        # LLM çağrısıyla hafızayı yeniden yazabiliyor — teorik olarak
-        # seriden gelen bir değeri (örn. "Lahan'ın Kardeşi") yanlışlıkla
-        # değiştirebilirdi. Bu yüzden bölüm sonunda overlay'i her zaman
-        # tekrar (ucuza, LLM çağrısı olmadan) uyguluyoruz.
+        # Seri her zaman kazanır: overlay'i bölüm sonunda yine (LLM'siz) uyguluyoruz.
         memory = series_lib.apply_previous_volume(memory, previous)
         memory = series_lib.apply_overlay(memory, series_data)
         mem.save(output_dir, memory)

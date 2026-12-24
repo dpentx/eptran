@@ -193,6 +193,13 @@ yeni bir dersi bulunca buraya ekle.
     (`translate.apply_review`). Akıl yürütmesiz çalışır (`reasoning_effort="none"`): "low" ile model
     bütün payı görünmez akıl yürütmeye harcayıp yanıt yazamadı. Kapatmak için repo değişkeni
     `REFINE=0` (kelime başına ~5 token kazandırır, kaliteden verir).
+  - Bölüm başında yeni ad taraması (`memory.learn_new_names`). Adaylar LLM'siz bulunur
+    (`ner.candidate_names`): büyük harfli, metinde hiç küçük harfle geçmeyen, sözlükte olmayan
+    sözcükler; İngilizce sözlük sözcüğüyse bir kez de cümle ortasında büyük harfle yazılmış olmalı.
+    Aday yoksa istek atılmaz; varsa yalnızca adaylar ve geçtikleri birer cümle gider, yeni kayıtlar
+    çeviriden ÖNCE hafızaya girer. Eski bölüm başı NER ve bölüm sonu hafıza güncellemesi kaldırıldı
+    (knh-3'ün 14-22. bölümlerinde ~57K → ~4K token). Küçük harfli yeni terimler ("wet nurse" gibi)
+    artık kendiliğinden eklenmez; gerekiyorsa seri dosyasına elle eklenir.
 - Kitap dalında çalışan iş akışları `scripts`, `series` ve `requirements.txt`'yi main'den alır;
   seri dosyası `EPTRAN_SERIES_DIR` ile okunur (`lib/series.series_dir`). Yeni bir dal iş akışı
   eklersen ikisini de ayarla.

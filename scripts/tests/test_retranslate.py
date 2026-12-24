@@ -75,14 +75,14 @@ class FakeTranslatorTest(unittest.TestCase):
         tr = rt.Translator([{"id": 1}], [0], deadline=10 ** 12)
         tr._translate = fake_translate
         tr._refine = lambda src, out, *a, **k: out
-        orig = (rt.ner.extract_from_source, rt.ner.build_protected_str)
-        rt.ner.extract_from_source = lambda *a, **k: set()
+        orig = (rt.mem.learn_new_names, rt.ner.build_protected_str)
+        rt.mem.learn_new_names = lambda memory, *a, **k: (memory, set())
         rt.ner.build_protected_str = lambda *a, **k: ""
         try:
             src = "\n\n".join(f"p{i}" for i in range(4))
             out = tr.chapter("Chapter 3: The Fog", src, {"characters": {}, "terms": {}})
         finally:
-            rt.ner.extract_from_source, rt.ner.build_protected_str = orig
+            rt.mem.learn_new_names, rt.ner.build_protected_str = orig
         self.assertTrue(out.startswith("# Chapter 3: The Fog\n\n"))
         self.assertIn("TR:p0", out)
         self.assertIn("TR:p3", out)
