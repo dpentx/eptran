@@ -189,6 +189,20 @@ class PendingBooksTest(unittest.TestCase):
         self.assertEqual(len(data["kitaplar"]), 4)
         self.assertTrue(all(b["kapak"] is None for b in data["kitaplar"]))
 
+    def test_ayni_adla_biten_baska_dal_karistirilmaz(self):
+        # library'de "koreader/bekleyenler" diye bir dal varken "bekleyenler" yok sanılmamalı.
+        seed = os.path.join(self.tmp, "seed")
+        git("init", "--quiet", "-b", "koreader/bekleyenler", seed)
+        with open(os.path.join(seed, "x.txt"), "w") as f:
+            f.write("x")
+        git("add", "x.txt", cwd=seed)
+        git("commit", "--quiet", "-m", "x", cwd=seed)
+        git("push", "--quiet", self.remote, "koreader/bekleyenler", cwd=seed)
+        self.assertTrue(pb.run(self.api(), os.path.join(self.tmp, "w1")))
+        out, data = self.read_branch()
+        self.assertEqual(len(data["kitaplar"]), 4)
+        self.assertFalse(os.path.exists(os.path.join(out, "x.txt")))
+
     def test_push_reddedilirse_bastan_kurulur(self):
         calls = {"n": 0}
         real_push = pb.push
