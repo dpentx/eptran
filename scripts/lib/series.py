@@ -209,7 +209,7 @@ def apply_overlay(memory: dict, series_data: dict) -> dict:
     Seri glossary'sini kitabın memory'sine uygula. Seri verisi HER ZAMAN
     KAZANIR — yani bir karakter hem kitabın kendi NER/review sürecinde
     hem seri dosyasında varsa, seri dosyasındaki değer geçerli olur.
-    Bu fonksiyon, kitap ilerledikçe (update_from_translation sonrası
+    Bu fonksiyon, kitap ilerledikçe (learn_new_names sonrası
     dahil) TEKRAR TEKRAR çağrılmalı — böylece kitabın kendi öğrenme
     süreci seri düzeyinde zaten doğrulanmış bir bilgiyi YANLIŞLIKLA
     ezemez (knh-10'daki hatanın tam olarak önlenmesi istenen türü).

@@ -1,45 +1,32 @@
 """
-Named Entity Recognition (çeviri ÖNCESİ).
+Özel adlar (çeviri ÖNCESİ).
 
-extract_from_source(kaynak_metin):
-   Kaynak (İngilizce) metinden özel isimleri çıkarır. Bölüm başına 1 LLM
-   çağrısı. Sonuç hafızaya eklenir ve translate prompt'una "şu kelimeleri
-   çevirme" olarak geçilir (bkz. build_protected_str).
+candidate_names(kaynak_metin, hafıza):
+   Bölümde geçen, sözlükte henüz OLMAYAN olası özel adları LLM'siz bulur (büyük harfli,
+   metinde hiç küçük harfle geçmeyen, İngilizce sözlükte olmayan ya da cümle ortasında büyük
+   harfle yazılan sözcükler) ve her birinin geçtiği ilk cümleyi verir. memory.learn_new_names
+   yalnızca bu adayları modele sorar; aday yoksa hiç istek atılmaz.
 
+build_protected_str(hafıza, ...):
+   Modele "çevirme, olduğu gibi bırak" denecek adlar (bkz. protected_names).
+
+NOT (Aralık 2026): Eskiden her bölümün başında metnin 16 bin karakterlik örneği modele "özel
+isimleri listele" diye gönderiliyor (~4 bin token), bölüm sonunda da bilinen bütün sözlük
+anahtarları + 6 bin karakterlik örnek "yeni adları bul" diye bir kez daha gidiyordu (~3 bin
+token): bölüm başına ~7 bin token, knh-3'te çevirinin ~%25'i. İkisinin yerini
+memory.learn_new_names aldı.
 NOT (Ekim 2026): Eskiden burada çeviri SONRASI İngilizce kalıntı tarayan
 fix_text/fix_paragraph/_build_whitelist da vardı; bunların yerini
 review_fix.py aldı ve hiçbir yerden çağrılmıyorlardı, kaldırıldı.
 """
 import re
-import time
-
-from . import groq_client as gc
-
-# ── Kaynak metin NER (çeviri öncesi) ─────────────────────────────────────────
-
-_SOURCE_NER_SYSTEM = (
-    "Sana verilen İngilizce metindeki özel isimleri listele: "
-    "kişi adları, yer adları, kurum/organizasyon adları, kitap/eser adları, "
-    "unvanlar, takma adlar. "
-    "Her ismi yeni satıra yaz. Sadece listeyi döndür, açıklama ekleme. "
-    "Eğer özel isim yoksa boş satır döndür."
-)
 
 
 def representative_sample(text: str, max_chars: int = 16000) -> str:
     """
     Metnin TAMAMINI göndermek yerine, baştan/ortadan/sondan temsili
     parçalar alarak yeterince kapsamlı ama sınırlı boyutlu bir örnek
-    oluşturur.
-
-    ÖNEMLİ (Temmuz 2026): Eskiden burada sadece ilk N karakter alınıyordu
-    ("ilk 6000 karakter yeterli, önemli isimler erken geçer" varsayımıyla)
-    — bu, tek chunk'lık kısa bölümlerde doğruydu ama artık bölümler
-    4-5k kelimelik parçalara ayrılıp uzun bölümler 5-6 parçaya kadar
-    çıkabiliyor (25-30k+ karakter). Sadece başı taramak, bölümün
-    ortasında ya da sonunda tanıtılan bir karakteri/terimi tamamen
-    kaçırıyordu. reasoning_effort=low ile token bütçesi rahatladığı için
-    artık baş+orta+son örneklemeyi karşılayabiliyoruz.
+    oluşturur (ilk hafıza çıkarımı, cilt özeti, ön tanıma kullanır).
     """
     if len(text) <= max_chars:
         return text
@@ -49,31 +36,6 @@ def representative_sample(text: str, max_chars: int = 16000) -> str:
     middle = text[mid_point - part // 2: mid_point + part // 2]
     end = text[-part:]
     return f"{start}\n\n[...]\n\n{middle}\n\n[...]\n\n{end}"
-
-
-def extract_from_source(source_text: str, clients: list, key_index: list) -> set:
-    """
-    Kaynak (İngilizce) metinden özel isimleri çıkar.
-    Bölüm başına 1 kez çağrılır, hafızaya eklenir.
-    Küçük harf set döner.
-    """
-    sample = representative_sample(source_text)
-    # Yanıt bir ad listesi (birkaç yüz token): model takılırsa kayıp bu küçük payla sınırlı kalır;
-    # sığmazsa gc.call tam payla bir kez daha dener.
-    result = gc.call(clients, key_index, _SOURCE_NER_SYSTEM, sample, temperature=0.1, max_out=1024)
-    time.sleep(1)
-
-    entities = set()
-    for line in (result or "").splitlines():
-        name = line.strip().strip('-').strip('•').strip()
-        if not name:
-            continue
-        entities.add(name.lower())
-        # Çok kelimeli isimlerin her kelimesini de ekle
-        for word in name.split():
-            if len(word) > 2:
-                entities.add(word.lower())
-    return entities
 
 
 _PROTECTED_PREFIX = "Aşağıdaki özel isim ve terimleri Türkçeye ÇEVİRME, olduğu gibi bırak: "
@@ -187,3 +149,85 @@ def parse_protected_str(protected_str: str) -> set:
         return set()
     body = protected_str.split(": ", 1)[1]
     return {x.strip() for x in body.split(", ") if x.strip()}
+
+
+# ── Yeni ad adayları (LLM'siz) ───────────────────────────────────────────────
+
+_CAND_TOKEN = re.compile(r"[A-Za-z][A-Za-z’'-]*")
+_LOWER_TOKEN = re.compile(r"(?<![\w’'])([a-z][a-z’'-]+)")
+_SENTENCE_END = ".!?…\n"
+MAX_CANDIDATES = 40
+_CONTEXT_CHARS = 240
+
+
+def _known_words(memory: dict) -> set:
+    out = set()
+    for section in ("characters", "terms"):
+        for key in (memory.get(section) or {}):
+            if isinstance(key, str):
+                for w in _WORD.findall(key):
+                    out.add(w.casefold().strip(".’'"))
+    return out
+
+
+def _stutter(word: str) -> bool:
+    """Kekeleme ("Wh-What", "H-Hey"): son parçanın başı öncekilerle aynı."""
+    parts = [p for p in word.split("-") if p]
+    return len(parts) > 1 and all(parts[-1].casefold().startswith(p.casefold()) for p in parts[:-1])
+
+
+def _english(word: str) -> bool:
+    from . import dictionary
+    if dictionary.is_english_word(word):
+        return True
+    return word[-1:] in "sS" and len(word) > 3 and dictionary.is_english_word(word[:-1])
+
+
+def _sentence_at(text: str, pos: int) -> str:
+    start = max(text.rfind(c, 0, pos) for c in _SENTENCE_END) + 1
+    ends = [i for i in (text.find(c, pos) for c in _SENTENCE_END) if i != -1]
+    end = min(ends) + 1 if ends else len(text)
+    sentence = text[start:end]
+    if len(sentence) > _CONTEXT_CHARS:
+        lo = max(0, pos - start - _CONTEXT_CHARS // 2)
+        sentence = sentence[lo:lo + _CONTEXT_CHARS]
+    return " ".join(sentence.split())
+
+
+def candidate_names(text: str, memory: dict, limit: int = MAX_CANDIDATES) -> dict:
+    """Metinde geçen, sözlükte olmayan olası özel adlar → geçtiği ilk cümle (metindeki sırayla).
+
+    Aday: büyük harfle başlayan, metinde hiç küçük harfle geçmeyen, sözlük anahtarlarında ve
+    _COMMON_WORDS'te olmayan sözcük. İngilizce sözlükte olan sözcük (cümle başı "Frankly",
+    "Meanwhile") ancak bir kez de cümle ortasında büyük harfle yazılmışsa ("... said Rose")
+    sayılır. Kısaltma/iyelik ("I'm", "Jinshi's") ve kekeme yazımlar elenir; tireli adlar
+    ("Lo-en") kalır. knh-3'ün 14-22. bölümlerinde bölüm başına 0-13 aday çıktı; 16 bin
+    karakterlik örnekle eski NER'in yerine yalnızca bunların cümleleri gider."""
+    text = text or ""
+    lower = set(_LOWER_TOKEN.findall(text))
+    known = _known_words(memory or {})
+    mid, first = set(), {}
+    for m in _CAND_TOKEN.finditer(text):
+        word = m.group(0)
+        if not word[:1].isupper():
+            continue
+        word = re.sub(r"[’']s$", "", word).strip("’'-")
+        if len(word) < 3 or "’" in word or "'" in word or _stutter(word):
+            continue
+        i = m.start() - 1
+        while i >= 0 and text[i] in " \t":
+            i -= 1
+        if i >= 0 and (text[i].isalpha() or text[i] in ",;:—–"):
+            mid.add(word)
+        first.setdefault(word, m.start())
+    out = {}
+    for word, pos in sorted(first.items(), key=lambda kv: kv[1]):
+        cf = word.casefold()
+        if word.lower() in lower or cf in known or cf in _COMMON_WORDS:
+            continue
+        if word not in mid and _english(word):
+            continue
+        out[word] = _sentence_at(text, pos)
+        if len(out) >= limit:
+            break
+    return out
