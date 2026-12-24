@@ -112,5 +112,21 @@ class LearnNewNamesTest(_OfflineDictionary):
             self.assertEqual(out["terms"], {})
 
 
+class SummarySampleTest(unittest.TestCase):
+    def test_ozet_bolumun_sonunu_da_gorur(self):
+        sent = []
+        saved, saved_sleep = gc.call, mem.time.sleep
+        gc.call = lambda c, k, system_msg, user_msg, **kw: sent.append(user_msg) or "Özet."
+        mem.time.sleep = lambda s: None
+        try:
+            text = "Başta olanlar anlatılıyor. " * 400 + "Sonunda Maomao zehri buldu."
+            memory = mem.add_summary({"summaries": []}, "Bölüm 3", text, [], [0])
+        finally:
+            gc.call, mem.time.sleep = saved, saved_sleep
+        self.assertIn("Sonunda Maomao zehri buldu.", sent[0])
+        self.assertLessEqual(len(sent[0]), 3100)
+        self.assertEqual(memory["summaries"], ["Bölüm 3: Özet."])
+
+
 if __name__ == "__main__":
     unittest.main()

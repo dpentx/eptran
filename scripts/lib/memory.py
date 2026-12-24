@@ -184,7 +184,10 @@ def add_summary(memory: dict, chapter_title: str, translated_text: str,
         print(f"  Özet atlandı (boilerplate başlık): {chapter_title[:60]}")
         return memory
 
-    sample = translated_text[:3000]
+    # Baş + orta + son: eskiden yalnızca ilk 3000 karakter gidiyordu ve 4 bin kelimelik bir bölümün
+    # özeti ilk ~%12'sini anlatıyordu; özetler sonraki bölümlerin çevirisine hikâye bağlamı olarak
+    # girdiği için olay sonuçları hiç görünmüyordu. Boyut (ve maliyet) aynı.
+    sample = representative_sample(translated_text, max_chars=3000)
 
     # Çevrilmiş metin de büyük ölçüde boilerplate ise atla
     cleaned_sample = bp.clean(sample)
