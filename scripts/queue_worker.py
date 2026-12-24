@@ -18,6 +18,8 @@ parçanın o anki denemesi, hiçbir zaman saatlerce ilerleme değil.
 Rate limit durumunda (tüm key'ler uzun süre kilitli): bu run'da hiçbir şey
 commit'lenmez, self-trigger da yapılmaz; onun yerine queue-retry.yml kilidin
 açılacağı ana kadar bekleyip queue-worker'ı yeniden tetikler (_schedule_retry).
+Parça çevrilemez ve bölünemezse de zincir kopmaz: queue-retry.yml 15 dk sonra yeniden dener;
+aynı parça art arda düşerse kuyruk durur ve haber verilir (lib/queue_state.py).
 Zincir başka bir nedenle koparsa (zaman aşımı, tetikleme hatası) saatlik
 queue-nudge.yml ve translate.yml'in 6 saatlik taraması güvenlik ağıdır.
 """
@@ -29,7 +31,7 @@ import subprocess
 from datetime import datetime, timezone
 
 from lib import groq_client as gc, memory as mem, ner, series as series_lib
-from lib import chapter_titles
+from lib import chapter_titles, notify, queue_state
 from lib.git_utils import write_status, trigger_workflow, current_branch
 from translate import translate_chapter, refine_translation
 
@@ -56,6 +58,29 @@ def _schedule_retry(wait_seconds, where: str) -> None:
         wait = 0
     print(f"Tüm keyler kilitli ({wait}s) — {where}; kilit açılınca queue-retry.yml yeniden deneyecek.")
     trigger_workflow("queue-retry.yml", branch=current_branch(), wait_seconds=str(wait))
+
+
+def _retry_failed_part(status: dict, part_key: str) -> None:
+    """Parça çevrilemedi ve bölünemiyor: zinciri koparmadan queue_state.FAILED_RETRY_SECONDS sonra
+    yeniden dene. Aynı parça art arda MAX_FAILED_RETRIES kez düşerse dur ve haber ver; durmuş kuyruğu
+    dürtme işleri de yeniden başlatmaz (bkz. lib/queue_state.py)."""
+    tries = queue_state.note_failure(status, part_key)
+    limit = queue_state.MAX_FAILED_RETRIES
+    if queue_state.halted(status):
+        write_status(status, f"parça {part_key} {limit} denemede çevrilemedi; kuyruk durdu")
+        print(f"Parça {part_key} art arda {limit} kez çevrilemedi — kuyruk durduruldu, "
+              f"elle bakılması gerekiyor (queue-worker elle tetiklenince bir kez daha dener).")
+        notify.send("eptran: çeviri durdu",
+                    f"{status.get('book', '?')}: parça {part_key} {limit} denemede çevrilemedi. "
+                    f"Kuyruk bekliyor; Actions loguna bak.", tags=["warning"])
+        return
+    wait = queue_state.FAILED_RETRY_SECONDS
+    write_status(status, f"parça {part_key} çevrilemedi, {wait // 60} dk sonra yeniden "
+                         f"({tries}/{limit})")
+    print(f"Parça çevrilemedi — {wait // 60} dk sonra queue-retry.yml yeniden deneyecek "
+          f"({tries}/{limit}).")
+    trigger_workflow("queue-retry.yml", branch=current_branch(), wait_seconds=str(wait))
+
 
 def _translate_subtitle(clients, key_index, subtitle: str) -> str:
     """Model bölüm başlığını yazmadığında alt başlığı ayrıca çevirir
@@ -119,7 +144,12 @@ def _reconstruct_source(originals_dir: str, chapter_idx: int, total_parts: int) 
     return "\n\n".join(parts)
 
 
-MIN_SPLIT_WORDS = 500  # bunun altına inersek daha fazla bölmenin faydası yok
+# Bölmenin alt sınırı (parça en az bunun iki katıysa bölünür). Eskiden 500'dü: "bundan küçük
+# parçayı bölmek fayda etmez" varsayımı, istemin büyük kısmının parçanın kendisi olduğu zamandandı.
+# Artık bağlam (kurallar, örnekler, seri notları, özetler) tek başına ~5-6 bin token; knh-3'ün
+# 883 kelimelik bir parçası çevirisiyle birlikte 8 bin TPM'e sığmıyordu. Yarıya bölmek kaynağı ve
+# gereken yanıtı yarıya indirip sığdırır.
+MIN_SPLIT_WORDS = 200
 
 
 def _split_and_requeue(originals_dir: str, chapter_idx: int, part_idx: int,
@@ -377,8 +407,7 @@ def main():
             print("Bölünen (artık daha küçük) parça için hemen tekrar deneniyor...")
             trigger_workflow("queue-worker.yml", branch=current_branch())
         else:
-            print("Self-trigger yapılmıyor — bir sonraki tetiklemede aynı "
-                  "parça tekrar denenecek.")
+            _retry_failed_part(status, f"{chapter_idx:03d}_{part_idx:02d}")
         return
 
     translated_path = f"{translated_dir}/{chapter_idx:03d}_{part_idx:02d}.txt"
@@ -402,6 +431,7 @@ def main():
     with open(translated_path, "w", encoding="utf-8") as f:
         f.write(translated)
     subprocess.run(["git", "add", translated_path])
+    queue_state.clear(status)
     write_status(status, f"parça: bölüm {chapter_idx+1}/{total} "
                           f"- {part_idx+1}/{total_parts}")
 
