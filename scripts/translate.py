@@ -1048,6 +1048,9 @@ def main():
     write_status(status, f"kuyruğa alındı: {total} bölüm, {total_parts_all} parça")
     print(f"Queue-worker tetikleniyor (dal: {branch})...")
     trigger_workflow("queue-worker.yml", branch=branch)
+    # Bekleyenler listesi (library `bekleyenler` dalı): kitap "sırada"dan "çevriliyor"a geçti, sıradakilerin
+    # numarası kaydı. Kısa adı değiştiyse kapağı yeni adla da hazırlanır (bkz. scripts/pending_books.py).
+    trigger_workflow("pending-books.yml")
 
 
 if __name__ == "__main__":

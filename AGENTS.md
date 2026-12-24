@@ -105,6 +105,14 @@ yeni bir dersi bulunca buraya ekle.
   aynası gider. Job başında (review, qa, convert, pr-check, promote'un ingest işi)
   `scripts/library_pull.py` bölümleri library'den çeker. Değişkeni AÇIK KİTAP YOKKEN aç:
   yarım kalan kitabın bölümleri aksi halde eptran'da kalır.
+- Bekleyen kitaplar: library'nin `bekleyenler` dalı (`scripts/pending_books.py`, `pending-books.yml`):
+  sıradaki (`queue/*`) ve süren (`book/*`) kitapların listesi (`bekleyenler.json`: sıra, durum, epub'daki
+  başlık/yazar), kapakları (`<slug>/kapak.jpg`) ve KOReader için üstünde saat olan kapakları
+  (`kapak-saat.jpg`). Yükleme sitesinin sıra kartı (`api/status.js`) ve KOReader eklentisi buradan okur.
+  Tetikleyiciler: yükleme (`queue/**` push), çevirinin başlaması (`translate.py`), PR kapanınca
+  (`delete-merged-book-branch.yml`; dal silme GITHUB_TOKEN'la olduğu için olay kendiliğinden tetiklemez),
+  3 saatlik cron ve elle. Her çalıştırma listeyi baştan kurar, kapak kitap başına bir kez çıkar, yayımlanan
+  kitabın klasörü silinir. Bu dala başka hiçbir şey yazmaz.
 - Merge sonrası TEK workflow, iki SIRALI iş: `library-promote.yml` → `promote` (`staging/<slug>` →
   library `main`, **yayın biçimine** çevirir, Release'i yayımlar, staging'i siler; staging yoksa ve
   kitap ana dalda zaten varsa yalnızca Release'i yayımlar, yani tekrar çalıştırmak zararsız) ve
