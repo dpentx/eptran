@@ -7,6 +7,11 @@ on:
         description: "İşlenecek kitap dalı (örn. book/pg2147)"
         required: true
         type: string
+      force:
+        description: "Ciltleme 'bitti' görünse de baştan yap (yayın yarıda kaldıysa: PR kontrolü 'index.json girdisi yok' der)"
+        required: false
+        type: boolean
+        default: false
 
 # review.yml bittiğinde bu workflow'u dal adıyla açıkça tetikliyor —
 # artık kendi workflow_run zincirlemesi yok. Merkezi güvenlik ağı
@@ -65,6 +70,8 @@ jobs:
       # çökmüş (bayat) bir ciltleme yeniden başlatılır; eskiden kitap sonsuza dek takılıyordu.
       - name: Check if conversion needed
         id: check
+        env:
+          FORCE: ${{ inputs.force }}
         run: |
           STATUS=$(python3 -c "
           import json, os, sys
@@ -73,7 +80,8 @@ jobs:
           try:
               with open('status.json') as f:
                   s = json.load(f)
-              print('yes' if s.get('status') == 'completed' and qa_mode.convert_due(s) else 'no')
+              force = os.environ.get('FORCE') == 'true'
+              print('yes' if s.get('status') == 'completed' and (force or qa_mode.convert_due(s)) else 'no')
           except Exception:
               print('no')
           ")
@@ -119,8 +127,11 @@ jobs:
       # Ciltler arası bağlam: cildin Türkçe özeti (tek Gemini isteği, FAIL-SOFT). Publish adımı
       # bunu ve çeviri hafızasını library'ye ozet.json / hafiza.json olarak koyar; bir sonraki
       # cilt çevrilmeye başlarken okunur (lib/previous_volume.py).
+      # Süre sınırı şart: özet yan üründür, takılırsa işin 30 dakikasını yiyip yayını engellemesin
+      # (knh-3'te oldu). Özeti eksik ciltleri volume-context.yml her gün tamamlar.
       - name: Volume summary
         if: steps.check.outputs.needed == 'yes'
+        timeout-minutes: 8
         continue-on-error: true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

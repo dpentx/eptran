@@ -122,6 +122,9 @@ yeni bir dersi bulunca buraya ekle.
   açılır (`CONVERT_DEFER_PR=1`, `convert.open_completion_pr`). `pr_check.check_library` library'de
   index girdisi yoksa kırmızıdır. `convert_status` "running" kalıp 45 dk'dan eskiyse çökmüş sayılır
   ve yeniden başlatılır (`lib/qa_mode.convert_active`).
+- Yayın yarıda kaldıysa (PR kontrolü "index.json girdisi yok" der): `convert.yml`'i `force` ile yeniden
+  çalıştır; yoksa ciltleme "bitti" göründüğü için hiçbir şey yapmadan çıkar. Gemini gibi isteğe bağlı
+  adımların `timeout-minutes`'i olmalı: süresiz beklemek yayını engeller.
 - Başlık kuralları KODLA çözülür (model ne yazarsa yazsın): numaralı/prolog türü başlıklar `lib/chapter_titles.py`
   şablonuyla; ÖN/ARKA SAYFALAR (Copyright, Translator's Notes, Character Profiles, ...) ise oradaki `_GENERIC`
   sözlüğünden (kaynak başlığına göre), modelin ilk satırı başlık sayılmaz. Başlık/gövde ayrıştırması tek
