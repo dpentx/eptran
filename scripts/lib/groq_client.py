@@ -15,6 +15,7 @@ _JUNK_PATTERNS = [
     re.compile(r'^Sadece çeviri.*\n?', re.MULTILINE | re.IGNORECASE),
     re.compile(r'^(?:Bu metinde|Metinde|Aşağıda).*(?:düzelt|değiştir|güncell).*\n?', re.MULTILINE | re.IGNORECASE),
     re.compile(r'^Açıklama\s*:.*\n?', re.MULTILINE | re.IGNORECASE),
+    re.compile(r'^\s*/(?:no_)?think\s*$\n?', re.MULTILINE),  # Qwen'in düşünme anahtarı yansırsa
 ]
 
 
@@ -196,7 +197,7 @@ def _shrunk_max_out(err, max_out: int) -> int:
 
 def call(clients: list, key_index: list, system_msg: str, user_msg: str,
          temperature: float = 0.2, reasoning_effort: str = "none",
-         max_out: int | None = None) -> str | None:
+         max_out: int | None = None, retries: int = MAX_EMPTY_RETRIES) -> str | None:
     """
     Groq'a system+user mesajı gönder, rate limit'e göre key rotasyonu yap.
     Dönen çıktıyı clean_output() ile temizleyerek döndür.
@@ -273,6 +274,9 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
     max_out = max(max_out, _MIN_MAX_COMPLETION_TOKENS)
     shrunk = False
     otpm_strikes = 0
+    # no_think: model görünür hiçbir şey yazmadan payı bitirdiyse sonraki istek Qwen'in düşünmeyi
+    # kapatan anahtarıyla gider (bkz. finish_reason == "length" dalı).
+    no_think = False
     tried_at_this_size = set()
     while True:
         now = time.time()
@@ -299,7 +303,7 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 model="qwen/qwen3.8-27b",
                 messages=[
                     {"role": "system", "content": system_msg},
-                    {"role": "user", "content": user_msg},
+                    {"role": "user", "content": user_msg + ("\n\n/no_think" if no_think else "")},
                 ],
                 temperature=temperature,
                 max_completion_tokens=max_out,
@@ -315,13 +319,31 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 # (genellikle gizli reasoning token'ları yüzünden). raw dolu
                 # olabilir ama cümle ortasında kesilmiş olabilir — bunu
                 # sessizce "tamamlanmış" gibi kabul ETME.
+                think = len(getattr(choice.message, "reasoning", None) or "")
+                spent = getattr(getattr(response, "usage", None), "completion_tokens", None)
+                detail = (f", görünmez akıl yürütme {think} karakter" if think else "") + \
+                         (f", {spent} yanıt token'ı" if isinstance(spent, int) else "")
                 print(f"  Uyarı: model yanıtı yarıda kesildi (finish_reason=length, "
-                      f"key {info['id']}, ham uzunluk: {len(raw or '')})")
+                      f"key {info['id']}, ham uzunluk: {len(raw or '')}{detail})")
                 if shrunk:
                     # Pay TPM yüzünden küçültülmüştü: aynı payla yeniden denemek aynı yerde keser,
                     # yalnızca dakikalık payı tüketir. Parça atlanır, çağıran böler.
                     print(f"  Hata: yanıt küçültülmüş paya ({max_out} token) sığmadı — "
                           f"bu parça ATLANACAK (üzerine yazılmayacak).")
+                    return None
+                if not (raw or "").strip() and reasoning_effort == "none":
+                    # Görünür tek kelime yazmadan payı bitirdi: model reasoning_effort="none"a rağmen
+                    # düşünmeye dalmış. knh-3'te (Aralık 2026) aynı parça art arda 2-4 hesapta
+                    # 3.500 token boş döndü; payı büyütmek ya da aynısını tekrarlamak işe yaramıyor,
+                    # her deneme ~9 bin token yakıyordu. Bir kez /no_think ile denenir, yine olursa
+                    # vazgeçilir; çağıran parçayı böler (kısa metin bu döngüye daha az giriyor).
+                    if not no_think:
+                        no_think = True
+                        print("  Model görünür bir şey yazmadan payı bitirdi — düşünmeyi kapatan "
+                              "/no_think ile bir kez daha deneniyor.")
+                        continue
+                    print("  Hata: /no_think ile de görünür yanıt gelmedi — bu parça ATLANACAK "
+                          "(üzerine yazılmayacak).")
                     return None
                 if max_out < _DEFAULT_MAX_COMPLETION_TOKENS:
                     # Çağıran payı bilerek küçük başlatmıştı (beklenen yanıt boyutu); tahmin tutmadı.
@@ -329,26 +351,26 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                     print(f"  Yanıt tahmin edilen paya sığmadı — tam payla ({max_out}) yeniden deneniyor.")
                     continue
                 empty_retries += 1
-                if empty_retries <= MAX_EMPTY_RETRIES:
+                if empty_retries <= retries:
                     wait = 5 * empty_retries
                     print(f"  Kesik yanıt — {wait}s sonra tekrar deneniyor "
-                          f"({empty_retries}/{MAX_EMPTY_RETRIES})...")
+                          f"({empty_retries}/{retries})...")
                     time.sleep(wait)
                     continue
-                print(f"  Hata: {MAX_EMPTY_RETRIES} denemeden sonra hâlâ kesik yanıt — "
+                print(f"  Hata: yanıt yine kesildi ({empty_retries}. kez) — "
                       f"içerik korunacak, bu parça ATLANACAK (üzerine yazılmayacak).")
                 return None
 
             if not raw or not raw.strip():
                 print(f"  Uyarı: model boş yanıt döndürdü (key {info['id']})")
                 empty_retries += 1
-                if empty_retries <= MAX_EMPTY_RETRIES:
+                if empty_retries <= retries:
                     wait = 5 * empty_retries
                     print(f"  Boş yanıt — {wait}s sonra tekrar deneniyor "
-                          f"({empty_retries}/{MAX_EMPTY_RETRIES})...")
+                          f"({empty_retries}/{retries})...")
                     time.sleep(wait)
                     continue
-                print(f"  Hata: {MAX_EMPTY_RETRIES} denemeden sonra hâlâ boş yanıt — "
+                print(f"  Hata: yanıt yine boş ({empty_retries}. kez) — "
                       f"içerik korunacak, bu parça ATLANACAK (üzerine yazılmayacak).")
                 return None
             result = clean_output(raw)
@@ -356,13 +378,13 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 print(f"  Uyarı: clean_output sonrası boş — ham uzunluk: {len(raw)}")
                 print(f"  Ham başlangıç: {raw[:200]!r}")
                 empty_retries += 1
-                if empty_retries <= MAX_EMPTY_RETRIES:
+                if empty_retries <= retries:
                     wait = 5 * empty_retries
                     print(f"  {wait}s sonra tekrar deneniyor "
-                          f"({empty_retries}/{MAX_EMPTY_RETRIES})...")
+                          f"({empty_retries}/{retries})...")
                     time.sleep(wait)
                     continue
-                print(f"  Hata: {MAX_EMPTY_RETRIES} denemeden sonra hâlâ boş yanıt — "
+                print(f"  Hata: yanıt yine boş ({empty_retries}. kez) — "
                       f"içerik korunacak, bu parça ATLANACAK (üzerine yazılmayacak).")
                 return None
             return result
