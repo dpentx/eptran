@@ -1,5 +1,5 @@
 name: Queue retry after rate limit
-run-name: queue-retry ${{ inputs.branch }} (${{ inputs.wait_seconds }} sn)
+run-name: queue-retry ${{ inputs.branch }} ${{ inputs.workflow || 'queue-worker.yml' }} (${{ inputs.wait_seconds }} sn)
 
 # queue_worker.py, tüm Groq anahtarları kabul edilebilir süreden (gc.MAX_ACCEPTABLE_WAIT) uzun
 # kilitliyken bir şey yapmadan çıkar. Eskiden bir sonraki deneme translate.yml'in 6 saatlik
@@ -7,7 +7,9 @@ run-name: queue-retry ${{ inputs.branch }} (${{ inputs.wait_seconds }} sn)
 # yarım gün durabiliyordu. Bu iş kilidin açılacağı ana kadar bekler, sonra queue-worker'ı yeniden
 # tetikler. Repo herkese açık olduğu için bekleme Actions dakikası harcamaz.
 #
-# Tetikleyen: queue_worker._schedule_retry (girdiler: book/<slug> dalı, bekleme saniyesi).
+# Tetikleyen: queue_worker._schedule_retry (girdiler: book/<slug> dalı, bekleme saniyesi) ve
+# review.py (workflow=review.yml: kitap düzeyindeki gözden geçirme anahtarlar kilitliyken durunca;
+# eskiden 6 saatlik taramayı bekliyor, sıradaki kitap da onunla birlikte bekliyordu).
 on:
   workflow_dispatch:
     inputs:
@@ -19,10 +21,15 @@ on:
         description: "Kilidin açılmasına kalan süre (saniye)"
         required: true
         type: string
+      workflow:
+        description: "Yeniden tetiklenecek iş akışı (queue-worker.yml ya da review.yml)"
+        required: false
+        default: "queue-worker.yml"
+        type: string
 
 # Aynı kitap için yalnızca en yeni bekleme kalsın: yeni bir kilit eskisinin yerini alır.
 concurrency:
-  group: eptran-queue-retry-${{ inputs.branch }}
+  group: eptran-queue-retry-${{ inputs.branch }}-${{ inputs.workflow || 'queue-worker.yml' }}
   cancel-in-progress: true
 
 permissions:
@@ -48,14 +55,19 @@ jobs:
           echo "Groq kilidi için $((WAIT + 30)) sn bekleniyor..."
           sleep $((WAIT + 30))
 
-      - name: queue-worker'ı yeniden tetikle
+      - name: İş akışını yeniden tetikle
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ inputs.branch }}
+          WORKFLOW: ${{ inputs.workflow || 'queue-worker.yml' }}
         run: |
           if ! [[ "$BRANCH" =~ ^book/[A-Za-z0-9._-]+$ ]]; then
             echo "::error::Geçersiz dal adı: $BRANCH"
             exit 1
           fi
-          gh workflow run queue-worker.yml -R "$GITHUB_REPOSITORY" -f branch="$BRANCH"
-          echo "queue-worker tetiklendi: $BRANCH"
+          case "$WORKFLOW" in
+            queue-worker.yml|review.yml) ;;
+            *) echo "::error::Geçersiz iş akışı: $WORKFLOW"; exit 1 ;;
+          esac
+          gh workflow run "$WORKFLOW" -R "$GITHUB_REPOSITORY" -f branch="$BRANCH"
+          echo "$WORKFLOW tetiklendi: $BRANCH"
