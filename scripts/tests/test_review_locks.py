@@ -69,7 +69,7 @@ if __name__ == "__main__":
 
 
 class ReviewCheckpointOnLockTest(unittest.TestCase):
-    """Kilit beklemesinden sonra dosya BAŞTAN taranmasın (knh-3, 24 Aralık: 8. dosya iki kez 0. paragraftan
+    """Kilit beklemesinden sonra dosya BAŞTAN taranmasın (knh-3, 24 Aralık: 9. dosya iki kez 0. paragraftan
     başladı, düzeltilmiş paragraflar yeniden modele gitti)."""
 
     PARAS = ["Bir ENG.", "İki ENG.", "Üç ENG.", "Dört."]
