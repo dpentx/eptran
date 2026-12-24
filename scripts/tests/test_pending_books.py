@@ -215,6 +215,32 @@ class PendingBooksTest(unittest.TestCase):
         self.assertEqual(calls["n"], 2)
 
 
+class DownloadTest(unittest.TestCase):
+    def test_ikili_dosya_api_ile_ham_iner(self):
+        seen = {}
+        payload = bytes(range(256)) * 50            # metin olmayan içerik
+
+        class Resp(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                self.close()
+
+        def fake_urlopen(req, timeout):
+            seen["url"], seen["headers"] = req.full_url, dict(req.header_items())
+            return Resp(payload)
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"GH_TOKEN": "tkn"}):
+            dest = os.path.join(d, "x.epub")
+            pb.GitHub("dpentx/eptran").download("input/knh 04.epub", "queue/knh-04", dest, urlopen=fake_urlopen)
+            with open(dest, "rb") as f:
+                self.assertEqual(f.read(), payload)
+        self.assertEqual(seen["url"], "https://api.github.com/repos/dpentx/eptran/contents/input/knh%2004.epub"
+                                      "?ref=queue%2Fknh-04")
+        self.assertEqual(seen["headers"]["Accept"], "application/vnd.github.raw")
+        self.assertEqual(seen["headers"]["Authorization"], "Bearer tkn")
+
+
 class WorkflowWiringTest(unittest.TestCase):
     ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 
