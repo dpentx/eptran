@@ -23,7 +23,7 @@ from lib import groq_client as gc, memory as mem, pitfalls  # noqa: E402
 import queue_worker as qw  # noqa: E402
 import retranslate  # noqa: E402
 import translate  # noqa: E402
-from tests.test_groq_limits import FakeClient, FakeClock, ok  # noqa: E402
+from tests.test_groq_limits import FakeClient, FakeClock, ok, per_day  # noqa: E402
 
 _REQ = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
 ENTRIES = [
@@ -218,20 +218,28 @@ class BucketAwareCallTest(unittest.TestCase):
         self.assertEqual(len(self.log), 1, "aynı sınırdaki diğer hesaplarda boşa istek yok")
 
     def test_otpm_anahtar_dinlendirilir_pay_degismez(self):
-        # knh-3, 24 Aralık: aynı key 3500 ve 1750 payla ikisinde de "Requested 1123" verdi; istek
-        # büyük değil, hesap o dakika meşgul. Pay küçültülmez, key dinlenir, sıradaki hesap dener.
+        # knh-3, 24 Aralık: aynı key 3500 ve 1750 payla ikisinde de "Requested 1123" verdi; pay
+        # küçültmek işe yaramıyor. Key dinlenir, sıradaki hesap aynı payla dener.
         cl = self.clients([bucket_error("OTPM", 1000, 1123)], [ok()])
         self.assertEqual(gc.call(cl, [0], "s", "u"), "Merhaba dünya.")
         self.assertEqual(self.log, [(1, 3500), (2, 3500)])
         self.assertEqual(cl[0]["locked_until"], 1000.0 + gc.OTPM_COOLDOWN)
 
-    def test_otpm_dinlenince_de_surerse_pay_kuculur(self):
+    def test_otpm_dinlenince_gecerse_devam(self):
         busy = bucket_error("OTPM", 1000, 1768)
-        cl = self.clients([busy, busy, busy], [busy, busy, busy, ok()])
+        cl = self.clients([busy, ok()], [busy])
         self.assertEqual(gc.call(cl, [0], "s", "u"), "Merhaba dünya.")
-        self.assertEqual(self.log[:6], [(1, 3500), (2, 3500)] * 3)
-        self.assertEqual(self.log[6], (2, int(3500 * 1000 / 1768) - 64))
-        self.assertGreaterEqual(self.clock.now - 1000.0, 2 * gc.OTPM_COOLDOWN)
+        self.assertEqual(self.log, [(1, 3500), (2, 3500), (1, 3500)])
+        self.assertNotIn("otpm_strikes", cl[0], "başarı sayacı sıfırlar")
+
+    def test_ayni_keyde_ikinci_otpm_uzun_kilit_pay_kuculmez(self):
+        # 09:47: key 3 üç dakika boyunca aynı "Requested 2938"i verdi, diğer üç hesap günlük payda.
+        busy = bucket_error("OTPM", 1000, 2938)
+        cl = self.clients([busy, busy], [per_day()])
+        with self.assertRaises(gc.AllKeysLockedError) as ctx:
+            gc.call(cl, [0], "s", "u", max_out=2938)
+        self.assertEqual(self.log, [(1, 2938), (2, 2938), (1, 2938)])
+        self.assertEqual(ctx.exception.wait_seconds, gc.OTPM_LONG_LOCK)
 
     def test_istenen_pay_ilk_istekte_kullanilir_sigmazsa_tam_payla_bir_kez(self):
         cl = self.clients([ok("Yarım", finish="length"), ok()])
