@@ -32,6 +32,34 @@ def clean_output(text: str) -> str:
     return result
 
 
+# Bu süreçte (koşuda) başarılı yanıtların Groq'un saydığı token'ları, model başına. Kelime başına
+# maliyet tahminlerini (AGENTS.md) gerçek sayılarla karşılaştırmak için; usage_summary() loga yazar.
+USAGE = {}
+
+
+def _note_usage(model: str, response) -> None:
+    usage = getattr(response, "usage", None)
+    p = getattr(usage, "prompt_tokens", None)
+    c = getattr(usage, "completion_tokens", None)
+    if not isinstance(p, int) or not isinstance(c, int):
+        return
+    u = USAGE.setdefault(model, {"istek": 0, "istem": 0, "yanit": 0})
+    u["istek"] += 1
+    u["istem"] += p
+    u["yanit"] += c
+
+
+def usage_summary() -> str:
+    """'Groq kullanımı: qwen/qwen3.8-27b 2 istek, 9.212 istem + 1.854 yanıt token' (yoksa '')."""
+    if not USAGE:
+        return ""
+    def n(x):
+        return f"{x:,}".replace(",", ".")
+    parts = [f"{m} {u['istek']} istek, {n(u['istem'])} istem + {n(u['yanit'])} yanıt token"
+             for m, u in sorted(USAGE.items())]
+    return "Groq kullanımı (bu koşu): " + "; ".join(parts)
+
+
 # Çeviri modeli. Groq'ta paylar model başınadır (her model için ayrı TPD/TPM); gözden geçirme
 # başka bir modelle yapılırsa (REVIEW_MODEL) çevirinin günlük payından yemez.
 MODEL = "qwen/qwen3.8-27b"
@@ -325,6 +353,7 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
             )
             key_index[0] = (idx + 1) % len(clients)
             info.pop("otpm_strikes", None)
+            _note_usage(model, response)
             choice = response.choices[0]
             raw = choice.message.content
             finish_reason = getattr(choice, "finish_reason", None)
