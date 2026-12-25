@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -131,6 +132,45 @@ class PreviousVolumeTest(unittest.TestCase):
         prev = previous_volume.load("k", "knh-5", fetch=fetch)
         self.assertEqual(prev["characters"].get("Shisui"), "Shisui")
         self.assertEqual(prev["terms"].get("Whiteblossom"), "Beyaz Çiçek")
+
+    def test_refresh_while_translating(self):
+        def files(slugs, memory):
+            def fetch(url, timeout=20):
+                if url.endswith("catalog.json"):
+                    return {"seriler": [{"klasor": "k", "ciltler": [{"slug": s} for s in slugs]}]} if slugs else None
+                slug, name = url.split("/")[-2:]
+                return memory.get(slug) if name == "hafiza.json" else {"kisa": f"{slug} özeti"}
+            return fetch
+        r = previous_volume.refresh
+        k3 = {"slug": "k-3", "ozet": "k-3 özeti", "characters": {"Shin": "Şin"}, "terms": {}}
+        m3, m4 = {"characters": {"Shin": "Shin"}}, {"characters": {"Yao": "Yao"}}
+        # aynı cildin düzeltilmiş hafızası gelir
+        self.assertEqual(r(k3, "k", "k-5", fetch=files(["k-3"], {"k-3": m3}))["characters"], {"Shin": "Shin"})
+        # daha yakın cilt yayımlandı
+        self.assertEqual(r(k3, "k", "k-5", fetch=files(["k-3", "k-04"], {"k-3": m3, "k-04": m4}))["slug"], "k-04")
+        # ama hafızası alınamadı: eldeki kalır; ağ yok: eldeki kalır; katalog eksik geldi: geri gidilmez
+        self.assertIs(r(k3, "k", "k-5", fetch=files(["k-3", "k-04"], {"k-3": m3})), k3)
+        self.assertIs(r(k3, "k", "k-5", fetch=files([], {})), k3)
+        self.assertIs(r(k3, "k", "k-5", fetch=files(["k-1"], {"k-1": m4})), k3)
+        # aynı cilt, hafıza dosyası bu kez alınamadı: eski karşılıklar korunur
+        self.assertEqual(r(k3, "k", "k-5", fetch=files(["k-3"], {})), k3)
+        # başta önceki cilt yoktu, sonra yayımlandı
+        self.assertEqual(r(None, "k", "k-5", fetch=files(["k-04"], {"k-04": m4}))["slug"], "k-04")
+        self.assertIsNone(r(None, "k", "k-5", fetch=files([], {})))
+
+    def test_worker_refresh_updates_status_and_never_raises(self):
+        import queue_worker as qw
+        status = {"series": "Kusuriya", "volume": 5, "onceki_cilt": {"slug": "k-3"}}
+        with mock.patch.object(previous_volume, "refresh", return_value={"slug": "k-04"}) as f:
+            qw._refresh_previous(status, "k-5")
+        f.assert_called_once_with({"slug": "k-3"}, "kusuriya", "k-5", 5)
+        self.assertEqual(status["onceki_cilt"], {"slug": "k-04"})
+        with mock.patch.object(previous_volume, "refresh", side_effect=OSError("ağ")):
+            qw._refresh_previous(status, "k-5")
+        self.assertEqual(status["onceki_cilt"], {"slug": "k-04"})
+        seri_yok = {"onceki_cilt": None}
+        qw._refresh_previous(seri_yok, "k-5")
+        self.assertIsNone(seri_yok["onceki_cilt"])
 
     def test_precedence_series_over_previous_over_book(self):
         memory = {"characters": {"Jade Pavilion": "Yeşim Pavyonu", "A": "kitap"}, "terms": {}}
