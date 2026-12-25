@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 21,
   "completed": 15,
-  "current_chapter": "Chapter 13: The Western Capital—Day One",
+  "current_chapter": "Chapter 14: The Western Capital—Day Two",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -431,6 +431,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T16:59:56.869081+00:00",
+  "updated_at": "2026-12-25T17:00:47.721818+00:00",
   "library_series": "kusuriya"
 }
