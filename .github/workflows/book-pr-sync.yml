@@ -1,0 +1,34 @@
+name: Kitap PR çakışmaları
+
+# main ilerleyince (çoğu zaman başka bir kitap merge edilince) açık kitap PR'larında status.json ve
+# learned_words.json çakışır. İkisinin de doğrusu belli olduğu için scripts/book_pr_sync.py çözer.
+# Başka bir dosyada çakışma varsa iş kırmızı olur ve dala dokunulmaz.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: book-pr-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve known conflicts in open book PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/book_pr_sync.py --open-prs
