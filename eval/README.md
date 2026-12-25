@@ -5,7 +5,7 @@ gerçekten iyileşip iyileşmediğini "galiba" yerine sayıyla görmek.
 
 ```
 eval/
-├── gold/            # lisansı temiz kaynak+referans çiftleri (public, JSONL)
+├── gold/            # lisansı temiz kaynak+referans çiftleri (public, JSONL); ozgun-sahneler.jsonl
 ├── private/         # kendi testin için telifli veri (git'e GİRMEZ)
 ├── results/         # koşu çıktıları (git'e girmez; workflow artifact yükler)
 ├── baseline.json    # (isteğe bağlı) beğendiğin bir sonucun kopyası
@@ -43,6 +43,7 @@ bekleyen yükleme (`queue/*`) varken çalışmaz (`force` ile aşılabilir).
 | metrik | anlamı |
 |---|---|
 | `chrF` | karakter n-gram benzerliği (0–100, yüksek iyi) |
+| `kalip` | 1000 kelimede İngilizceden birebir geçen kalıp ("tarafından", "… bir şekilde", "görünüşe göre"…; `scripts/lib/style_metrics.py`) |
 | `repeat_gap` | yakın mesafeli kelime tekrarı, referansa göre fark (0'a yakın iyi; "var" tekrarı sorununu yakalar) |
 | `en_residue` | çevrilmemiş İngilizce kalıntı oranı |
 | `len_ratio` | çeviri/referans uzunluğu (çok düşük = içerik atlama şüphesi) |
@@ -52,6 +53,21 @@ Sınırlar (dürüst olalım): chrF tek bir referansa bakar; iyi ama farklı bir
 (olumsuzlamanın tersine dönmesi gibi) bu sayılarla yakalanmaz — onu
 Gemini QA denetimi yakalıyor. Sonraki adım olarak LLM-hakem ya da COMET
 eklenebilir; önce veri lazım.
+
+## Özgün sahneler ve ilk ölçümler
+
+`gold/ozgun-sahneler.jsonl`: hafif roman üslubunda, bu set için yazılmış 10 kısa sahne (kaynağı da Türkçesi de
+özgün, CC0). Kaynaklarda modelin takıldığı yapılar bilerek sık: "by"lı edilgen, "-ly", "have", "if", olumsuzlama.
+
+| Aralık 2026, ilk 4 sahne | chrF | kalıp / 1000 | tarafından / şekilde / görünüşe göre |
+|---|---|---|---|
+| istemde "kalıpları kopyalama" kuralı | 59,2 | 19,7 | 8 / 4 / 3 |
+| kural yerine iki örnek çeviri | 60,6 | 17,5 | 7 / 3 / 3 |
+
+Fark gürültü düzeyinde: bu modelde üslup, isteme yazılan kural ya da örnekle düzelmiyor. Kural kaldırıldı,
+örnek eklenmedi (ikisi de her istekte token). Tek sözcüklük anlam tuzakları ise işe yarıyor görünüyor:
+"nervously" (sinirli) ve "if anyone" (kimse sorarsa) ilk koşuda yanlıştı, `common_pitfalls.json`'a kayıtları
+eklenince ikincide doğru çıktı; "shook her head"i kod düzeltti (`lib/auto_fixes.py`).
 
 ## Few-shot
 
