@@ -49,7 +49,7 @@ class CheckTest(unittest.TestCase):
             ("Selin’in mektubunu 3 gün önce Rıza komşuya bırakmıştı!", "noktalama"),
             ("Selin’in mektubunu 3 gün önce Rıza komşuya hiç bırakmamıştı.", "olumsuzluk"),
             ("Selin’in o eski zarfını 3 gün evvel Rıza yandaki eve atmıştı.", "yeni sözcük"),
-            ("Selin’in 3 gün önce Rıza mektubunu.", "eksik sözcük"),
+            ("Selin’in mektubunu Rıza bırakmıştı 3 gün.", "eksik sözcük"),
             ("Selin’in bir mektubunu 3 gün önce Rıza komşuya bırakmıştı.", '"bir" sayısı'),
         ]:
             self.assertEqual(cp.check(old, new), why, new)
