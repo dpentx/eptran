@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 21,
   "completed": 7,
-  "current_chapter": "Chapter 5: Let Them Eat Cake",
+  "current_chapter": "Chapter 6: The Last Volume",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -181,6 +181,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T07:57:57.688449+00:00",
+  "updated_at": "2026-12-25T08:15:48.336753+00:00",
   "library_series": "kusuriya"
 }
