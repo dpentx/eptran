@@ -1,12 +1,12 @@
 {
-  "status": "running",
+  "status": "completed",
   "book": "knh-5",
   "epub_file": "knh-05.epub",
   "branch": "book/knh-5",
   "source_type": "epub",
   "total": 21,
   "completed": 21,
-  "current_chapter": "Copyright",
+  "current_chapter": "",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -431,6 +431,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T18:51:53.911107+00:00",
+  "updated_at": "2026-12-25T18:51:57.782909+00:00",
   "library_series": "kusuriya"
 }
