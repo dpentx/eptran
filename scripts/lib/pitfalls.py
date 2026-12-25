@@ -122,12 +122,12 @@ def _build_pitfalls_block(source_text: str | None = None) -> str:
     return "\n".join(lines)
 
 
-def build_context(source_text: str | None = None) -> str:
+def build_context(source_text: str | None = None, examples: bool = False) -> str:
     """
-    common_pitfalls.json'daki genel tuzakları (ve varsa fewshot.json'daki
-    örnek çevirileri), sistem prompt'una eklenecek okunabilir bir blok
-    olarak döner. İkisi de yoksa/boşsa "" döner (çağıran taraf zaten
-    falsy kontrolü yapıyor). source_text verilirse tuzaklar o metne göre süzülür.
+    common_pitfalls.json'daki genel tuzakları, sistem prompt'una eklenecek okunabilir bir blok olarak
+    döner; examples=True ise fewshot.json'daki örnek çeviriler de eklenir (yalnızca çeviri çağrısında:
+    gözden geçirme üslup değil hata arar, örnekler orada boşuna kota yer). İkisi de yoksa/boşsa ""
+    döner (çağıran taraf zaten falsy kontrolü yapıyor). source_text verilirse tuzaklar süzülür.
     """
-    blocks = [b for b in (_build_pitfalls_block(source_text), fewshot.build_context()) if b]
+    blocks = [b for b in (_build_pitfalls_block(source_text), fewshot.build_context() if examples else "") if b]
     return "\n\n".join(blocks)
