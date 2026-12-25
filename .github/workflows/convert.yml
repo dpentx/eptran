@@ -153,6 +153,13 @@ jobs:
           LIBRARY_PUBLISH_RESULT: ${{ runner.temp }}/library_publish.json
         run: python "$MAIN_CODE/scripts/publish_library.py"
 
+      # Arada başka bir kitap merge edildiyse status.json ve learned_words.json çakışır; PR temiz açılsın
+      # (bkz. scripts/book_pr_sync.py). Fail-soft: çözülemezse PR yine açılır, çakışma orada görünür.
+      - name: Merge main into the book branch
+        if: always() && steps.check.outputs.needed == 'yes'
+        continue-on-error: true
+        run: python "$MAIN_CODE/scripts/book_pr_sync.py" --branch "$(git branch --show-current)"
+
       - name: Open completion PR
         if: always() && steps.check.outputs.needed == 'yes'
         env:
