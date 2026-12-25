@@ -97,7 +97,7 @@ class LearnNewNamesTest(_OfflineDictionary):
         self.assertIn("- Lo-en: «Meanwhile Lo-en waited by the gate.»", user_msg)
         self.assertNotIn("Frankly", user_msg)
         self.assertLess(len(user_msg), 600, "bölümün tamamı ya da sözlük gönderilmez")
-        self.assertEqual(kw.get("max_out"), 1024)
+        self.assertLess(kw.get("max_out"), 1000, "OTPM sınırının altında (bkz. groq_client.SMALL_OUT)")
         self.assertEqual(added, {"Lo-en", "Amber Hall"})
         self.assertEqual(out["characters"]["Maomao"], "Maomao")
         self.assertEqual(out["terms"]["Amber Hall"], "Kehribar Salonu")

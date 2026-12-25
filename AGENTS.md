@@ -187,14 +187,19 @@ yeni bir dersi bulunca buraya ekle.
 - Groq: `qwen/qwen3.8-27b` (preview). `GROQ_API_KEY_1..8` AYRI hesaplardır (kod 8'e kadar okur;
   iş akışları 1..6'yı aktarır, yeni anahtar eklerken ikisine de bak). Hesap başına paylar (logdaki
   413/429 iletilerinden, Aralık 2026): TPD 200K/gün; dakikalık pay çoğu hesapta ikiye ayrık: ITPM 7000
-  (yalnızca istem) ve OTPM 1000 (üretilen yanıt), bazı hesaplarda birleşik TPM 8000.
+  (yalnızca istem) ve OTPM 1000 (üretilen yanıt), bazı hesaplarda birleşik TPM 8000. İstek sayısı da
+  sınırlı (yanıt başlıkları): günde 100, dakikada 10. Yeni bir adım eklerken istek sayısını da hesapla;
+  bir çeviri isteği ~5K token yediği için bugün önce TPD doluyor.
   - ITPM 413: istem tek başına büyük; anahtar gezmek ya da yanıt payını küçültmek boşa istek harcar,
     `gc.call` hemen vazgeçer, çağıran parçayı böler.
-  - OTPM 413: hesabın son dakikalarda ürettiği yanıt token'ları (yeni key 5'te de görüldü, günlük
-    payla ilgisi yok). Bir çeviriden hemen sonra aynı hesap birkaç dakika yanıt üretemez; değer yavaş
-    düşer (key 5: bir dakikada 2048 → 1846). Pay küçültmek işe yaramaz. İlk OTPM'de key 60 sn
-    dinlenir, aynı key yine verirse 15 dk kilitlenir; tüm hesaplar kilitliyse çeviri kuyruğu kendini
-    sonraya kurar, gözden geçirme atlanır.
+  - OTPM 413: hesabın son yanıtlarından çıkan tahmin 1000'i aşıyor (yeni key 5'te de görüldü, günlük
+    payla ilgisi yok). İletideki "Requested" yanıt payını (`max_completion_tokens`) aşmaz: payı
+    1000'in altında olan çağrı hiç takılmaz. Bu yüzden kısa yanıtlı her çağrıya `max_out` ver, en çok
+    `gc.SMALL_OUT` (960). Eski taban 1024 yüzünden on token'lık çağrılar da reddediliyor, anahtar
+    kilitleniyor, bölüm özetleri kayboluyordu (`scripts/tests/test_small_calls.py`). Çeviri parçası
+    ~1.600 token yazdığı için küçültülemez: ilk OTPM'de key 60 sn dinlenir, aynı key yine verirse
+    15 dk kilitlenir; tüm hesaplar kilitliyse çeviri kuyruğu kendini sonraya kurar, gözden geçirme
+    atlanır. Yazılamayan bölüm özeti (`status.json` → `ozeti_eksik`) sonraki bölüm başlarken tamamlanır.
   - Görünür yanıtsız kesilme (finish_reason=length, içerik boş): model reasoning_effort="none"a
     rağmen düşünmeye dalmış. Bir kez /no_think ile denenir, yine olursa parça bölünür.
   - 413 (istek büyük) ile 429 (dakikalık/günlük pay dolu: bekle) iletilerinin ikisinde de "tokens per

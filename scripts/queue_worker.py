@@ -87,7 +87,7 @@ def _retry_failed_part(status: dict, part_key: str) -> None:
 def _translate_subtitle(clients, key_index, subtitle: str) -> str:
     """Model bölüm başlığını yazmadığında alt başlığı ayrıca çevirir
     (tek kısa çağrı). Hata/boş yanıtta '' döner — çağıran sadece 'Bölüm N' yazar."""
-    return gc.call(clients, key_index, _SUBTITLE_SYSTEM, subtitle, temperature=0.1, max_out=1024) or ""
+    return gc.call(clients, key_index, _SUBTITLE_SYSTEM, subtitle, temperature=0.1, max_out=128) or ""
 
 STATUS_FILE = "status.json"
 PART_RE = re.compile(r"^(\d{3})_(\d{2})\.txt$")
@@ -322,6 +322,29 @@ def _refresh_previous(status: dict, book_slug: str) -> None:
     status["onceki_cilt"] = new
 
 
+def _late_summary(status: dict, memory: dict, output_dir: str, book_slug: str, clients, key_index) -> dict:
+    """Bölüm biterken yazılamayan özeti (bütün anahtarlar kilitliydi) sonraki bölüm başlarken tamamlar.
+
+    Eskiden o özet hiç yazılmıyordu: knh-04'ün 26 bölümünün altısında sonraki bölüm, öncekinde ne olduğunu
+    bilmeden çevrildi. Anahtarlar yine kilitliyse AllKeysLockedError çağırana gider (çeviri de yapılamazdı);
+    işaret status.json'da kaldığı için sonraki run yeniden dener."""
+    late = status.get("ozeti_eksik")
+    if not late:
+        return memory
+    text = ""
+    try:
+        with open(f"{output_dir}/{late['no']:03d}_{book_slug}.txt", encoding="utf-8") as f:
+            text = f.read()
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+    if text.strip():
+        print(f"  Önceki bölümün eksik özeti tamamlanıyor: {late.get('baslik', '')[:60]}")
+        body = text.split("\n\n", 1)[-1] if text.startswith("# ") else text
+        memory = mem.add_summary(memory, late.get("baslik", ""), body, clients, key_index)
+    status.pop("ozeti_eksik", None)
+    return memory
+
+
 def main():
     status = _load_status()
     if status is None or status.get("status") != "running" or not status.get("queue_mode"):
@@ -411,9 +434,10 @@ def main():
         print(f"[{chapter_idx+1}/{total}] Yeni ad taraması: {title}")
         full_source = _reconstruct_source(originals_dir, chapter_idx, total_parts)
         try:
+            memory = _late_summary(status, memory, output_dir, book_slug, clients, key_index)
             memory, chapter_entities = mem.learn_new_names(memory, full_source, clients, key_index)
         except gc.AllKeysLockedError as e:
-            _schedule_retry(e.wait_seconds, "yeni adlar çıkarılamadı")
+            _schedule_retry(e.wait_seconds, "yeni adlar ya da önceki bölümün özeti çıkarılamadı")
             return
         # Seri ve önceki cilt her zaman kazanır (learn_new_names zaten yalnızca eksikleri ekler).
         memory = series_lib.apply_previous_volume(memory, previous)
@@ -549,8 +573,8 @@ def main():
             memory = mem.add_summary(memory, title, full_translation,
                                       clients, key_index)
         except gc.AllKeysLockedError:
-            print("Uyarı: bölüm özeti eklenemedi (tüm keyler kilitli), "
-                  "mevcut hafıza korunuyor.")
+            status["ozeti_eksik"] = {"no": chapter_idx + 1, "baslik": title}
+            print("Uyarı: bölüm özeti yazılamadı (tüm keyler kilitli); sonraki bölüm başlarken tamamlanacak.")
         # Seri her zaman kazanır: overlay'i bölüm sonunda yine (LLM'siz) uyguluyoruz.
         memory = series_lib.apply_previous_volume(memory, previous)
         memory = series_lib.apply_overlay(memory, series_data)

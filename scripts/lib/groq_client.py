@@ -141,7 +141,15 @@ class AllKeysLockedError(Exception):
 # tavanına bakmak (Settings > Limits) gerekebilir — 8000 varsayımı
 # yanlışsa buradaki sabit onun yerine güncellenmeli.
 _DEFAULT_MAX_COMPLETION_TOKENS = 3500
-_MIN_MAX_COMPLETION_TOKENS = 1024
+_MIN_MAX_COMPLETION_TOKENS = 1024  # 413'ten sonra küçültmenin tabanı (çeviri parçası bunun altına sığmaz)
+
+# Kısa yanıtlı çağrıların (ad taraması, bölüm özeti, başlık, paragraf düzeltmesi) yanıt payı. Groq'un
+# OTPM denetiminde sınır 1000 ve "Requested", max_completion_tokens'ı aşmıyor. Eski taban 1024'tü: bir
+# çeviriden sonra on token'lık çağrı da "Requested 1024" ile reddediliyordu (180 işçi logundaki OTPM
+# retlerinde en sık değer, 45 kez) ve anahtar 1-15 dk kilitleniyordu. Bölüm özeti yazılamayan sekiz
+# koşunun dördünde bu ret vardı.
+SMALL_OUT = 960
+_MIN_CALLER_OUT = 128
 
 
 # Groq'un iki ayrı token hatası var ve ikisinin iletisinde de "tokens per minute" geçiyor:
@@ -156,12 +164,12 @@ _MIN_MAX_COMPLETION_TOKENS = 1024
 _TOKEN_NUMBERS_RE = re.compile(r"Limit\s+(\d+)(?:,\s*Used\s+(\d+))?,\s*Requested\s+~?(\d+)")
 _FIT_MARGIN = 64  # sohbet şablonu vb. için pay
 
-# OTPM 413 (knh-3 logları, 24 Aralık 2026): hesabın son dakikalarda ürettiği yanıt token'ları. Pay
-# küçültmek işe yaramıyor (aynı key 3500 ve 1750 payla ikisinde de "Requested 1123"), yeni açılmış
-# key 5'te de görüldü (günlük payla ilgisi yok) ve bir dakikalık dinlenme çoğu zaman yetmiyor: değer
-# yavaş düşüyor (key 5: 2048 → 1846; 09:47'de bir key üç dakika boyunca aynı 2938). İlk OTPM'de key
-# bir dakika dinlenir, aynı key yine OTPM verirse uzun kilitlenir; diğer hesaplar da kilitliyse çağrı
-# AllKeysLockedError ile çıkar ve kuyruk kendini sonraya kurar.
+# OTPM 413 (knh-3 logları, 24 Aralık 2026): hesabın son yanıtlarından çıkan tahmin 1000'i aşıyor. Çeviri
+# parçasında payı küçültmek işe yaramıyor (yanıt ~1.600 token; aynı key 3500 ve 1750 payla ikisinde de
+# "Requested 1123"), yeni açılmış key 5'te de görüldü (günlük payla ilgisi yok) ve bir dakikalık dinlenme
+# çoğu zaman yetmiyor. İlk OTPM'de key bir dakika dinlenir, aynı key yine OTPM verirse uzun kilitlenir;
+# diğer hesaplar da kilitliyse çağrı AllKeysLockedError ile çıkar ve kuyruk kendini sonraya kurar. Kısa
+# yanıtlı çağrılar buraya hiç düşmemeli (bkz. SMALL_OUT).
 OTPM_COOLDOWN = 60  # saniye
 OTPM_LONG_LOCK = 900  # saniye
 
@@ -313,7 +321,7 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
     # takılıp (görünmez akıl yürütme döngüsü gibi) boşa token ürettiğinde kayıp bu payla sınırlı kalır;
     # yanıt sığmazsa bir kez tam payla yeniden denenir. shrunk: pay 413 yüzünden küçültüldü mü.
     max_out = min(int(max_out), _DEFAULT_MAX_COMPLETION_TOKENS) if max_out else _DEFAULT_MAX_COMPLETION_TOKENS
-    max_out = max(max_out, _MIN_MAX_COMPLETION_TOKENS)
+    max_out = max(max_out, _MIN_CALLER_OUT)
     shrunk = False
     transient_errors = 0
     # no_think: model görünür hiçbir şey yazmadan payı bitirdiyse sonraki istek Qwen'in düşünmeyi
@@ -391,8 +399,9 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                     return None
                 if max_out < _DEFAULT_MAX_COMPLETION_TOKENS:
                     # Çağıran payı bilerek küçük başlatmıştı (beklenen yanıt boyutu); tahmin tutmadı.
-                    max_out = _DEFAULT_MAX_COMPLETION_TOKENS
-                    print(f"  Yanıt tahmin edilen paya sığmadı — tam payla ({max_out}) yeniden deneniyor.")
+                    # Kısa çağrı önce OTPM'e takılmayan en büyük paya, o da yetmezse tam paya çıkar.
+                    max_out = SMALL_OUT if max_out < SMALL_OUT else _DEFAULT_MAX_COMPLETION_TOKENS
+                    print(f"  Yanıt tahmin edilen paya sığmadı — {max_out} token payla yeniden deneniyor.")
                     continue
                 empty_retries += 1
                 if empty_retries <= retries:
