@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -86,6 +87,72 @@ class EgerTest(unittest.TestCase):
         self.assertEqual(af.drop_eger(tr), (tr, 0))
 
 
+class AdverbTest(unittest.TestCase):
+    def fix(self, tr):
+        out, n = af.adverbs(tr)
+        self.assertEqual(af.adverbs(out), (out, 0), "ikinci uygulama bir şey değiştirmez")
+        return out, n
+
+    def test_yerlesik_zarf_yazilir(self):
+        for tr, want in [
+            ("Selin sakin bir şekilde oturdu.", "Selin sakince oturdu."),
+            ("Şaşkın bir şekilde etrafına bakındı.", "Şaşkınlıkla etrafına bakındı."),
+            ("İtaatkâr bir şekilde bekledi.", "Uysalca bekledi."),
+            ("Rıza çenesini düşünceli bir şekilde kaşıdı.", "Rıza çenesini düşünceli düşünceli kaşıdı."),
+            ("“Bunu açık bir biçimde söyle,” dedi.", "“Bunu açıkça söyle,” dedi."),
+            ("Oturdu ve sakin bir şekilde bekledi.", "Oturdu ve sakince bekledi."),
+            ("Sonra, nazik bir şekilde eğildi.", "Sonra, nazikçe eğildi."),
+            ("Ama sakin bir şekilde bekledi.", "Ama sakince bekledi."),
+            ("Mina, tedirgin bir şekilde ona baktı.", "Mina, tedirginlikle ona baktı."),
+            ("“Nasıl?” diye sordu Rıza, şaşkın bir şekilde.", "“Nasıl?” diye sordu Rıza, şaşkınlıkla."),
+            ("Kafasını gürültülü bir şekilde kaşıdı.", "Kafasını gürültüyle kaşıdı."),
+        ]:
+            self.assertEqual(self.fix(tr), (want, 1), tr)
+
+    def test_anlami_eyleme_bagli_olanlar(self):
+        self.assertEqual(self.fix("Derin bir şekilde iç çekti.")[0], "Derin derin iç çekti.")
+        self.assertEqual(self.fix("Boş bir şekilde duvara baktı."), ("Boş bir şekilde duvara baktı.", 0))
+        self.assertEqual(self.fix("Boş bir şekilde bakıyordu.")[0], "Boş boş bakıyordu.")
+        self.assertEqual(self.fix("Ciddi bir şekilde yaralandı."), ("Ciddi bir şekilde yaralandı.", 0))
+        self.assertEqual(self.fix("Sıkı bir şekilde çalıştı."), ("Sıkı bir şekilde çalıştı.", 0))
+
+    def test_emin_olunamayan_yer_kalir(self):
+        for tr in ["Çok sakin bir şekilde oturdu.", "Olabildiğince açık ve sakin bir şekilde anlattı.",
+                   "Kısa, net bir şekilde yanıtladı.", "Son derece nazik bir şekilde eğildi.", "Bir şekilde kurtuldu.",
+                   "Ama bir şekilde anlamıştı.", "Tuhaf bir şekilde sessizdi.", "Belirgin bir şekilde yoruldu.",
+                   "Selin sakin, bir şekilde başaracak.", "Kararlı ama sakin bir şekilde konuştu.",
+                   "Kısa ama açık bir şekilde anlattı.", "Gerçekten üzgün bir şekilde gülümsedi.",
+                   "Şiddetli bir şekilde zehirlenmiş.", "Ağızları açık bir şekilde ona baktılar.",
+                   "Kapı açık bir şekilde duruyordu.", "Yüzü ifadesiz bir şekilde oturdu.",
+                   "Neredeyse mahcup bir şekilde güldü.", "Boş dalgın bir şekilde oturuyordu."]:
+            self.assertEqual(self.fix(tr), (tr, 0), tr)
+
+    def test_her_karsilik_duzgun(self):
+        for adjective, zarf in af._ZARF.items():
+            self.assertRegex(adjective, r"^[a-zçğıöşüâ]+$")
+            self.assertRegex(zarf, r"^[a-zçğıöşüâ]+( [a-zçğıöşüâ]+)?$")
+            self.assertEqual(self.fix(f"Selin {adjective} bir şekilde davrandı."), (f"Selin {zarf} davrandı.", 1))
+
+
+class ApparentlyTest(unittest.TestCase):
+    def test_anlasilan(self):
+        for tr, want in [
+            ("Görünüşe göre kimse gelmemişti.", "Anlaşılan kimse gelmemişti."),
+            ("Görünüşe göre, kimse gelmemişti.", "Anlaşılan kimse gelmemişti."),
+            ("“Görünüşe göre geç kaldık,” dedi.", "“Anlaşılan geç kaldık,” dedi."),
+            ("Kapı, görünüşe göre, kilitliydi.", "Kapı, anlaşılan, kilitliydi."),
+            ("Ama görünüşe göre haklıydı.", "Ama anlaşılan haklıydı."),
+        ]:
+            out, n = af.apparently(tr)
+            self.assertEqual((out, n), (want, 1))
+            self.assertEqual(af.apparently(out), (out, 0))
+
+    def test_gercekten_gorunusten_soz_ediyorsa_kalir(self):
+        for tr in ["Dış görünüşe göre yargılama.", "Görünüşe göre karar verme.", "Görünüşe göre değil.",
+                   "Onun görünüşüne göre davrandı."]:
+            self.assertEqual(af.apparently(tr), (tr, 0), tr)
+
+
 class PipelineTest(unittest.TestCase):
     def test_ceviriden_hemen_sonra_uygulanir(self):
         with mock.patch.object(gc, "call", return_value="Selin başını salladı. “Eğer istersen git.”"):
@@ -109,6 +176,20 @@ class PipelineTest(unittest.TestCase):
             with open(os.path.join(d, "002.txt"), encoding="utf-8") as f:
                 self.assertIn("Eğer çoğaltılırsa", f.read(), "telif sayfasına dokunulmaz")
         self.assertEqual(af.describe(done), "1 baş sallama, 1 eğer")
+
+    def test_uslup_yalnizca_adi_verilen_cilde(self):
+        text = "Bölüm 1: Ad\n\nGörünüşe göre Selin sakin bir şekilde başını salladı. “Eğer istersen git.”\n"
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(sc, "source_chapters", return_value=[
+                {"title": "Chapter 1: Name", "text": "Apparently Selin calmly shook her head. “If you want, go.”"}]):
+            for path, body in {"seri/index.json": "{}", "seri/a-1/001.txt": text, "seri/a-2/001.txt": text}.items():
+                os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
+                with open(os.path.join(d, path), "w", encoding="utf-8") as f:
+                    f.write(body)
+            done = Counter()
+            changes = {p: new for p, _, new in ln.normalize_library(d, style={"a-2"}, done=done)}
+        self.assertIn("Görünüşe göre Selin sakin bir şekilde başını iki yana salladı. “Eğer istersen", changes["seri/a-1/001.txt"])
+        self.assertIn("Anlaşılan Selin sakince başını iki yana salladı. “İstersen git.”", changes["seri/a-2/001.txt"])
+        self.assertEqual(done, {"baş sallama": 2, "eğer": 1, "zarf": 1, "görünüşe göre": 1})
 
     def test_yayimli_metinde_yalnizca_bas_sallama(self):
         out = ln.normalize_text("Bölüm 1: Ad\n\nSelin başını salladı. “Eğer istersen git.”\n", "Chapter 1: Name",

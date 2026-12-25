@@ -69,6 +69,22 @@ Fark gürültü düzeyinde: bu modelde üslup, isteme yazılan kural ya da örne
 "nervously" (sinirli) ve "if anyone" (kimse sorarsa) ilk koşuda yanlıştı, `common_pitfalls.json`'a kayıtları
 eklenince ikincide doğru çıktı; "shook her head"i kod düzeltti (`lib/auto_fixes.py`).
 
+### Kalıplı cümleleri sonradan düzeltmek (Aralık 2026)
+
+İstem işe yaramayınca iki yol denendi. Karşılaştırma: düzeltilen cümlenin, elle düzeltilmiş ciltteki en yakın
+cümleye benzerliği (chrF), düzeltmeden önce → sonra.
+
+| yol | cümle | chrF | maliyet |
+|---|---|---|---|
+| kod: "sakin bir şekilde" → "sakince" (beş cilt) | 93 | 52,6 → 57,4 | 0 token |
+| kod: "görünüşe göre" → "anlaşılan" (beş cilt) | 128 | 46,0 → 50,2 | 0 token |
+| model: yalnızca kalıplı cümleler yeniden yazdırılır (knh-12) | 60/134 | 49,1 → 49,0 | 31 istek, 19 bin token |
+
+Kod yolu hatta girdi (`lib/auto_fixes.py`). Model yolu bu set için yazılmış 75 cümlede iyi görünüyordu (62 düzgün
+düzeltme), gerçek ciltte ise öneriler ya aynı cümleydi ya da denetimden geçmedi ("netçe", "parlakça" gibi
+olmayan zarflar, kaybolan nesne, değişen zaman); geçenler de metni elle düzeltilmiş hâline yaklaştırmadı. Hatta
+alınmadı. "… tarafından" ve "-e sahip" için hâlâ iyi bir yol yok.
+
 ## Few-shot
 
 `fewshot.json` boşken hiçbir şey değişmez. İyi bir çifti eklemek için:
