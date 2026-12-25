@@ -5,7 +5,7 @@
   "branch": "book/knh-04",
   "source_type": "epub",
   "total": 26,
-  "completed": 20,
+  "completed": 21,
   "current_chapter": "Chapter 20: The Ambush",
   "started_at": "2026-12-24T15:30:53.199185+00:00",
   "queue_mode": true,
@@ -178,6 +178,6 @@
       "shio-karai": "tuzlu-acı"
     }
   },
-  "updated_at": "2026-12-25T01:00:09.046056+00:00",
+  "updated_at": "2026-12-25T01:00:15.551115+00:00",
   "library_series": "kusuriya"
 }
