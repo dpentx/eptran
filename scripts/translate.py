@@ -461,6 +461,11 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
         f"olmayan hiçbir cümle/diyalog ekleme, kaynaktaki sırayı değiştirme.\n"
         f"8. Dilbilgisi doğru olması yetmez: bir cümle \"çevrilmiş gibi\" "
         f"okunuyorsa, onu bir Türk yazarın nasıl kuracağını düşünüp yeniden yaz.\n"
+        f"9. İngilizce kalıpları kopyalama: her \"if\" \"eğer\" olmasın, koşul "
+        f"eki yeter (\"gelirsen\"); \"-e sahip olmak\" yerine \"-(s)I var\"; "
+        f"\"tarafından\" yerine etken cümle; \"sessiz bir şekilde\" yerine "
+        f"\"sessizce\"; \"görünüşe göre\"yi her yerde kullanma (\"anlaşılan\", "
+        f"\"galiba\").\n"
     )
     pitfalls_ctx = pitfalls.build_context(source_text=chapter["text"], examples=True)
     if pitfalls_ctx:
