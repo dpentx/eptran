@@ -15,6 +15,7 @@ eksik dosya ya da seri/cilt bilinmiyorsa None döner (FAIL-SOFT: çeviri yine ba
 
 ozet.json ve hafiza.json kitap yayımlanırken üretilir (scripts/volume_summary.py,
 lib/library_publish.py); eski ciltler için volume-summary.yml ile elle üretilir.
+Kitap başlarken yüklenir (load), her bölümün başında tazelenir (refresh).
 """
 import json
 import os
@@ -89,3 +90,27 @@ def load(series_folder: str, book_slug: str, volume=None, repo: str = None, fetc
     if not (out["ozet"] or out["characters"] or out["terms"]):
         return None
     return out
+
+
+def refresh(current, series_folder: str, book_slug: str, volume=None, **kw):
+    """Çeviri sürerken bağlamı tazeler (her bölümün başında, queue_worker.py). Döner: kullanılacak bağlam.
+
+    Bağlam eskiden yalnızca kitap başlarken alınıyordu; bir cildin çevirisi günler sürdüğü için arada
+    yayımlanan daha yakın cilt ya da düzeltilen hafıza görülmüyordu (knh-5, knh-04'ün yayımlanmasından
+    45 dakika önce başladığı için knh-3'ün bağlamıyla çevrildi). Ulaşılamayan ya da eksik gelen veri
+    eldekini hiçbir zaman silmez, katalog geri giderse eski (daha uzak) cilde dönülmez."""
+    current = current or None
+    new = load(series_folder, book_slug, volume, **kw)
+    if not new:
+        return current
+    if current:
+        old_n, new_n = _num(current.get("slug", "")), _num(new["slug"])
+        if new_n is not None and old_n is not None and new_n < old_n:
+            return current
+        same = new["slug"] == current.get("slug")
+        if not same and not (new["characters"] or new["terms"]):
+            return current      # yeni cildin hafızası alınamadı: sonraki bölümde yeniden denenir
+        if same:
+            for key in ("ozet", "characters", "terms"):
+                new[key] = new[key] or current.get(key) or ("" if key == "ozet" else {})
+    return new
