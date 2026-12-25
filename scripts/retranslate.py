@@ -91,8 +91,11 @@ class Translator:
 
     def __init__(self, clients, key_index, deadline: float):
         self.clients, self.key_index, self.deadline = clients, key_index, deadline
-        from translate import refine_translation, translate_chapter
+        from translate import refine_mode, refine_translation, review_model, translate_chapter
         self._translate, self._refine = translate_chapter, refine_translation
+        self._refine_mode, self._review_model = refine_mode(), review_model()
+        self._refine_on = self._refine_mode != "off"
+        self._review_clients = None
 
     def _call(self, fn, *args, **kw):
         while True:
@@ -104,7 +107,7 @@ class Translator:
                 print(f"    Anahtarlar kilitli, {min(e.wait_seconds, MAX_LOCK_WAIT)} sn bekleniyor...")
                 time.sleep(min(e.wait_seconds, MAX_LOCK_WAIT))
 
-    def chunk(self, title, text, memory_ctx, protected, idx, total, prev_tail, depth=0):
+    def chunk(self, title, text, memory_ctx, protected, idx, total, prev_tail, depth=0, review_ctx=None):
         if time.time() > self.deadline:
             raise TimeoutError("zaman bütçesi doldu")
         out = self._call(self._translate, {"title": title, "text": text}, self.clients, self.key_index,
@@ -114,12 +117,21 @@ class Translator:
             if not halves:
                 raise RuntimeError("parça çevrilemedi (model boş/kesik yanıt verdi)")
             print(f"    Parça çevrilemedi, ikiye bölünüp yeniden deneniyor (derinlik {depth + 1}).")
-            a = self.chunk(title, halves[0], memory_ctx, protected, idx, total, prev_tail, depth + 1)
-            b = self.chunk(title, halves[1], memory_ctx, protected, idx, total, a[-600:], depth + 1)
+            a = self.chunk(title, halves[0], memory_ctx, protected, idx, total, prev_tail, depth + 1, review_ctx)
+            b = self.chunk(title, halves[1], memory_ctx, protected, idx, total, a[-600:], depth + 1, review_ctx)
             return a + "\n\n" + b
+        if not self._refine_on:
+            return out
         try:
-            out = self._refine(text, out, self.clients, self.key_index, title,
-                               memory_ctx=memory_ctx, protected_str=protected)
+            clients, key_index = self.clients, self.key_index
+            if self._review_model != gc.MODEL:  # ayrı model: ayrı pay ve kilit durumu
+                if self._review_clients is None:
+                    self._review_clients = (gc.get_clients(quiet=True), [0])
+                clients, key_index = self._review_clients
+            out = self._refine(text, out, clients, key_index, title,
+                               memory_ctx=review_ctx if review_ctx is not None else memory_ctx,
+                               protected_str=protected, model=self._review_model,
+                               dry_run=self._refine_mode == "dry")
         except Exception as e:  # gözden geçirme opsiyonel: çeviri kaybolmasın
             print(f"    Uyarı: gözden geçirme atlandı ({e}).")
         return out
@@ -127,14 +139,18 @@ class Translator:
     def chapter(self, title: str, source: str, memory: dict) -> str:
         """Çalışma biçiminde bölüm metni: '# <kaynak başlık>\\n\\n<çeviri>'."""
         from translate import _chunk
-        entities = self._call(ner.extract_from_source, source, self.clients, self.key_index)
-        protected = ner.build_protected_str(memory, entities)
-        memory_ctx = mem.build_context(memory, source_text=source)
+        memory, entities = self._call(mem.learn_new_names, memory, source, self.clients, self.key_index)
         parts, prev_tail = [], ""
         chunks = _chunk(source)
         for i, piece in enumerate(chunks):
             print(f"    parça {i + 1}/{len(chunks)}")
-            out = self.chunk(title, piece, memory_ctx, protected, i, len(chunks), prev_tail)
+            # Bağlam parça başına süzülür (bkz. queue_worker.py): yalnızca bu parçada geçenler.
+            protected = ner.build_protected_str(memory, entities, source_text=piece)
+            memory_ctx = mem.build_context(memory, source_text=piece)
+            review_ctx = mem.build_context(memory, source_text=piece, include_story=False,
+                                           include_notes=False)
+            out = self.chunk(title, piece, memory_ctx, protected, i, len(chunks), prev_tail,
+                             review_ctx=review_ctx)
             parts.append(out)
             prev_tail = out.strip()[-600:]
         full = "\n\n".join(parts)

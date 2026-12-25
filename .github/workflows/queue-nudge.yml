@@ -1,0 +1,40 @@
+name: Queue nudge (hourly safety net)
+
+# Çevirisi süren bir kitabın queue-worker zinciri koptuysa (zaman aşımı, tetikleme hatası)
+# yeniden başlatır: scripts/queue_nudge.py. Yalnızca çeviri kuyruğuna bakar; review, QA ve
+# ciltleme translate.yml'in 6 saatlik taramasında kalır (QA'nın deneme sayacı Gemini'nin günlük
+# kotasına göre ayarlı). Rate limit'te kopan zincir ayrıca queue-retry.yml ile hemen ele alınır.
+# Dakika başı GitHub'ın en yoğun anı (zamanlanmış çalıştırmalar gecikir ya da düşer); cron bilerek :37'de.
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: eptran-queue-nudge
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: write
+
+# Takılan indirme kesilsin: 60 sn boyunca 1 KB/sn'nin altında kalan git aktarımı iptal olur, checkout yeniden dener.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
+jobs:
+  nudge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Repo büyük (output/ ve input/ git'te): yalnızca scripts/ iner.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          filter: blob:none
+
+      - name: Kopmuş kuyrukları dürt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/queue_nudge.py

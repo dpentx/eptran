@@ -8,6 +8,11 @@ name: Backfill eptran-web ingest
 on:
   workflow_dispatch: {}
 
+# Takılan indirme kesilsin: 60 sn boyunca 1 KB/sn'nin altında kalan git aktarımı iptal olur, checkout yeniden dener.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   backfill:
     runs-on: ubuntu-latest
