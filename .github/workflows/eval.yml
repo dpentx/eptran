@@ -13,7 +13,7 @@ on:
       is:
         description: "Ne ölçülsün: ceviri (altın set) ya da cila (kalıp cilası, özgün cümleler)"
         type: choice
-        options: [ceviri, cila]
+        options: [ceviri, cila, pay]
         default: ceviri
       label:
         description: "Bu koşunun adı (örn. baseline, fewshot-on)"
@@ -84,6 +84,7 @@ jobs:
           GROQ_API_KEY_6: ${{ secrets.GROQ_API_KEY_6 }}
         run: |
           if [ "$IS" = "cila" ]; then exec python eval/run_polish.py; fi
+          if [ "$IS" = "pay" ]; then exec python eval/pay_probe.py; fi
           args=(--label "$LABEL" --limit "$LIMIT" --repeat "$REPEAT")
           if [ -f eval/baseline.json ]; then args+=(--baseline eval/baseline.json); fi
           python eval/run_eval.py "${args[@]}"
