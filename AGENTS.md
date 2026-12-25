@@ -245,16 +245,19 @@ yeni bir dersi bulunca buraya ekle.
   `requirements.txt`'yi main'den alır; seri dosyası `EPTRAN_SERIES_DIR` ile okunur
   (`lib/series.series_dir`), iki JSON onun yanından (`lib/fewshot.main_file`). Yeni bir dal iş akışı
   eklersen ikisini de ayarla.
-- Kotasız düzeltmeler (`lib/auto_fixes.py`): modelin sistemli yaptığı ve kaynağa bakınca doğrusu kesin olan
-  hatalar kodla düzeltilir; çeviriden hemen sonra ve kitap bitince (`review.py`) uygulanır. Şu an iki tane:
-  "shook her head" → "başını salladı" (Türkçede EVET; yedi ciltte 89 paragrafın 80'i) ve koşul eki zaten
-  duran "eğer". Yeni kural eklemeden önce kaynak ↔ ham çeviri çiftlerinde say: kaç yerde, kaçı yanlış.
-  Yayımlı ciltlere baş sallama düzeltmesi `library-normalize.yml` ile gider.
+- Kotasız düzeltmeler (`lib/auto_fixes.py`): modelin sistemli yaptığı ve doğrusu kesin olan hatalar kodla
+  düzeltilir; çeviriden hemen sonra ve kitap bitince (`review.py`) uygulanır. Şu an dört tane: "shook her
+  head" → "başını salladı" (Türkçede EVET; yedi ciltte 89 paragrafın 80'i), koşul eki zaten duran "eğer",
+  "sakin bir şekilde" → "sakince" (tek yerleşik zarfı olan ~70 sıfat) ve "görünüşe göre" → "anlaşılan".
+  Yeni kural eklemeden önce kaynak ↔ ham çeviri çiftlerinde say: kaç yerde, kaçı yanlış, sonuç elle
+  düzeltilmiş metne yaklaşıyor mu (yöntem ve sayılar: `eval/README.md`). Yayımlı ciltlere baş sallama
+  düzeltmesi `library-normalize.yml` ile gider; öteki üçü yalnızca `uslup` girdisinde adı yazılan ciltlere.
 - Kalite ölçümü: `eval/` (özgün 10 sahnelik altın set; `eval.yml`, kota çeviriyle ortak, anahtarlar doluysa
   bekler). Prompt/model değiştirmeden önce ölç. Kotasız karşılaştırma: `python scripts/style_report.py <bölüm
   klasörü>...` (çeviri kalıpları; library ya da `output/` klasörü). Aralık 2026'da ölçüldü: "kalıpları
   kopyalama" kuralı (knh-3 4,00 → knh-04 3,92) ve örnek çeviriler (19,7 → 17,5, 4 sahne) üslubu
-  değiştirmiyor; ikisi de istemde yok. Üslup için isteme satır ekleme, sonradan hedefli düzelt.
+  değiştirmiyor; ikisi de istemde yok. Kalıplı cümleleri modele sonradan düzelttirmek de denendi, ciltte
+  işe yaramadı (`eval/README.md`). Üslup için isteme satır ya da ek çağrı ekleme; kodla düzelebileni kodla düzelt.
 
 ## 4. İlgili repolar ve Vercel projeleri
 
