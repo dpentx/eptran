@@ -1,4 +1,15 @@
 {
-  "_meta": "ELLE seçilen 'kaynak -> iyi Türkçe çeviri' örnekleri; lib/fewshot.py bunları çeviri sistem prompt'una ekler (en fazla 3 örnek / 1200 karakter — Groq free TPM tavanı yüzünden). Boşken hiçbir şey eklenmez. Örnekleri elle yazma, eval/gold'daki lisansı temiz bir çiftten `python eval/add_pair.py fewshot <id>` ile kopyala. EPTRAN_FEWSHOT=0 ile kapatılabilir.",
-  "entries": []
+  "_meta": "ELLE seçilen 'kaynak -> iyi Türkçe çeviri' örnekleri; lib/fewshot.py bunları çeviri sistem prompt'una ekler (en fazla 3 örnek / 1200 karakter — Groq free TPM tavanı yüzünden). Boşken hiçbir şey eklenmez. Buradaki örnek eval/gold'da OLMAMALI (ölçümü şişirir). Metinler özgündür (CC0); her biri hattın sık kopyaladığı kalıpları doğal Türkçesiyle gösterir. EPTRAN_FEWSHOT=0 ile kapatılabilir.",
+  "entries": [
+    {
+      "id": "ornek-1",
+      "source": "\"If the lamp goes out, don't move,\" Sena whispered softly. She had a steady voice and cold hands. The bridge had been destroyed by the flood, and apparently nobody had told the guard.",
+      "target": "“Lamba sönerse kıpırdama,” diye fısıldadı Sena. Sesi sakindi ama elleri buz gibiydi. Sel köprüyü yıkmıştı; anlaşılan bekçiye haber veren olmamıştı."
+    },
+    {
+      "id": "ornek-2",
+      "source": "\"Do you have any proof?\" the captain asked politely. \"If you had listened carefully, you would have it already.\"",
+      "target": "“Elinizde kanıt var mı?” diye sordu yüzbaşı kibarca. “Can kulağıyla dinleseydiniz sizin de elinizde olurdu.”"
+    }
+  ]
 }
