@@ -5,7 +5,7 @@
   "branch": "book/knh-6",
   "source_type": "epub",
   "total": 21,
-  "completed": 0,
+  "completed": 1,
   "current_chapter": "Character Profiles",
   "started_at": "2026-12-25T21:29:24.442170+00:00",
   "queue_mode": true,
@@ -431,6 +431,10 @@
   },
   "source_name": "knh-06",
   "intake": "gemini",
-  "updated_at": "2026-12-25T21:39:35.566260+00:00",
-  "library_series": "kusuriya"
+  "updated_at": "2026-12-25T21:39:40.127757+00:00",
+  "library_series": "kusuriya",
+  "ozeti_eksik": {
+    "no": 1,
+    "baslik": "Character Profiles"
+  }
 }
