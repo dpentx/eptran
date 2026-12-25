@@ -172,7 +172,8 @@ yeni bir dersi bulunca buraya ekle.
 - Tipografi tek yerde: `lib/typography.py` (`parse_chapter` her okumada uygular; öneri eşleştirme
   tırnak/tire farkına toleranslıdır). Yeni bir metin yolu açarsan `parse_chapter`'dan geç.
 - Ciltler arası bağlam: cilt bitince `ozet.json` + `hafiza.json` library'ye yazılır; yeni cildin
-  `status.json`'una `onceki_cilt` olarak girer (`lib/previous_volume.py`). Seri dosyası her zaman
+  `status.json`'una `onceki_cilt` olarak girer (`lib/previous_volume.py`) ve her bölümün başında
+  tazelenir: çeviri sürerken yayımlanan daha yakın cilde geçilir, düzeltilen hafıza alınır. Seri dosyası her zaman
   önceki cildi ezer. Hitap tablosu `series/<seri>.json` → `hitap` (taslak; repo sahibi gözden geçirir).
   Sabitlenmemiş bir terim ciltten cilde kayarsa sağlık raporu uyarır (`health_check.check_glossary_drift`:
   hafiza.json'larda farklı karşılık, seri dosyasında yok). Hangisinin sabitleneceğine yayımlanan metindeki

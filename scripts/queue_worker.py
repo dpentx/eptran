@@ -31,7 +31,8 @@ import subprocess
 from datetime import datetime, timezone
 
 from lib import groq_client as gc, memory as mem, ner, series as series_lib
-from lib import chapter_titles, notify, queue_state
+from lib import chapter_titles, notify, previous_volume, queue_state
+from lib.library_publish import _slug as _library_slug
 from lib.git_utils import write_status, trigger_workflow, current_branch
 from translate import (translate_chapter, refine_translation, refine_mode, review_model, _chunk,
                        CHUNK_TARGET_WORDS)
@@ -302,6 +303,25 @@ def _resplit_oversized(originals_dir: str, chapter_idx: int, part_idx: int,
     return len(pieces)
 
 
+def _refresh_previous(status: dict, book_slug: str) -> None:
+    """status["onceki_cilt"]'i günceller (kota harcamaz, üç küçük dosya okunur). Hata çeviriyi durdurmaz."""
+    if not status.get("series"):
+        return
+    old = status.get("onceki_cilt") or {}
+    try:
+        new = previous_volume.refresh(old, _library_slug(status["series"]), book_slug, status.get("volume"))
+    except Exception as e:
+        print(f"Uyarı: önceki cilt bağlamı tazelenemedi ({e}); eldeki kullanılıyor.")
+        return
+    if not new or new == old:
+        return
+    if new["slug"] != old.get("slug"):
+        print(f"Önceki cilt bağlamı: {old.get('slug') or 'yok'} → {new['slug']} (çeviri sürerken yayımlandı).")
+    else:
+        print(f"Önceki cilt bağlamı tazelendi: {new['slug']} hafızası ya da özeti değişmiş.")
+    status["onceki_cilt"] = new
+
+
 def main():
     status = _load_status()
     if status is None or status.get("status") != "running" or not status.get("queue_mode"):
@@ -354,7 +374,9 @@ def main():
     # bölüme yayılması tam olarak böyle önlenmek isteniyor).
     series_data = series_lib.load(status["series"]) if status.get("series") else {}
     # Ciltler arası bağlam (bkz. lib/previous_volume.py): önceki cildin karşılıkları kitabın
-    # kendi tahminini ezer; seri dosyası ikisini de ezer (sıra önemli).
+    # kendi tahminini ezer; seri dosyası ikisini de ezer (sıra önemli). Her bölümün başında tazelenir.
+    if part_idx == 0 and meta.get("protected_str") is None:
+        _refresh_previous(status, book_slug)
     previous = status.get("onceki_cilt")
     memory = series_lib.apply_previous_volume(memory, previous)
     if series_data:
