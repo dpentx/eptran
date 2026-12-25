@@ -11,16 +11,16 @@ on:
   workflow_dispatch:
     inputs:
       is:
-        description: "Ne ölçülsün: ceviri (altın set) ya da cila (kalıp cilası, özgün cümleler)"
+        description: "Ne ölçülsün: ceviri (altın set), cila (kalıp cilası, özgün cümleler) ya da cila-cilt (gerçek ciltte, yalnızca sayılar)"
         type: choice
-        options: [ceviri, cila]
+        options: [ceviri, cila, cila-cilt]
         default: ceviri
       label:
-        description: "Bu koşunun adı (örn. baseline, fewshot-on)"
+        description: "Bu koşunun adı (örn. baseline, fewshot-on); cila-cilt için cildin kısa adı (örn. knh-12)"
         required: true
         default: "baseline"
       limit:
-        description: "En fazla kaç çift (0 = hepsi)"
+        description: "En fazla kaç çift/cümle (0 = hepsi)"
         required: true
         default: "20"
       repeat:
@@ -84,6 +84,10 @@ jobs:
           GROQ_API_KEY_6: ${{ secrets.GROQ_API_KEY_6 }}
         run: |
           if [ "$IS" = "cila" ]; then exec python eval/run_polish.py; fi
+          if [ "$IS" = "cila-cilt" ]; then
+            git clone -q https://github.com/${{ github.repository_owner }}/eptran-library "$RUNNER_TEMP/library"
+            exec python eval/run_polish.py --library "$RUNNER_TEMP/library" --volume "$LABEL" --limit "$LIMIT"
+          fi
           args=(--label "$LABEL" --limit "$LIMIT" --repeat "$REPEAT")
           if [ -f eval/baseline.json ]; then args+=(--baseline eval/baseline.json); fi
           python eval/run_eval.py "${args[@]}"

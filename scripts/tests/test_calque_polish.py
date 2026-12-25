@@ -67,6 +67,20 @@ class CheckTest(unittest.TestCase):
         ]:
             self.assertEqual(cp.check(old, new), why, new)
 
+    def test_bicimde_yalnizca_zarfi_olmayan_sifatta(self):
+        for old, new, why in [
+            ("Belirgin bir şekilde yoruldu.", "Belirgin biçimde yoruldu.", None),
+            ("Kardeşine şaşırtıcı bir şekilde benziyordu.", "Kardeşine şaşırtıcı derecede benziyordu.", None),
+            ("Mumlar parlak bir şekilde yanıyordu.", "Mumlar parlak biçimde yanıyordu.", "yeni sözcük"),
+        ]:
+            self.assertEqual(cp.check(old, new), why, new)
+
+    def test_iki_harf_ancak_eylem_kokuyse_yeter(self):
+        for a, b in [("alındı", "aldı"), ("açılıyordu", "açıyordu"), ("edilmişti", "etmişti"), ("yenildi", "yedi")]:
+            self.assertTrue(cp._variant(a, b), (a, b))
+        for a, b in [("biçimde", "bir"), ("kısa", "kız"), ("sarı", "satıldı")]:
+            self.assertFalse(cp._variant(a, b), (a, b))
+
     def test_iki_sifatli_kalip_sorulmaz(self):
         self.assertEqual(cp.find("Sakin ve nazik bir şekilde konuştu. Kısa, soğuk bir şekilde güldü."), [])
 
@@ -80,8 +94,9 @@ class PolishTest(unittest.TestCase):
             return (*cp.polish(text or self.TEXT, [], [0]), call)
 
     def test_uygular_ve_reddeder(self):
-        out, done, call = self.run_with("1. Kapıyı bekçi açtı.\n2) Adam düşünceli düşünceli çenesini kaşıdı.\n"
-                                        "3. \"Haydutlar bizi hiç soymadı,\" dedi Rıza.")
+        # Aynı kalıp yan yana sorulur: önce iki "tarafından", sonra "bir şekilde".
+        out, done, call = self.run_with("1. Kapıyı bekçi açtı.\n2) \"Haydutlar bizi hiç soymadı,\" dedi Rıza.\n"
+                                        "3. Adam düşünceli düşünceli çenesini kaşıdı.")
         self.assertEqual(out, "Mina geldi. Kapıyı bekçi açtı.\n\nAdam düşünceli düşünceli çenesini kaşıdı. Sustu.\n\n"
                               "“Haydutlar tarafından soyulduk,” dedi Rıza.")
         self.assertEqual(done, {"cila": 2, "kaldı": 1})
@@ -95,6 +110,22 @@ class PolishTest(unittest.TestCase):
     def test_kalip_yoksa_istek_yok(self):
         out, done, call = self.run_with("x", "Mina geldi. Oturdu.")
         self.assertEqual((out, sum(done.values()), call.call_count), ("Mina geldi. Oturdu.", 0, 0))
+
+    def test_yalnizca_gecen_kalibin_kurali_gider(self):
+        _, _, call = self.run_with("", "Kapı bekçi tarafından açıldı.")
+        system = call.call_args.args[2]
+        self.assertIn("tarafından", system)
+        self.assertNotIn("görünüşe göre", system)
+        self.assertLess(call.call_args.kwargs["max_out"], 1000, "OTPM sınırının altında")
+
+    def test_uzun_cumleler_yanit_payini_asmaz(self):
+        long = "Kapı " + "çok eski ve paslı " * 18 + "bekçi tarafından açıldı."
+        _, done, call = self.run_with("", "\n\n".join([long] * 10))
+        self.assertEqual(done["kaldı"], 10)
+        for c in call.call_args_list:
+            asked = sum(len(x) for x in c.args[3].splitlines())
+            self.assertLessEqual(asked, cp.BATCH_CHARS + 40)
+            self.assertGreaterEqual(c.kwargs["max_out"], asked / 2.5)
 
     def test_uzun_bolum_parcalanir(self):
         text = "\n\n".join(f"Kapı {i} bekçi tarafından açıldı." for i in range(cp.BATCH + 3))

@@ -15,6 +15,7 @@ sayılar, tırnaklar ve olumsuzluk aynı kalmalı; yeni gelen her sözcük ya es
 model "netçe", "parlakça", "düzenli düzenli" gibi Türkçede olmayan zarflar uydurdu. Biri tutmazsa cümle olduğu
 gibi kalır, yanıt gelmezse bölüm olduğu gibi kalır.
 """
+import os
 import re
 from collections import Counter
 
@@ -22,6 +23,7 @@ from . import groq_client as gc, style_metrics as sm, typography, unicode_cleane
 
 KINDS = ("TARAFINDAN", "SEKILDE", "SAHIP", "GORUNUSE")
 BATCH = 12
+BATCH_CHARS = 1700   # yanıt ~2,2 karakter/token: payı OTPM sınırının altında tutar (groq_client.SMALL_OUT)
 MAX_SENTENCE = 400
 
 _L = "A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû"
@@ -53,7 +55,7 @@ hüzünle hararetle kaygıyla güçlükle şiddetle inatla sevgiyle tereddütle 
 coşkuyla hasretle gururla sıkıntıyla hayranlıkla sitemle hoşgörüyle sabırla şüpheyle kuşkuyla anlayışla incelikle
 huzurla sinirle mahcubiyetle ilgiyle tutkuyla ısrarla sabırsızlıkla kinle minnetle soğukkanlılıkla umutla tiksintiyle
 alayla iştahla zarafetle nezaketle heyecanla korkuyla acıyla üzüntüyle utançla şefkatle zevkle mutlulukla nefretle
-kıskançlıkla başarıyla kolaylıkla samimiyetle cesaretle asaletle güçle zorlukla kesinlikle doğallıkla
+kıskançlıkla başarıyla kolaylıkla samimiyetle cesaretle asaletle güçle zorlukla kesinlikle doğallıkla sesle
 """.split())
 # "düşünceli düşünceli" gibi yinelenebilen sözcükler.
 IKILEME = frozenset("""
@@ -63,19 +65,36 @@ utangaç hafif hüzünlü neşeli mutlu öfkeli kızgın bezgin bıkkın yorgun 
 nazik gergin endişeli telaşlı heyecanlı meraklı hevesli keyifli isteksiz kurnaz sinsi muzip imalı alaycı keyifsiz
 kuru acı acele parlak
 """.split())
+# Yerleşik zarfı olmayan sıfatlar: düzeltilmiş ciltlerde "belirgin biçimde" gibi geçiyor.
+BICIMDE = frozenset("belirgin şaşırtıcı görülür duyulur abartılı alışılmadık beklenmedik inanılmaz olağanüstü istikrarlı "
+                    "sistemli doğal akıcı anlaşılır iğrenç benzer etkileyici ilginç".split())
 
-SYSTEM = (
+_INTRO = (
     "Sen Türkçe roman editörüsün. Aşağıdaki numaralı cümleler bir çeviriden ve her birinde İngilizceden kalma "
-    "bir kalıp var. Her cümleyi o kalıbı kullanmadan, doğal Türkçeyle yeniden yaz:\n"
-    "- \"… tarafından\": cümleyi etken kur. \"Kapı bekçi tarafından açıldı.\" → \"Kapıyı bekçi açtı.\"\n"
-    "- \"… bir şekilde\": zarf ya da ikileme kullan. \"öfkeli bir şekilde baktı\" → \"öfkeyle baktı\"; "
-    "\"üzgün bir şekilde\" → \"üzgün üzgün\"; \"açık bir şekilde\" → \"açıkça\".\n"
-    "- \"-e sahip\": \"Güçlü bir sese sahipti.\" → \"Güçlü bir sesi vardı.\"\n"
-    "- \"görünüşe göre\": \"anlaşılan\", \"belli ki\" ya da \"galiba\".\n"
+    "bir kalıp var. Her cümleyi o kalıp olmadan, doğal Türkçeyle yeniden yaz; hiçbirini aynen kopyalama.\n"
+)
+_RULES = {
+    "TARAFINDAN": "- \"… tarafından\": cümleyi etken kur; işi yapan özne olur, iş yapılan şey -i hâline girer. "
+                  "\"Kapı bekçi tarafından açıldı.\" → \"Kapıyı bekçi açtı.\"; \"annem tarafından örülen kazak\" → "
+                  "\"annemin ördüğü kazak\"; \"kim tarafından alındığı\" → \"kimin aldığı\".\n",
+    "SEKILDE": "- \"… bir şekilde\": yerleşik bir zarf ya da ikileme kullan. \"öfkeli bir şekilde baktı\" → \"öfkeyle "
+               "baktı\"; \"üzgün bir şekilde\" → \"üzgün üzgün\"; \"açık bir şekilde\" → \"açıkça\"; \"daha hızlı bir "
+               "şekilde\" → \"daha hızlı\". Yerleşik zarfı yoksa \"belirgin biçimde\" gibi yaz; zarf uydurma.\n",
+    "SAHIP": "- \"-e sahip\": \"Güçlü bir sese sahipti.\" → \"Güçlü bir sesi vardı.\"; \"Ev iki kapıya sahipti.\" → "
+             "\"Evin iki kapısı vardı.\"; \"büyük bir ata sahip olan adam\" → \"büyük bir atı olan adam\".\n",
+    "GORUNUSE": "- \"görünüşe göre\": \"anlaşılan\", \"belli ki\" ya da \"galiba\"; hangisi cümleye uyuyorsa.\n",
+}
+_OUTRO = (
     "Anlamı, kimin kime ne yaptığını, zamanı, olumsuzluğu ve tonu DEĞİŞTİRME. Kalıbın dışındaki sözcükleri olduğu "
-    "gibi bırak; bir şey ekleme, çıkarma. Emin olamadığın cümleyi aynen yaz.\n"
+    "gibi bırak; bir şey ekleme, çıkarma.\n"
     "Yanıt: her satırda numara ve cümle (\"1. …\"), başka hiçbir şey yazma."
 )
+
+
+def system_prompt(sentences_: list) -> str:
+    """Yalnızca bu cümlelerde geçen kalıpların kuralları gider."""
+    present = set().union(*(calques(x) for x in sentences_))
+    return _INTRO + "".join(_RULES[k] for k in KINDS if k in present) + _OUTRO
 
 
 def _lower(text: str) -> str:
@@ -123,16 +142,17 @@ def _words(sentence: str) -> list:
     return [_lower(w) for w in _WORD.findall(re.sub(rf"[’'][{_L}]+", "", sentence))]
 
 
+# İki harfli eylem kökleri: "alındı/aldı", "açılıyordu/açıyordu". Başka sözcüklerde iki harf yetmez.
+_SHORT_VERBS = frozenset("aç al as at ak aş az an ez el em er es eğ ek in it iç iz ol oy ov öl öp ör öt öv uç um uy üz ye yi de di "
+                         "ko yu".split())
+
+
 def _variant(a: str, b: str) -> bool:
     """İki sözcük aynı kökün çekimi olabilir mi: kovulmuştu/kovmuştu, açıldı/açtı, edilmişti/etmişti."""
     if a[:2] in ("et", "ed") and b[:2] in ("et", "ed"):
         return True
-    same = 0
-    for x, y in zip(a, b):
-        if x != y:
-            break
-        same += 1
-    return same >= 3 or (same == 2 and min(len(a), len(b)) <= 5)
+    same = len(os.path.commonprefix([a, b]))
+    return same >= 3 or (same == 2 and a[:2] in _SHORT_VERBS and min(len(a), len(b)) > 2)
 
 
 def _allowed(kinds: Counter) -> frozenset:
@@ -172,8 +192,10 @@ def check(old: str, new: str):
     if b.count("bir") != a.count("bir") - removed["SEKILDE"]:
         return "\"bir\" sayısı"
     allowed = _allowed(removed)
-    for w in b:
+    for i, w in enumerate(b):
         if w in a or w in allowed:
+            continue
+        if w in ("biçimde", "derecede") and i and b[i - 1] in BICIMDE and removed["SEKILDE"]:
             continue
         if _ADVERB.search(w):
             return "zarf listede yok"      # "netçe", "parlakça": eskisinin çekimi gibi durur ama yok
@@ -196,8 +218,8 @@ def _match_case(old: str, new: str) -> str:
 
 def _ask(clients, key_index, batch: list) -> dict:
     user = "\n".join(f"{i}. {s}" for i, s in enumerate(batch, 1))
-    reply = gc.call(clients, key_index, SYSTEM, user, temperature=0.2,
-                    max_out=min(900, int(sum(map(len, batch)) / 2.2) + 80), retries=0)
+    reply = gc.call(clients, key_index, system_prompt(batch), user, temperature=0.2,
+                    max_out=min(gc.SMALL_OUT, int(sum(map(len, batch)) / 2.2) + 120), retries=0)
     out = {}
     for line in (reply or "").splitlines():
         m = _LINE.match(line)
@@ -206,13 +228,28 @@ def _ask(clients, key_index, batch: list) -> dict:
     return out
 
 
+def _batches(text: str, spans: list) -> list:
+    """Aynı kalıp yan yana gelecek biçimde gruplar: karışık listede model ilk zor cümleden sonra ötekileri de
+    aynen kopyalıyordu (ikinci denemede dokuz "tarafından" cümlesinin dokuzu)."""
+    def kind(span):
+        found = calques(text[span[0]:span[1]])
+        return next(i for i, k in enumerate(KINDS) if found[k])
+    out, size = [], 0
+    for span in sorted(spans, key=lambda x: (kind(x), x)):
+        n = span[1] - span[0]
+        if not out or len(out[-1]) >= BATCH or size + n > BATCH_CHARS:
+            out.append([])
+            size = 0
+        out[-1].append(span)
+        size += n
+    return out
+
+
 def polish(text: str, clients: list, key_index: list, log=None) -> tuple:
     """(metin, Counter): "cila" uygulanan, "kaldı" reddedilen ya da yanıtsız kalan cümle sayısı.
     gc.AllKeysLockedError çağırana gider (review bekleyip dosyayı sürdürür)."""
-    spans = find(text)
     done, edits = Counter(), []
-    for i in range(0, len(spans), BATCH):
-        batch = spans[i:i + BATCH]
+    for batch in _batches(text, find(text)):
         old = [typography.turkish(text[a:b]) for a, b in batch]
         new = _ask(clients, key_index, old)
         for n, ((a, b), before) in enumerate(zip(batch, old), 1):
@@ -223,6 +260,6 @@ def polish(text: str, clients: list, key_index: list, log=None) -> tuple:
             done["kaldı" if why else "cila"] += 1
             if not why:
                 edits.append((a, b, after))
-    for a, b, after in reversed(edits):
+    for a, b, after in sorted(edits, reverse=True):
         text = text[:a] + after + text[b:]
     return text, done
