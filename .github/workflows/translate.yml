@@ -3,7 +3,8 @@ name: Translate Novel
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 */6 * * *"
+    # Dakika başı GitHub'ın en yoğun anı, zamanlanmış çalıştırmalar orada en çok gecikir ya da düşer.
+    - cron: "23 */6 * * *"
 
 # translate/review/convert hepsi aynı git durumunu (status.json, output/)
 # okuyup yazıyor. Aynı grubu paylaşarak, biri çalışırken diğerinin
@@ -77,8 +78,10 @@ jobs:
         run: |
           git fetch origin main
           mkdir -p "$RUNNER_TEMP/main-code"
-          git archive FETCH_HEAD scripts requirements.txt | tar -x -C "$RUNNER_TEMP/main-code"
+          git archive FETCH_HEAD scripts series requirements.txt | tar -x -C "$RUNNER_TEMP/main-code"
           echo "MAIN_CODE=$RUNNER_TEMP/main-code" >> "$GITHUB_ENV"
+          # Seri sözlükleri de main'den: dalın series/ kopyası dal açıldığı anki eski sürüm (bkz. lib/series.py).
+          echo "EPTRAN_SERIES_DIR=$RUNNER_TEMP/main-code/series" >> "$GITHUB_ENV"
 
       - name: Setup Python
         uses: actions/setup-python@v5

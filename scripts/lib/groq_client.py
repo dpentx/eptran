@@ -15,6 +15,7 @@ _JUNK_PATTERNS = [
     re.compile(r'^Sadece çeviri.*\n?', re.MULTILINE | re.IGNORECASE),
     re.compile(r'^(?:Bu metinde|Metinde|Aşağıda).*(?:düzelt|değiştir|güncell).*\n?', re.MULTILINE | re.IGNORECASE),
     re.compile(r'^Açıklama\s*:.*\n?', re.MULTILINE | re.IGNORECASE),
+    re.compile(r'^\s*/(?:no_)?think\s*$\n?', re.MULTILINE),  # Qwen'in düşünme anahtarı yansırsa
 ]
 
 
@@ -31,20 +32,59 @@ def clean_output(text: str) -> str:
     return result
 
 
-def get_clients() -> list:
+# Bu süreçte (koşuda) başarılı yanıtların Groq'un saydığı token'ları, model başına. Kelime başına
+# maliyet tahminlerini (AGENTS.md) gerçek sayılarla karşılaştırmak için; usage_summary() loga yazar.
+USAGE = {}
+
+
+def _note_usage(model: str, response) -> None:
+    usage = getattr(response, "usage", None)
+    p = getattr(usage, "prompt_tokens", None)
+    c = getattr(usage, "completion_tokens", None)
+    if not isinstance(p, int) or not isinstance(c, int):
+        return
+    u = USAGE.setdefault(model, {"istek": 0, "istem": 0, "yanit": 0})
+    u["istek"] += 1
+    u["istem"] += p
+    u["yanit"] += c
+
+
+def usage_summary() -> str:
+    """'Groq kullanımı: qwen/qwen3.8-27b 2 istek, 9.212 istem + 1.854 yanıt token' (yoksa '')."""
+    if not USAGE:
+        return ""
+    def n(x):
+        return f"{x:,}".replace(",", ".")
+    parts = [f"{m} {u['istek']} istek, {n(u['istem'])} istem + {n(u['yanit'])} yanıt token"
+             for m, u in sorted(USAGE.items())]
+    return "Groq kullanımı (bu koşu): " + "; ".join(parts)
+
+
+# Çeviri modeli. Groq'ta paylar model başınadır (her model için ayrı TPD/TPM); gözden geçirme
+# başka bir modelle yapılırsa (REVIEW_MODEL) çevirinin günlük payından yemez.
+MODEL = "qwen/qwen3.8-27b"
+
+
+def get_clients(quiet: bool = False) -> list:
+    """Anahtar başına bir istemci. Kilit durumu (locked_until) listeye bağlıdır: başka bir modelle
+    çalışacak çağrılar (paylar model başına) kendi listesini almalı."""
     clients = []
-    for i in range(1, 5):
+    # GROQ_API_KEY_1..8: her biri AYRI bir hesap (kendi dakikalık/günlük payı). Tanımsız olanlar atlanır;
+    # yeni anahtar eklemek için iş akışlarının env bloğuna da yazılmalı.
+    for i in range(1, 9):
         key = os.environ.get(f"GROQ_API_KEY_{i}")
         if key:
             clients.append({"client": Groq(api_key=key), "locked_until": 0, "id": i})
-            print(f"Key {i} yüklendi.")
+            if not quiet:
+                print(f"Key {i} yüklendi.")
     single = os.environ.get("GROQ_API_KEY")
     if single and not clients:
         clients.append({"client": Groq(api_key=single), "locked_until": 0, "id": "Default"})
         print("Tekli GROQ_API_KEY yüklendi.")
     if not clients:
         raise ValueError("Hiçbir GROQ_API_KEY bulunamadı.")
-    print(f"Toplam {len(clients)} key aktif.")
+    if not quiet:
+        print(f"Toplam {len(clients)} key aktif.")
     return clients
 
 
@@ -69,8 +109,8 @@ MAX_EMPTY_RETRIES = 3  # model boş yanıt döndürürse bu kadar tekrar dene
 # boşuna yakar. Bunun yerine: en kısa bekleme MAX_ACCEPTABLE_WAIT'i
 # aşıyorsa hemen AllKeysLockedError fırlatıp çıkıyoruz; worker bunu
 # yakalayıp bu run'da hiçbir şey commit'lemeden, kendini yeniden
-# TETİKLEMEDEN sonlanır — bir sonraki deneme translate.yml'nin
-# periyodik "güvenlik ağı" tetiklemesiyle gelir.
+# TETİKLEMEDEN sonlanır; kilidin açılacağı ana kadar bekleyip yeniden
+# tetikleme işini queue-retry.yml üstlenir (bkz. queue_worker._schedule_retry).
 MAX_ACCEPTABLE_WAIT = 120  # saniye
 
 
@@ -104,13 +144,103 @@ _DEFAULT_MAX_COMPLETION_TOKENS = 3500
 _MIN_MAX_COMPLETION_TOKENS = 1024
 
 
+# Groq'un iki ayrı token hatası var ve ikisinin iletisinde de "tokens per minute" geçiyor:
+#   413  "Request too large ... (TPM): Limit 8000, Requested 9734, please reduce your message size"
+#        -> istek TEK BAŞINA dakikalık sınırdan büyük; Requested = istem + max_completion_tokens.
+#   429  "Rate limit reached ... (TPM): Limit 8000, Used 6830, Requested 2520. Please try again in 9.5s"
+#        -> o dakikanın payı dolmuş; birkaç saniye sonra aynı istek geçer.
+# Gerçek üretim hatası (knh-3, 24 Aralık 2026): eski denetim "tokens per minute" görünce 429'u da
+# "çok büyük" sayıyordu. Hiç beklenmeden dört anahtar birkaç saniyede tükendi, yanıt payı 1024'e
+# (çevirinin sığmadığı bir bütçeye) indi, parça atlandı ve zincir durdu; oysa istem 1750 ve
+# 1024 ile sığıyordu. Artık sayılara bakılıyor: yalnızca Requested > Limit "çok büyük"tür.
+_TOKEN_NUMBERS_RE = re.compile(r"Limit\s+(\d+)(?:,\s*Used\s+(\d+))?,\s*Requested\s+~?(\d+)")
+_FIT_MARGIN = 64  # sohbet şablonu vb. için pay
+
+# OTPM 413 (knh-3 logları, 24 Aralık 2026): hesabın son dakikalarda ürettiği yanıt token'ları. Pay
+# küçültmek işe yaramıyor (aynı key 3500 ve 1750 payla ikisinde de "Requested 1123"), yeni açılmış
+# key 5'te de görüldü (günlük payla ilgisi yok) ve bir dakikalık dinlenme çoğu zaman yetmiyor: değer
+# yavaş düşüyor (key 5: 2048 → 1846; 09:47'de bir key üç dakika boyunca aynı 2938). İlk OTPM'de key
+# bir dakika dinlenir, aynı key yine OTPM verirse uzun kilitlenir; diğer hesaplar da kilitliyse çağrı
+# AllKeysLockedError ile çıkar ve kuyruk kendini sonraya kurar.
+OTPM_COOLDOWN = 60  # saniye
+OTPM_LONG_LOCK = 900  # saniye
+
+# Diğer hatalar (Aralık 2026): eskiden her biri 30 sn arayla SONSUZA dek aynı key'de yeniden deneniyordu.
+# Geçersiz/iptal edilmiş bir anahtar (401) ya da var olmayan model (404) işi 20 dakikalık zaman
+# aşımına kadar kilitler, kendini yeniden tetiklemeyen işçi zinciri koparırdı.
+AUTH_LOCK = 6 * 3600  # 401/403: o anahtar bu süre kullanılmaz, diğerlerine geçilir
+MAX_TRANSIENT_ERRORS = 5  # 5xx/ağ hatası: bu kadar denemeden sonra "sonra yeniden dene"
+TRANSIENT_RETRY_SECONDS = 300
+_ORG_RE = re.compile(r"org_[A-Za-z0-9]+")
+
+
+def _token_numbers(err):
+    """Groq token hatasındaki (Limit, Used, Requested); yoksa None. Used yalnızca 429'da olur."""
+    m = _TOKEN_NUMBERS_RE.search(str(err))
+    if not m:
+        return None
+    limit, used, requested = m.groups()
+    return int(limit), (int(used) if used else None), int(requested)
+
+
+# Hangi pay: "(TPM)", "(TPD)", "(RPM)" ... Groq bazen beklenmedik bir payla da 413 veriyor (knh-3,
+# 24 Aralık: aynı çağrıda "Limit 7000" ile "Limit 1000" yan yana); hangisi olduğu logda görünsün.
+_BUCKET_RE = re.compile(r"\(([A-Z]{2,6})\):\s*Limit")
+
+
+def _numbers_note(err) -> str:
+    """Loga eklenecek kısa not: ' (TPM: Limit 8000, Requested 9734)'. Kuruluş kimliği yazılmaz."""
+    nums = _token_numbers(err)
+    if not nums:
+        return ""
+    limit, used, requested = nums
+    used_part = f", Used {used}" if used is not None else ""
+    m = _BUCKET_RE.search(str(err))
+    bucket = f"{m.group(1)}: " if m else ""
+    return f" ({bucket}Limit {limit}{used_part}, Requested {requested})"
+
+
 def _is_too_large_error(err) -> bool:
+    nums = _token_numbers(err)
+    if nums:
+        limit, _used, requested = nums
+        return requested > limit
     msg = str(err)
-    return "413" in msg or "reduce your message size" in msg or "tokens per minute" in msg.lower()
+    if getattr(err, "status_code", None) == 413 or "Error code: 413" in msg:
+        return True
+    return "reduce your message size" in msg
+
+
+def _bucket(err) -> str:
+    """İletideki pay adı ("TPM", "ITPM", "OTPM", "TPD" ...); yoksa ""."""
+    m = _BUCKET_RE.search(str(err))
+    return m.group(1) if m else ""
+
+
+def _shrunk_max_out(err, max_out: int) -> int:
+    """413'ten sonra denenecek yanıt payı; sığacak pay yoksa 0.
+
+    Groq bu modelde payı ikiye ayırıyor (knh-3 logları, 24 Aralık 2026): ITPM (yalnızca istem,
+    Limit 7000) ve OTPM (yanıt, Limit 1000). ITPM'de yanıt payını küçültmek hiçbir şey değiştirmez
+    (eskiden pay 3500'den 1432'ye beş adımda inip her adımda aynı 413'ü alıyordu): hemen vazgeçilir,
+    çağıran parçayı böler. OTPM buraya hiç gelmez: call() key'i dinlendirir (bkz. OTPM_COOLDOWN).
+    Birleşik TPM'de Requested = istem + yanıt payı; yeni pay istemin gerçek boyutundan hesaplanır."""
+    bucket = _bucket(err)
+    if bucket == "ITPM":
+        return 0
+    nums = _token_numbers(err)
+    if nums and nums[2] > nums[0] and nums[2] >= max_out:
+        fit = nums[0] - (nums[2] - max_out) - _FIT_MARGIN
+        return fit if fit >= _MIN_MAX_COMPLETION_TOKENS else 0
+    if max_out > _MIN_MAX_COMPLETION_TOKENS:
+        return max(max_out // 2, _MIN_MAX_COMPLETION_TOKENS)
+    return 0
 
 
 def call(clients: list, key_index: list, system_msg: str, user_msg: str,
-         temperature: float = 0.2, reasoning_effort: str = "none") -> str | None:
+         temperature: float = 0.2, reasoning_effort: str = "none",
+         max_out: int | None = None, retries: int = MAX_EMPTY_RETRIES,
+         model: str = MODEL) -> str | None:
     """
     Groq'a system+user mesajı gönder, rate limit'e göre key rotasyonu yap.
     Dönen çıktıyı clean_output() ile temizleyerek döndür.
@@ -179,7 +309,16 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
     OLMAYAN key'lerle sınırlı.
     """
     empty_retries = 0
-    max_out = _DEFAULT_MAX_COMPLETION_TOKENS
+    # max_out: çağıranın beklediği yanıt boyutuna göre başlangıç payı (yoksa varsayılan). Model
+    # takılıp (görünmez akıl yürütme döngüsü gibi) boşa token ürettiğinde kayıp bu payla sınırlı kalır;
+    # yanıt sığmazsa bir kez tam payla yeniden denenir. shrunk: pay 413 yüzünden küçültüldü mü.
+    max_out = min(int(max_out), _DEFAULT_MAX_COMPLETION_TOKENS) if max_out else _DEFAULT_MAX_COMPLETION_TOKENS
+    max_out = max(max_out, _MIN_MAX_COMPLETION_TOKENS)
+    shrunk = False
+    transient_errors = 0
+    # no_think: model görünür hiçbir şey yazmadan payı bitirdiyse sonraki istek Qwen'in düşünmeyi
+    # kapatan anahtarıyla gider (bkz. finish_reason == "length" dalı).
+    no_think = False
     tried_at_this_size = set()
     while True:
         now = time.time()
@@ -203,16 +342,18 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
         info = clients[idx]
         try:
             response = info["client"].chat.completions.create(
-                model="qwen/qwen3.8-27b",
+                model=model,
                 messages=[
                     {"role": "system", "content": system_msg},
-                    {"role": "user", "content": user_msg},
+                    {"role": "user", "content": user_msg + ("\n\n/no_think" if no_think else "")},
                 ],
                 temperature=temperature,
                 max_completion_tokens=max_out,
                 reasoning_effort=reasoning_effort,
             )
             key_index[0] = (idx + 1) % len(clients)
+            info.pop("otpm_strikes", None)
+            _note_usage(model, response)
             choice = response.choices[0]
             raw = choice.message.content
             finish_reason = getattr(choice, "finish_reason", None)
@@ -222,29 +363,58 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 # (genellikle gizli reasoning token'ları yüzünden). raw dolu
                 # olabilir ama cümle ortasında kesilmiş olabilir — bunu
                 # sessizce "tamamlanmış" gibi kabul ETME.
+                think = len(getattr(choice.message, "reasoning", None) or "")
+                spent = getattr(getattr(response, "usage", None), "completion_tokens", None)
+                detail = (f", görünmez akıl yürütme {think} karakter" if think else "") + \
+                         (f", {spent} yanıt token'ı" if isinstance(spent, int) else "")
                 print(f"  Uyarı: model yanıtı yarıda kesildi (finish_reason=length, "
-                      f"key {info['id']}, ham uzunluk: {len(raw or '')})")
+                      f"key {info['id']}, ham uzunluk: {len(raw or '')}{detail})")
+                if shrunk:
+                    # Pay TPM yüzünden küçültülmüştü: aynı payla yeniden denemek aynı yerde keser,
+                    # yalnızca dakikalık payı tüketir. Parça atlanır, çağıran böler.
+                    print(f"  Hata: yanıt küçültülmüş paya ({max_out} token) sığmadı — "
+                          f"bu parça ATLANACAK (üzerine yazılmayacak).")
+                    return None
+                if not (raw or "").strip() and reasoning_effort == "none":
+                    # Görünür tek kelime yazmadan payı bitirdi: model reasoning_effort="none"a rağmen
+                    # düşünmeye dalmış. knh-3'te (Aralık 2026) aynı parça art arda 2-4 hesapta
+                    # 3.500 token boş döndü; payı büyütmek ya da aynısını tekrarlamak işe yaramıyor,
+                    # her deneme ~9 bin token yakıyordu. Bir kez /no_think ile denenir, yine olursa
+                    # vazgeçilir; çağıran parçayı böler (kısa metin bu döngüye daha az giriyor).
+                    if not no_think:
+                        no_think = True
+                        print("  Model görünür bir şey yazmadan payı bitirdi — düşünmeyi kapatan "
+                              "/no_think ile bir kez daha deneniyor.")
+                        continue
+                    print("  Hata: /no_think ile de görünür yanıt gelmedi — bu parça ATLANACAK "
+                          "(üzerine yazılmayacak).")
+                    return None
+                if max_out < _DEFAULT_MAX_COMPLETION_TOKENS:
+                    # Çağıran payı bilerek küçük başlatmıştı (beklenen yanıt boyutu); tahmin tutmadı.
+                    max_out = _DEFAULT_MAX_COMPLETION_TOKENS
+                    print(f"  Yanıt tahmin edilen paya sığmadı — tam payla ({max_out}) yeniden deneniyor.")
+                    continue
                 empty_retries += 1
-                if empty_retries <= MAX_EMPTY_RETRIES:
+                if empty_retries <= retries:
                     wait = 5 * empty_retries
                     print(f"  Kesik yanıt — {wait}s sonra tekrar deneniyor "
-                          f"({empty_retries}/{MAX_EMPTY_RETRIES})...")
+                          f"({empty_retries}/{retries})...")
                     time.sleep(wait)
                     continue
-                print(f"  Hata: {MAX_EMPTY_RETRIES} denemeden sonra hâlâ kesik yanıt — "
+                print(f"  Hata: yanıt yine kesildi ({empty_retries}. kez) — "
                       f"içerik korunacak, bu parça ATLANACAK (üzerine yazılmayacak).")
                 return None
 
             if not raw or not raw.strip():
                 print(f"  Uyarı: model boş yanıt döndürdü (key {info['id']})")
                 empty_retries += 1
-                if empty_retries <= MAX_EMPTY_RETRIES:
+                if empty_retries <= retries:
                     wait = 5 * empty_retries
                     print(f"  Boş yanıt — {wait}s sonra tekrar deneniyor "
-                          f"({empty_retries}/{MAX_EMPTY_RETRIES})...")
+                          f"({empty_retries}/{retries})...")
                     time.sleep(wait)
                     continue
-                print(f"  Hata: {MAX_EMPTY_RETRIES} denemeden sonra hâlâ boş yanıt — "
+                print(f"  Hata: yanıt yine boş ({empty_retries}. kez) — "
                       f"içerik korunacak, bu parça ATLANACAK (üzerine yazılmayacak).")
                 return None
             result = clean_output(raw)
@@ -252,69 +422,87 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 print(f"  Uyarı: clean_output sonrası boş — ham uzunluk: {len(raw)}")
                 print(f"  Ham başlangıç: {raw[:200]!r}")
                 empty_retries += 1
-                if empty_retries <= MAX_EMPTY_RETRIES:
+                if empty_retries <= retries:
                     wait = 5 * empty_retries
                     print(f"  {wait}s sonra tekrar deneniyor "
-                          f"({empty_retries}/{MAX_EMPTY_RETRIES})...")
+                          f"({empty_retries}/{retries})...")
                     time.sleep(wait)
                     continue
-                print(f"  Hata: {MAX_EMPTY_RETRIES} denemeden sonra hâlâ boş yanıt — "
+                print(f"  Hata: yanıt yine boş ({empty_retries}. kez) — "
                       f"içerik korunacak, bu parça ATLANACAK (üzerine yazılmayacak).")
                 return None
             return result
-        except RateLimitError as e:
-            if _is_too_large_error(e):
-                tried_at_this_size.add(idx)
-                now2 = time.time()
-                untried = [i for i in range(len(clients))
-                           if i not in tried_at_this_size and clients[i]["locked_until"] <= now2]
-                if untried:
-                    key_index[0] = untried[0]
-                    print(f"  Uyarı: key {info['id']} bu boyut için TPM'e sığmadı (413) — "
-                          f"aynı max_completion_tokens ile başka bir hesaba geçiliyor.")
-                    continue
-                # Kalan key'ler ya bu boyutta zaten denendi ya da şu an
-                # rate-limit ile kilitli (kilidin açılmasını beklemek
-                # dakikalar/saatler sürebilir) — bu yüzden küçültmeye
-                # geçiyoruz.
-                tried_at_this_size = set()
-                if max_out > _MIN_MAX_COMPLETION_TOKENS:
-                    max_out = max(max_out // 2, _MIN_MAX_COMPLETION_TOKENS)
-                    print(f"  Uyarı: istek TPM limiti için çok büyük (413) — TÜM "
-                          f"key'lerde başarısız, max_completion_tokens {max_out}'a "
-                          f"düşürülüp hemen tekrar deneniyor.")
-                    continue
-                print(f"  Hata: max_completion_tokens zaten {_MIN_MAX_COMPLETION_TOKENS} "
-                      f"(minimum) ama istek TÜM key'lerde hâlâ TPM limitini aşıyor. "
-                      f"Bu metin parçası muhtemelen tek başına çok uzun ya da "
-                      f"Groq hesaplarının TPM tavanı (bkz. Groq konsolu > Settings > "
-                      f"Billing) çok düşük. Bu parça ATLANIYOR.")
-                return None
-            wait = _parse_retry_seconds(e)
-            print(f"Key {info['id']} rate limit! {wait}s kilitlendi.")
-            info["locked_until"] = time.time() + wait
-            key_index[0] = (idx + 1) % len(clients)
         except Exception as e:
             if _is_too_large_error(e):
+                note = _numbers_note(e)
+                if _bucket(e) == "ITPM":
+                    # İstem tek başına girdi sınırını aşıyor; hesaplar aynı sınırda, anahtar gezmek
+                    # ve yanıt payını küçültmek boşa istek harcar. Çağıran böler / vazgeçer.
+                    print(f"  Hata: istem girdi sınırını aşıyor (413{note}) — bu parça ATLANIYOR.")
+                    return None
+                if _bucket(e) == "OTPM":
+                    # Pay küçültülmez (bkz. OTPM_COOLDOWN notu). Key'in ikinci OTPM'si: günlük payı
+                    # bitmek üzere, uzun kilitlenir. Başarılı yanıt sayacı sıfırlar.
+                    info["otpm_strikes"] = info.get("otpm_strikes", 0) + 1
+                    wait = OTPM_COOLDOWN if info["otpm_strikes"] == 1 else OTPM_LONG_LOCK
+                    info["locked_until"] = time.time() + wait
+                    key_index[0] = (idx + 1) % len(clients)
+                    print(f"  Uyarı: key {info['id']} yanıt payı sınırında (413{note}) — {wait}s "
+                          f"kilitlendi, aynı payla başka hesaba geçiliyor.")
+                    continue
                 tried_at_this_size.add(idx)
                 now2 = time.time()
                 untried = [i for i in range(len(clients))
                            if i not in tried_at_this_size and clients[i]["locked_until"] <= now2]
                 if untried:
                     key_index[0] = untried[0]
-                    print(f"  Uyarı: key {info['id']} bu boyut için TPM'e sığmadı (413) — "
+                    print(f"  Uyarı: key {info['id']} bu boyut için TPM'e sığmadı (413{note}) — "
                           f"aynı max_completion_tokens ile başka bir hesaba geçiliyor.")
                     continue
+                # Kalan key'ler ya bu boyutta zaten denendi ya da şu an rate-limit ile kilitli
+                # (kilidin açılmasını beklemek dakikalar/saatler sürebilir) — küçültmeye geçiyoruz.
+                # Hatadaki sayılar varsa yeni pay istemin gerçek boyutundan hesaplanır; istem tek
+                # başına sınıra dayanıyorsa boşuna 1024'e inip kesik yanıt üretmek yerine parça
+                # hemen atlanır (çağıran böler ya da sonra yeniden dener).
                 tried_at_this_size = set()
-                if max_out > _MIN_MAX_COMPLETION_TOKENS:
-                    max_out = max(max_out // 2, _MIN_MAX_COMPLETION_TOKENS)
-                    print(f"  Uyarı: istek TPM limiti için çok büyük (413) — TÜM "
+                new_out = _shrunk_max_out(e, max_out)
+                if new_out:
+                    max_out = new_out
+                    shrunk = True
+                    print(f"  Uyarı: istek TPM limiti için çok büyük (413{note}) — TÜM "
                           f"key'lerde başarısız, max_completion_tokens {max_out}'a "
                           f"düşürülüp hemen tekrar deneniyor.")
                     continue
-                print(f"  Hata: max_completion_tokens zaten {_MIN_MAX_COMPLETION_TOKENS} "
-                      f"(minimum) ama istek TÜM key'lerde hâlâ TPM limitini aşıyor. "
-                      f"Bu parça ATLANIYOR.")
+                print(f"  Hata: istem bu sınırla (TPM{note}) en az {_MIN_MAX_COMPLETION_TOKENS} "
+                      f"token'lık yanıt payı bırakmıyor. Bu metin parçası ya da bağlamı tek "
+                      f"başına çok uzun ya da Groq hesaplarının TPM tavanı (bkz. Groq konsolu > "
+                      f"Settings > Billing) çok düşük. Bu parça ATLANIYOR.")
                 return None
-            print(f"Hata: {e} — 30s sonra tekrar deneniyor...")
+            if isinstance(e, RateLimitError):
+                # 429: dakikalık ya da günlük pay dolmuş — beklenir, küçültülmez (bkz. yukarıdaki
+                # _TOKEN_NUMBERS_RE notu).
+                wait = _parse_retry_seconds(e)
+                print(f"Key {info['id']} rate limit! {wait}s kilitlendi.{_numbers_note(e)}")
+                info["locked_until"] = time.time() + wait
+                key_index[0] = (idx + 1) % len(clients)
+                continue
+            status = getattr(e, "status_code", None)
+            detail = _ORG_RE.sub("org_…", str(e))[:300]
+            if status in (401, 403):
+                print(f"Key {info['id']} reddedildi ({status}: anahtar geçersiz ya da yetkisiz) — "
+                      f"{AUTH_LOCK // 3600} saat kullanılmayacak, diğer hesaplara geçiliyor.")
+                info["locked_until"] = time.time() + AUTH_LOCK
+                key_index[0] = (idx + 1) % len(clients)
+                continue
+            if status in (400, 404, 422):
+                # İstek ya da model geçersiz: hangi hesapta denense aynı yanıt gelir.
+                print(f"Hata: istek kabul edilmedi ({status}): {detail} — bu istek ATLANIYOR.")
+                return None
+            transient_errors += 1
+            if transient_errors > MAX_TRANSIENT_ERRORS:
+                print(f"Hata: {MAX_TRANSIENT_ERRORS} denemede de geçmedi ({detail}) — "
+                      f"{TRANSIENT_RETRY_SECONDS}s sonra yeniden denenecek.")
+                raise AllKeysLockedError(TRANSIENT_RETRY_SECONDS)
+            print(f"Hata: {detail} — 30s sonra tekrar deneniyor ({transient_errors}/{MAX_TRANSIENT_ERRORS})...")
+            key_index[0] = (idx + 1) % len(clients)
             time.sleep(30)

@@ -28,6 +28,10 @@ _DEFAULT_MODEL = "gemini-3.5-flash"
 
 MAX_EMPTY_RETRIES = 3
 
+# Bir isteğin en uzun süresi (ms). SDK'nın varsayılanı SINIRSIZ: knh-3'ün cilt özetinde (24 Aralık)
+# yanıt hiç gelmedi, adım 30 dakika asılı kaldı ve iş kitap yayımlanamadan kesildi.
+REQUEST_TIMEOUT_MS = 180_000
+
 
 class DailyQuotaExceeded(Exception):
     """
@@ -98,7 +102,8 @@ def get_clients() -> list:
     # STRING olarak enjekte ediyor (yokmuş gibi silmiyor). `or` kullanmak
     # hem "yok" hem "boş" durumunu doğru şekilde varsayılana düşürüyor.
     model_name = os.environ.get("GEMINI_MODEL") or _DEFAULT_MODEL
-    return [(genai.Client(api_key=k), model_name) for k in keys]
+    options = types.HttpOptions(timeout=REQUEST_TIMEOUT_MS)
+    return [(genai.Client(api_key=k, http_options=options), model_name) for k in keys]
 
 
 def _call_single(client_info, system_msg: str, user_msg: str, temperature: float) -> str | None:

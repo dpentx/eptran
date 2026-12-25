@@ -57,6 +57,13 @@ GENERIC_SAMPLES = {
     # Model sözlükteki başlıkla BAŞLAYAN uzun bir başlık yazmış.
     "028.txt": ("# Translator’s Notes\n\nÇevirmen Notları – 11. Cilt\n\nMetin.\n",
                 "Çevirmen Notları", "Metin."),
+    # knh-02: "Bonus" önekli sayfa da sözlükten başlık alır; modelin "Bonus Çevirmen Notları" satırı tüketilir.
+    # Serinin bütün ciltlerinde başlık aynı: "Çevirmen Notları".
+    "023.txt": ("# Bonus Translator’s Notes\n\nBonus Çevirmen Notları\n\nMetin.\n",
+                "Çevirmen Notları", "Metin."),
+    # knh-1: iki noktalı önek ("Bonus: Translator’s Notes") da aynı başlığı alır.
+    "033.txt": ("# Bonus: Translator’s Notes\n\nBonus: Çevirmen Notları\n\nEczacı Günlükleri Günlükleri\n",
+                "Çevirmen Notları", "Eczacı Günlükleri Günlükleri"),
 }
 
 
@@ -77,6 +84,14 @@ class GenericPageTitleTest(unittest.TestCase):
         for fname, (content, _, _) in GENERIC_SAMPLES.items():
             self.assertNotIn("Translator", to_published(fname, content).split("\n")[0])
             self.assertNotIn("Copyright", to_published(fname, content).split("\n")[0])
+
+    def test_bonus_notes_page_is_boilerplate(self):
+        # pr_check bu sayfayı hikâye bölümü sanıp alıntılanan İngilizce sözcükleri kalıntı sayıyordu.
+        from lib import boilerplate
+        self.assertTrue(boilerplate.is_boilerplate_title("Bonus Translator’s Notes"))
+        self.assertTrue(boilerplate.is_boilerplate_title("Bonus: Translator’s Notes"))
+        self.assertTrue(boilerplate.is_boilerplate_title("Translator's Notes"))
+        self.assertFalse(boilerplate.is_boilerplate_title("Chapter 3: Teaching at the Rear Palace"))
 
     def test_story_chapters_unchanged(self):
         # Ana hikâye bölümleri sözlükten etkilenmez (eski davranış).

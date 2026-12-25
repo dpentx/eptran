@@ -242,13 +242,30 @@ def main():
         det = deterministic_section(args.slug, chapters)
     except Exception as e:  # danışmanlık: kotasız kısım da hiçbir şeyi bozmasın
         print(f"Uyarı: sözlük denetimi yapılamadı: {e}")
+    # Kotasız ikinci bölüm: İngilizce aslıyla paragraf paragraf karşılaştırma (lib/source_checks.py).
+    # Kaynak (input/.originals/<slug>.epub|.pdf) yoksa boş döner; hata da raporu bozmaz.
+    try:
+        from lib import source_checks
+        src = source_checks.section(args.slug, chapters)
+    except Exception as e:
+        src = ""
+        print(f"Uyarı: kaynak karşılaştırması yapılamadı: {e}")
+    # Kotasız üçüncü bölüm: İngilizceden birebir geçen beş yapının sıklığı (lib/style_metrics.py).
+    # Ciltler ve prompt değişiklikleri bu sayıyla karşılaştırılır.
+    try:
+        from lib import style_metrics
+        sty = style_metrics.section(chapters)
+    except Exception as e:
+        sty = ""
+        print(f"Uyarı: çeviri kalıbı ölçümü yapılamadı: {e}")
+    det = "\n\n".join(part for part in (det, src, sty) if part)
     llm = _default_llm()
     if llm is None:
         if not det:
             print("Gemini anahtarı yok ve sözlük yok, rapor atlandı.")
             return 0
         report = "\n".join([MARKER, f"### Tutarlılık raporu — `{args.slug}`", "",
-                             "_Gemini anahtarı yok; yalnızca kotasız sözlük denetimi._", "", det])
+                             "_Gemini anahtarı yok; yalnızca kotasız denetimler (sözlük, kaynakla karşılaştırma, çeviri kalıpları)._", "", det])
     else:
         budget = float(os.environ.get("CONSISTENCY_BUDGET_SECONDS") or DEFAULT_BUDGET_SECONDS)
         issues, done, total, quota_hit = analyze(chapters, _glossary(args.slug), llm, budget=budget)
