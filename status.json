@@ -5,7 +5,7 @@
   "branch": "book/knh-5",
   "source_type": "epub",
   "total": 21,
-  "completed": 16,
+  "completed": 17,
   "current_chapter": "Chapter 15: The Banquet (Part One)",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
@@ -431,6 +431,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T17:25:57.705433+00:00",
+  "updated_at": "2026-12-25T17:26:03.338440+00:00",
   "library_series": "kusuriya"
 }
