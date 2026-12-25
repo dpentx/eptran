@@ -81,6 +81,19 @@ class CheckTest(unittest.TestCase):
         for a, b in [("biçimde", "bir"), ("kısa", "kız"), ("sarı", "satıldı")]:
             self.assertFalse(cp._variant(a, b), (a, b))
 
+    def test_zaman_ve_nesne_korunur(self):
+        for old, new, why in [
+            ("Hayvan muhafızlar tarafından durduruluyordu.", "Hayvanı muhafızlar durdurmuştu.", "zaman"),
+            ("Hayvan muhafızlar tarafından durduruluyordu.", "Hayvanı muhafızlar durduruyordu.", None),
+            ("Rıza korsanlar tarafından kaçırıldığını anlatırdı.", "Rıza korsanların kaçırdığını anlatırdı.", "nesne"),
+            ("Rıza korsanlar tarafından kaçırıldığını anlatırdı.", "Rıza korsanların onu kaçırdığını anlatırdı.", None),
+            ("Yangının kim tarafından çıkarıldığı bilinmiyor.", "Yangını kimin çıkardığı bilinmiyor.", None),
+            ("Yangının kim tarafından çıkarıldığı bilinmiyor.", "Yangının kimin çıkardığı bilinmiyor.", "nesne"),
+            ("Bu cesarete sahip olmasaydı gelmezdi.", "Bu cesareti olmasaydı gelmezdi.", None),
+            ("Kral tarafından gönderilen kâğıt yandı.", "Kralın gönderdiği kâğıt yandı.", None),
+        ]:
+            self.assertEqual(cp.check(old, new), why, new)
+
     def test_iki_sifatli_kalip_sorulmaz(self):
         self.assertEqual(cp.find("Sakin ve nazik bir şekilde konuştu. Kısa, soğuk bir şekilde güldü."), [])
 

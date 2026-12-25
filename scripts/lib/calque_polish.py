@@ -155,6 +155,42 @@ def _variant(a: str, b: str) -> bool:
     return same >= 3 or (same == 2 and a[:2] in _SHORT_VERBS and min(len(a), len(b)) > 2)
 
 
+# Değişen eylemlerin zamanı aynı kalmalı: "alınmıyordu" → "almıyordu", "almamıştı" değil. Sıra önemli.
+_TENSES = [(name, re.compile(rx + r"(?:$|[mnk]$|n[ıiuü]z$|l[ae]r$|s[ıiuü]n$|s[ıiuü]n[ıiuü]z$|[ıiuü]m$|[ıiuü]z$|uz$)"))
+           for name, rx in [("yordu", r"[ıiuü]yordu"), ("yor", r"[ıiuü]yor"), ("mıştı", r"m[ıiuü]şt[ıiuü]"),
+                            ("mış", r"m[ıiuü]ş"), ("acaktı", r"[ae]c[ae]kt[ıi]"), ("acak", r"[ae]c[ae][kğ]"),
+                            ("dı", r"[dt][ıiuü]")]]
+_ACC_PRONOUNS = frozenset("onu onları bizi beni sizi seni bunu şunu kendisini kendini kendilerini".split())
+# "korsanlar tarafından kaçırıldığını (anlattı)": edilgen ad-fiil. Etkene dönünce kimin kaçırıldığı da
+# yazılmalı ("korsanların onu kaçırdığını"), yoksa cümle nesnesiz kalır.
+_PASSIVE_NOMINAL = re.compile(rf"tarafından (?:[{_L}]+ ){{0,4}}[{_L}]*(?:[ıiuü][ln]|n)(?:[dt][ıiuü]ğ|[ae]c[ae]ğ)[ıiuü]")
+
+
+def _tenses(words: list, others: list) -> Counter:
+    found = Counter()
+    for w in words:
+        name = next((n for n, rx in _TENSES if rx.search(w)), None)
+        stem = w[:-1]
+        # "cesareti" (cesarete), "kâğıdı" (kâğıt) geçmiş zaman değil, -i hâli.
+        if name == "dı" and any(x.startswith((stem, stem[:-1] + "t")) for x in others):
+            continue
+        if name:
+            found[name] += 1
+    return found
+
+
+def _gained_object(a: list, b: list) -> bool:
+    """Yeni cümlede eskisinde olmayan bir -i hâli var mı: kapı → kapıyı, yangının → yangını, "onu"."""
+    for w in b:
+        if w in a:
+            continue
+        if w in _ACC_PRONOUNS:
+            return True
+        if w[-1] in "ıiuü" and any(len(os.path.commonprefix([w, x])) >= max(3, min(len(w), len(x)) - 2) for x in a):
+            return True
+    return False
+
+
 def _allowed(kinds: Counter) -> frozenset:
     out = frozenset()
     if kinds["TARAFINDAN"] or kinds["SAHIP"]:
@@ -203,6 +239,11 @@ def check(old: str, new: str):
             return "yeni sözcük"
     if any(x == y and x not in IKILEME and (x, y) not in zip(a, a[1:]) for x, y in zip(b, b[1:])):
         return "ikileme"
+    lost, gained = [w for w in a if w not in b], [w for w in b if w not in a]
+    if _tenses(lost, gained) != _tenses(gained, lost):
+        return "zaman"
+    if removed["TARAFINDAN"] and _PASSIVE_NOMINAL.search(low_old) and not _gained_object(a, b):
+        return "nesne"
     # Eski sözcüklerden en çok biri kaybolabilir (zarfa dönüşen sıfat gibi).
     if sum(1 for x in a if len(x) > 2 and x not in _CALQUE_WORDS and not any(_variant(x, w) or x == w for w in b)) > 1:
         return "eksik sözcük"
