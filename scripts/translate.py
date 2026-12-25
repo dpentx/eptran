@@ -17,7 +17,7 @@ import ebooklib
 from ebooklib import epub
 from bs4 import BeautifulSoup
 
-from lib import boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books
+from lib import auto_fixes, boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state, typography
 from lib.git_utils import (
     write_status, trigger_workflow, create_book_branch,
     list_active_book_branches, peek_remote_file, is_stale_running, git_push,
@@ -330,14 +330,22 @@ def extract_pdf(pdf_path: str, book_slug: str) -> tuple:
 
 # ── Çeviri ─────────────────────────────────────────────────────────────────────
 
-def _chunk(text: str, target_words: int = 4500) -> list:
+# Parça hedefi (Aralık 2026). Eskiden 4.500'dü; Groq bu modelde istemi ITPM 7.000 token ile sınırlıyor.
+# 4.500 kelimelik parçalar hiç sığmıyor, çalışırken 2-3 kez yarılanıp her yarılamada boşa istek
+# harcıyordu. knh-3'ün kalan 9 bölümünde (32 parça, Qwen tokenizer) 1.000 kelimede çeviri istemi en
+# çok ~5,5 bin, gözden geçirme ~5,0 bin token; 1.200'de en büyük parçalar (~1.500 kelime) sınıra
+# dayanıyor. Daha küçük parça, her istekte tekrar giden sabit bağlam yüzünden kelime başına pahalı.
+CHUNK_TARGET_WORDS = 1000
+
+
+def _chunk(text: str, target_words: int = CHUNK_TARGET_WORDS) -> list:
     """
     Metni paragraf sınırlarını koruyarak parçalara böler.
 
     Sabit bir parça SAYISI değil, parça başına HEDEF KELİME SAYISI
-    (~4500, yani 4-5k aralığının ortası) kullanılıyor. Bu sayede kısa
-    bölümler tek parça kalırken, çok uzun bölümler (23-24k kelime gibi)
-    gerektiği kadar (5-6+) parçaya bölünüyor — sabit bir üst sınır yok.
+    (CHUNK_TARGET_WORDS; neden bu değer: tanımının üstündeki not) kullanılıyor. Bu sayede kısa
+    bölümler tek parça kalırken, çok uzun bölümler gerektiği kadar parçaya bölünüyor — sabit bir
+    üst sınır yok.
     NER taraması zaten bölümün TAMAMI üzerinde (parçalardan önce, ayrıca)
     çalıştığı için isim/terim tutarlılığı parça sayısından bağımsız olarak
     korunuyor.
@@ -365,6 +373,15 @@ def _chunk(text: str, target_words: int = 4500) -> list:
     if current.strip():
         chunks.append(current.strip())
     return chunks
+
+
+def _expected_output_tokens(source_text: str) -> int:
+    """Çevirinin yanıt payı: İngilizce kaynağın ~2 katı token (Türkçe karşılığı ~1,45 katı; knh-3'te
+    1.122 → 1.601). Model takılıp boşa token ürettiğinde (Aralık'ta parçalar 3.500 token görünmez
+    akıl yürütmeyle boş döndü) kayıp sabit 3.500 yerine bu kadar olur; tahmin tutmazsa gc.call tam
+    payla bir kez daha dener."""
+    approx_source_tokens = len(source_text or "") / 4.2
+    return int(min(3500, approx_source_tokens * 2.0 + 300))
 
 
 def translate_chapter(chapter: dict, clients: list, key_index: list,
@@ -442,11 +459,10 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
         f"GERÇEK anlamını düşün.\n"
         f"7. Diyalog sırasını ve içeriğini kaynağa sadık tut — kaynakta "
         f"olmayan hiçbir cümle/diyalog ekleme, kaynaktaki sırayı değiştirme.\n"
-        f"8. Doğallık okunabilirlikten önemli değil: bir çeviri dilbilgisi "
-        f"olarak doğru ama \"çevrilmiş gibi\" okunuyorsa, o cümleyi bir "
-        f"Türk yazarın nasıl kurardığını düşünüp yeniden yaz.\n"
+        f"8. Dilbilgisi doğru olması yetmez: bir cümle \"çevrilmiş gibi\" "
+        f"okunuyorsa, onu bir Türk yazarın nasıl kuracağını düşünüp yeniden yaz.\n"
     )
-    pitfalls_ctx = pitfalls.build_context()
+    pitfalls_ctx = pitfalls.build_context(source_text=chapter["text"], examples=True)
     if pitfalls_ctx:
         system_msg += f"\n{pitfalls_ctx}\n"
     if protected_str:
@@ -462,7 +478,8 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
     if memory_ctx:
         system_msg += f"\n\n{memory_ctx}"
 
-    result = gc.call(clients, key_index, system_msg, chapter["text"], temperature=0.3)
+    result = gc.call(clients, key_index, system_msg, chapter["text"], temperature=0.3,
+                     max_out=_expected_output_tokens(chapter["text"]))
     if result is None:
         # gc.call zaten MAX_EMPTY_RETRIES kez denedi, hâlâ boş — burada
         # zorlamıyoruz, çağıran (main) bu bölümü bu çalıştırmada
@@ -489,12 +506,16 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
                 print(f"  Uyarı: retry sonrası hâlâ yabancı kelime var {still_foreign[:5]} — "
                       f"elle kontrol gerekebilir.")
 
+    result, fixed = auto_fixes.apply(chapter["text"], result)
+    if fixed:
+        print(f"  Kodla düzeltildi: {auto_fixes.describe(fixed)}.")
     return result
 
 
 def refine_translation(source_text: str, translation: str, clients: list,
                        key_index: list, chapter_title: str,
-                       memory_ctx: str = "", protected_str: str = "") -> str:
+                       memory_ctx: str = "", protected_str: str = "",
+                       model: str | None = None, dry_run: bool = False) -> str:
     """
     İlk çeviriyi kaynakla KARŞILAŞTIRIP gözden geçiren, AYRI ve ODAKLI
     bir ikinci geçiş. translate_chapter()'ın hemen ardından çağrılır.
@@ -522,14 +543,14 @@ def refine_translation(source_text: str, translation: str, clients: list,
     - API başarısız olursa (None, ya da tüm key'ler kilitliyse) ORİJİNAL
       çeviri hiç dokunulmadan döner — bu adım tamamen OPSİYONEL bir
       iyileştirme, ana çeviriyi ASLA riske atmaz.
-    - Gözden geçirilmiş metin, orijinalin %50'sinden kısa ya da %160'ından
-      uzunsa (modelin bir şeyi bozduğunun/kısalttığının/tekrarladığının
-      işareti), ORİJİNAL çeviri korunur, şüpheli sonuç ASLA kullanılmaz.
+    - Model metni yeniden yazmaz, yalnızca düzeltme çiftleri (ESKİ/YENİ) bildirir; kod her birini
+      çeviride TEK bir yerde bulursa uygular, bulamazsa atlar (bkz. apply_review). Yanıt biçim
+      dışıysa, çok fazla düzeltme varsa ya da metnin çoğu silinecekse ORİJİNAL çeviri korunur.
     """
     system_msg = (
         f"Sen titiz bir çeviri editörüsün. \"{chapter_title}\" bölümünün "
         f"İngilizce kaynağı ile ilk Türkçe çevirisi verilecek. Görevin "
-        f"ÜRETMEK değil, KARŞILAŞTIRIP DÜZELTMEK.\n\n"
+        f"ÜRETMEK değil, KARŞILAŞTIRIP yalnızca SOMUT hataları bildirmek.\n\n"
         f"Özellikle şunları dikkatlice kontrol et:\n"
         f"1. OLUMSUZLAMA/TERS ANLAM: İngilizce'de çift olumsuzlama ya da "
         f"\"never averse to\", \"willing\", \"no one would have dared\" gibi "
@@ -544,13 +565,18 @@ def refine_translation(source_text: str, translation: str, clients: list,
         f"atıf yapar hale gelmiş mi?\n"
         f"4. UYDURMA/SIRASI KARIŞMIŞ DİYALOG: çeviride kaynakta olmayan "
         f"bir cümle eklenmiş mi, diyalog sırası kaynakla uyuşmuyor mu?\n\n"
-        f"Gerçek bir sorun BULAMAZSAN çeviriyi OLDUĞU GİBİ, HİÇ "
-        f"DEĞİŞTİRMEDEN geri ver — küçük üslup tercihlerine DOKUNMA, "
-        f"sadece yukarıdaki türden SOMUT hataları düzelt. Yanıt olarak "
-        f"SADECE (düzeltilmiş ya da değiştirilmemiş) TAM çeviriyi yaz, "
-        f"hiçbir açıklama/yorum ekleme."
+        f"Küçük üslup tercihlerine DOKUNMA; yalnızca yukarıdaki türden somut hataları düzelt. "
+        f"Düzelttiğin cümlede adları ve terimleri sözlüğe ve ilk çevirideki kullanıma göre yaz.\n\n"
+        f"YANIT BİÇİMİ (başka hiçbir şey yazma, açıklama ekleme):\n"
+        f"- Gerçek bir sorun yoksa yalnızca: TAMAM\n"
+        f"- Her düzeltme için iki satır:\n"
+        f"ESKİ: <ilk çeviriden BİREBİR kopyalanmış, düzeltilecek tam cümle>\n"
+        f"YENİ: <o cümlenin düzeltilmiş hali>\n"
+        f"- Atlanmış bir kaynak cümlesini eklemek için ESKİ'ye atlanan yerden hemen önceki cümleyi, "
+        f"YENİ'ye o cümleyle birlikte eklenen cümleyi yaz.\n"
+        f"- Kaynakta olmayan uydurma bir cümleyi silmek için YENİ'yi boş bırak."
     )
-    pitfalls_ctx = pitfalls.build_context()
+    pitfalls_ctx = pitfalls.build_context(source_text=source_text)
     if pitfalls_ctx:
         system_msg += f"\n\n{pitfalls_ctx}"
     if protected_str:
@@ -560,9 +586,17 @@ def refine_translation(source_text: str, translation: str, clients: list,
 
     user_msg = f"KAYNAK:\n{source_text}\n\nİLK ÇEVİRİ:\n{translation}"
 
+    model = model or gc.MODEL
+    # Qwen'de reasoning_effort="none": "low" ile model ilk canlı denemede (knh-3, 24 Aralık 10:17) 2048
+    # ve 3500 token'ı görünmez akıl yürütmeye harcayıp tek satır yanıt yazamadı (~14 bin token boşa).
+    # gpt-oss ailesi akıl yürütmeyi kapatamıyor: en düşük ayar ve ona yer bırakan pay.
+    qwen = model.startswith("qwen/")
     try:
-        refined = gc.call(clients, key_index, system_msg, user_msg,
-                          temperature=0.1, reasoning_effort="low")
+        # retries=0: opsiyonel adım; bir kez daha da olmazsa vazgeçilir, çeviri zaten hazır.
+        reply = gc.call(clients, key_index, system_msg, user_msg, temperature=0.1,
+                        reasoning_effort="none" if qwen else "low",
+                        max_out=REVIEW_MAX_OUT if qwen else REVIEW_MAX_OUT_REASONING,
+                        retries=0, model=model)
     except gc.AllKeysLockedError:
         # Bu adım opsiyonel bir İYİLEŞTİRME — ana çeviri zaten başarıyla
         # tamamlanmıştı, keyler kilitliyse burada run'ı durdurmuyoruz,
@@ -570,20 +604,127 @@ def refine_translation(source_text: str, translation: str, clients: list,
         print("    Gözden geçirme atlandı (tüm keyler kilitli), orijinal çeviri korunuyor.")
         return translation
 
-    if not refined:
+    if not reply:
         print("    Gözden geçirmeden yanıt alınamadı, orijinal çeviri korunuyor.")
         return translation
 
-    orig_len, new_len = len(translation), len(refined)
-    if orig_len > 200 and not (0.5 * orig_len <= new_len <= 1.6 * orig_len):
-        print(f"    Uyarı: gözden geçirme çıktısı beklenmedik uzunlukta "
-              f"({orig_len}->{new_len} karakter), orijinal çeviri korunuyor.")
+    refined, applied, missed, problem = apply_review(translation, reply)
+    if problem:
+        print(f"    Uyarı: gözden geçirme yanıtı kullanılamadı ({problem}), orijinal çeviri korunuyor.")
         return translation
-
-    if refined.strip() != translation.strip():
-        print("    Gözden geçirme bir düzeltme uyguladı.")
-
+    if dry_run:
+        _log_dry_run(translation, reply, applied, missed, model)
+        return translation
+    if applied or missed:
+        print(f"    Gözden geçirme {applied} düzeltme uyguladı"
+              + (f", {missed} düzeltme çeviride bulunamadı (atlandı)." if missed else "."))
     return refined
+
+
+def _log_dry_run(translation: str, reply: str, applied: int, missed: int, model: str) -> None:
+    """Kuru mod (REFINE=dry): önerilen düzeltmeler uygulanmaz, değerlendirilebilsin diye loga yazılır.
+    Loga yalnızca Türkçe çeviri cümleleri girer (İngilizce kaynak değil)."""
+    print(f"    [kuru] {model}: {applied} düzeltme önerdi"
+          + (f", {missed} tanesi çeviride bulunamadı" if missed else "") + " — UYGULANMADI.")
+    for old, new in _FIX_RE.findall((reply or "").strip())[:MAX_DRY_RUN_LOG]:
+        print(f"      ESKİ: {old.strip()[:160]}")
+        print(f"      YENİ: {new.strip()[:160]}")
+
+
+def refine_mode(env=None) -> str:
+    """Parça başına gözden geçirme: "apply" (varsayılan), "off" (REFINE=0) ya da "dry" (REFINE=dry:
+    önerileri yalnızca loga yazar, uygulamaz; başka bir gözden geçirme modelini denemek için).
+    Gözden geçirme kaynağı ve çeviriyi yeniden okuduğu için kelime başına ~5 token ekler (knh-3
+    ölçümü: çeviri ~6,7, gözden geçirme ~4,9); çeviriyle aynı modeldeyse aynı günlük paydan yer."""
+    env = os.environ if env is None else env
+    value = str(env.get("REFINE", "")).strip().lower()
+    if value in ("0", "false", "no", "off", "kapali", "kapalı"):
+        return "off"
+    if value in ("dry", "kuru", "log"):
+        return "dry"
+    return "apply"
+
+
+def refine_enabled(env=None) -> bool:
+    return refine_mode(env) != "off"
+
+
+def review_model(env=None) -> str:
+    """Gözden geçirme modeli: repo değişkeni REVIEW_MODEL (örn. openai/gpt-oss-120b), yoksa çeviri
+    modeli. Groq'ta paylar model başına olduğu için başka bir model çevirinin günlük payından yemez;
+    o zaman çağıran ayrı bir istemci listesi kullanmalı (gc.get_clients, kilitler listeye bağlı)."""
+    env = os.environ if env is None else env
+    return str(env.get("REVIEW_MODEL", "")).strip() or gc.MODEL
+
+
+# Gözden geçirme yanıtı (Aralık 2026). Eskiden model çevirinin TAMAMINI yeniden yazıyordu: sorun
+# olmasa bile ~1,6 bin token yanıt, istek de bağlam + kaynak + çeviri ile girdi sınırını (ITPM 7.000)
+# aşıp adım çoğu parçada sessizce atlanıyordu. Artık yalnızca düzeltmeler gelir ve kodla uygulanır:
+# hiçbir cümle kazara değişmez, bulunamayan düzeltme atlanır, çeviri hiçbir koşulda kaybolmaz.
+REVIEW_MAX_OUT = 2048  # "TAMAM" ya da birkaç düzeltme çifti; model takılırsa kayıp bununla sınırlı
+REVIEW_MAX_OUT_REASONING = 3072  # akıl yürütmesi kapatılamayan modeller (gpt-oss) için
+MAX_DRY_RUN_LOG = 5
+MAX_REVIEW_FIXES = 25
+# Satır başında "1." / "-" ya da **kalın** yazılmış etiketler de kabul edilir (model bazen öyle yazıyor).
+_LABEL = r"[ \t]*(?:[-*>]+|\d+[.)])?[ \t]*[*_]*(?:{})[*_]*[ \t]*:[*_]*[ \t]*"
+_FIX_RE = re.compile("^" + _LABEL.format("ESK[İI]|Eski") + r"(.*?)[ \t]*\n\s*"
+                     + _LABEL.format("YEN[İI]|Yeni") + r"(.*?)[ \t]*$", re.MULTILINE)
+_WRAP_QUOTES = {'"': '"', "“": "”", "«": "»", "'": "'"}
+
+
+def _unquote(sentence: str) -> str:
+    """Model cümleyi tırnağa alıp kopyaladıysa ("…") tırnakları atar; değilse olduğu gibi döner."""
+    if len(sentence) > 2 and _WRAP_QUOTES.get(sentence[0]) == sentence[-1]:
+        return sentence[1:-1].strip()
+    return sentence
+
+
+def _locate_once(text: str, needle: str):
+    """needle metinde TEK bir yerde geçiyorsa (başlangıç, bitiş); önce birebir, olmazsa tipografi ve
+    boşluk toleranslı (düz/kıvrık tırnak, ... / …). Yoksa ya da birden fazlaysa None."""
+    occ = [(m.start(), m.end()) for m in re.finditer(re.escape(needle), text)]
+    if not occ:
+        occ = [(m.start(), m.end()) for m in re.finditer(typography.tolerant_pattern(needle), text)]
+    return occ[0] if len(occ) == 1 else None
+
+
+def apply_review(translation: str, reply: str):
+    """Gözden geçirme yanıtını çeviriye uygular. Döner: (metin, uygulanan, bulunamayan, sorun).
+    sorun doluysa yanıt kullanılmamalı (metin = orijinal)."""
+    reply = (reply or "").strip()
+    pairs = _FIX_RE.findall(reply)
+    if not pairs:
+        if re.match(r"^\W*TAMAM\b", reply, re.IGNORECASE):
+            return translation, 0, 0, None
+        return translation, 0, 0, "beklenen biçimde değil"
+    if len(pairs) > MAX_REVIEW_FIXES:
+        return translation, 0, 0, f"{len(pairs)} düzeltme (en fazla {MAX_REVIEW_FIXES})"
+    text, applied, missed = translation, 0, 0
+    for old, new in pairs:
+        old, new = old.strip(), new.strip()
+        if not old or old == new:
+            continue
+        if len(new) > 3 * len(old) + 300:  # düzeltme değil, yeniden yazım
+            missed += 1
+            continue
+        loc = _locate_once(text, old)
+        if not loc and _unquote(old) != old:
+            old, new = _unquote(old), _unquote(new)
+            loc = _locate_once(text, old)
+        if not loc:
+            missed += 1
+            continue
+        start, end = loc
+        if not new:  # uydurma cümleyi sil, arkasındaki boşlukla birlikte
+            if text[end:end + 1] == " ":
+                end += 1
+            elif start and text[start - 1:start] == " ":
+                start -= 1
+        text = text[:start] + new + text[end:]
+        applied += 1
+    if len(text) < 0.7 * len(translation):
+        return translation, 0, 0, "metnin çoğu silinecekti"
+    return text, applied, missed, None
 
 
 # ── Ana akış ───────────────────────────────────────────────────────────────────
@@ -620,6 +761,10 @@ def _scan_and_nudge_active_books() -> None:
             continue
 
         if status.get("status") == "running" and status.get("queue_mode"):
+            if queue_state.halted(status):
+                # Aynı parça art arda düştü, işçi kuyruğu durdurup haber verdi (lib/queue_state.py).
+                print(f"[{branch}] çeviri kuyruğu takılan parça yüzünden durduruldu — dürtülmüyor.")
+                continue
             print(f"[{branch}] çeviri kuyruğu sürüyor — queue-worker dürtülüyor.")
             trigger_workflow("queue-worker.yml", branch=branch)
             continue
@@ -898,6 +1043,9 @@ def main():
     write_status(status, f"kuyruğa alındı: {total} bölüm, {total_parts_all} parça")
     print(f"Queue-worker tetikleniyor (dal: {branch})...")
     trigger_workflow("queue-worker.yml", branch=branch)
+    # Bekleyenler listesi (library `bekleyenler` dalı): kitap "sırada"dan "çevriliyor"a geçti, sıradakilerin
+    # numarası kaydı. Kısa adı değiştiyse kapağı yeni adla da hazırlanır (bkz. scripts/pending_books.py).
+    trigger_workflow("pending-books.yml")
 
 
 if __name__ == "__main__":

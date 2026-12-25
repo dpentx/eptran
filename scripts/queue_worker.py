@@ -15,9 +15,13 @@ job'ları concurrency/timeout risklerine açık bırakıyordu. Artık her run
 sadece birkaç dakika sürüyor — kaybedilebilecek en fazla şey tek bir
 parçanın o anki denemesi, hiçbir zaman saatlerce ilerleme değil.
 
-Rate limit / kalıcı hata durumunda: bu run'da hiçbir şey commit'lenmez
-VE self-trigger YAPILMAZ — zincir orada durur, translate.yml'in periyodik
-"güvenlik ağı" tetiklemesi bir sonraki denemeyi başlatır.
+Rate limit durumunda (tüm key'ler uzun süre kilitli): bu run'da hiçbir şey
+commit'lenmez, self-trigger da yapılmaz; onun yerine queue-retry.yml kilidin
+açılacağı ana kadar bekleyip queue-worker'ı yeniden tetikler (_schedule_retry).
+Parça çevrilemez ve bölünemezse de zincir kopmaz: queue-retry.yml 15 dk sonra yeniden dener;
+aynı parça art arda düşerse kuyruk durur ve haber verilir (lib/queue_state.py).
+Zincir başka bir nedenle koparsa (zaman aşımı, tetikleme hatası) saatlik
+queue-nudge.yml ve translate.yml'in 6 saatlik taraması güvenlik ağıdır.
 """
 import glob
 import json
@@ -27,9 +31,11 @@ import subprocess
 from datetime import datetime, timezone
 
 from lib import groq_client as gc, memory as mem, ner, series as series_lib
-from lib import chapter_titles
+from lib import chapter_titles, notify, previous_volume, queue_state
+from lib.library_publish import _slug as _library_slug
 from lib.git_utils import write_status, trigger_workflow, current_branch
-from translate import translate_chapter, refine_translation
+from translate import (translate_chapter, refine_translation, refine_mode, review_model, _chunk,
+                       CHUNK_TARGET_WORDS)
 
 
 _SUBTITLE_SYSTEM = (
@@ -40,10 +46,48 @@ _SUBTITLE_SYSTEM = (
 )
 
 
+
+def _schedule_retry(wait_seconds, where: str) -> None:
+    """Tüm Groq anahtarları kabul edilebilir bekleme süresinden (gc.MAX_ACCEPTABLE_WAIT) uzun
+    kilitliyken çıkmadan önce queue-retry.yml'i tetikler: o iş, kilidin açılacağı ana kadar bekleyip
+    queue-worker'ı yeniden başlatır. Eskiden zincir burada kopar, sonraki deneme translate.yml'in
+    6 saatlik cron'unu beklerdi; GitHub o cron'u saatlerce geciktirip bazen hiç çalıştırmadığı için
+    kitap yarım gün durabiliyordu (knh-3, Aralık 2026). Tetikleme başarısız olursa saatlik
+    queue-nudge.yml ile 6 saatlik tarama yine güvenlik ağı olarak kalır."""
+    try:
+        wait = max(int(wait_seconds or 0), 0)
+    except (TypeError, ValueError):
+        wait = 0
+    print(f"Tüm keyler kilitli ({wait}s) — {where}; kilit açılınca queue-retry.yml yeniden deneyecek.")
+    trigger_workflow("queue-retry.yml", branch=current_branch(), wait_seconds=str(wait))
+
+
+def _retry_failed_part(status: dict, part_key: str) -> None:
+    """Parça çevrilemedi ve bölünemiyor: zinciri koparmadan queue_state.FAILED_RETRY_SECONDS sonra
+    yeniden dene. Aynı parça art arda MAX_FAILED_RETRIES kez düşerse dur ve haber ver; durmuş kuyruğu
+    dürtme işleri de yeniden başlatmaz (bkz. lib/queue_state.py)."""
+    tries = queue_state.note_failure(status, part_key)
+    limit = queue_state.MAX_FAILED_RETRIES
+    if queue_state.halted(status):
+        write_status(status, f"parça {part_key} {limit} denemede çevrilemedi; kuyruk durdu")
+        print(f"Parça {part_key} art arda {limit} kez çevrilemedi — kuyruk durduruldu, "
+              f"elle bakılması gerekiyor (queue-worker elle tetiklenince bir kez daha dener).")
+        notify.send("eptran: çeviri durdu",
+                    f"{status.get('book', '?')}: parça {part_key} {limit} denemede çevrilemedi. "
+                    f"Kuyruk bekliyor; Actions loguna bak.", tags=["warning"])
+        return
+    wait = queue_state.FAILED_RETRY_SECONDS
+    write_status(status, f"parça {part_key} çevrilemedi, {wait // 60} dk sonra yeniden "
+                         f"({tries}/{limit})")
+    print(f"Parça çevrilemedi — {wait // 60} dk sonra queue-retry.yml yeniden deneyecek "
+          f"({tries}/{limit}).")
+    trigger_workflow("queue-retry.yml", branch=current_branch(), wait_seconds=str(wait))
+
+
 def _translate_subtitle(clients, key_index, subtitle: str) -> str:
     """Model bölüm başlığını yazmadığında alt başlığı ayrıca çevirir
     (tek kısa çağrı). Hata/boş yanıtta '' döner — çağıran sadece 'Bölüm N' yazar."""
-    return gc.call(clients, key_index, _SUBTITLE_SYSTEM, subtitle, temperature=0.1) or ""
+    return gc.call(clients, key_index, _SUBTITLE_SYSTEM, subtitle, temperature=0.1, max_out=128) or ""
 
 STATUS_FILE = "status.json"
 PART_RE = re.compile(r"^(\d{3})_(\d{2})\.txt$")
@@ -102,7 +146,12 @@ def _reconstruct_source(originals_dir: str, chapter_idx: int, total_parts: int) 
     return "\n\n".join(parts)
 
 
-MIN_SPLIT_WORDS = 500  # bunun altına inersek daha fazla bölmenin faydası yok
+# Bölmenin alt sınırı (parça en az bunun iki katıysa bölünür). Eskiden 500'dü: "bundan küçük
+# parçayı bölmek fayda etmez" varsayımı, istemin büyük kısmının parçanın kendisi olduğu zamandandı.
+# Artık bağlam (kurallar, örnekler, seri notları, özetler) tek başına ~5-6 bin token; knh-3'ün
+# 883 kelimelik bir parçası çevirisiyle birlikte 8 bin TPM'e sığmıyordu. Yarıya bölmek kaynağı ve
+# gereken yanıtı yarıya indirip sığdırır.
+MIN_SPLIT_WORDS = 200
 
 
 def _split_and_requeue(originals_dir: str, chapter_idx: int, part_idx: int,
@@ -142,7 +191,9 @@ def _split_and_requeue(originals_dir: str, chapter_idx: int, part_idx: int,
         first, second, running = [], [], 0
         for sent in sentences:
             sent_words = len(sent.split())
-            if not first or running + sent_words <= half_words:
+            # İkinci yarı başladıysa sonraki HER cümle oraya gider (sıra bozulmasın; bkz. aşağıdaki
+            # paragraf bölmesindeki not).
+            if not second and (not first or running + sent_words <= half_words):
                 first.append(sent)
                 running += sent_words
             else:
@@ -164,10 +215,16 @@ def _split_and_requeue(originals_dir: str, chapter_idx: int, part_idx: int,
         # paragraf eklenmeden ÖNCE "eklersem yarıyı aşar mıyım" diye
         # kontrol ediyoruz — aşıyorsa (ve "first" zaten boş değilse) bu
         # paragrafı ve sonrasını "second"e bırakıyoruz.
+        #
+        # SIRA HATASI (Aralık 2026, gerçek üretim hatası): yukarıdaki nottaki "bu paragrafı VE
+        # SONRASINI" kısmı kodda yoktu. Bir paragraf ikinci yarıya düştükten sonra gelen KISA
+        # paragraflar ("Evet?", "Küçük Lin?") yine "yarıya sığıyor" diye birinci yarıya ekleniyordu:
+        # bölünen her parçada kısa diyalog satırları yerinden kopup öne toplanıyordu (knh-11/005'te
+        # üç satır ~30 paragraf öne kaymıştı). Artık ikinci yarı başlayınca geri dönülmez.
         first, second, running = [], [], 0
         for para in paragraphs:
             para_words = len(para.split())
-            if not first or running + para_words <= half_words:
+            if not second and (not first or running + para_words <= half_words):
                 first.append(para)
                 running += para_words
             else:
@@ -208,6 +265,86 @@ def _split_and_requeue(originals_dir: str, chapter_idx: int, part_idx: int,
     return True
 
 
+# Eski hedefle (4.500 kelime) önceden bölünmüş, yarıda kalan kitapların parçaları istek sınırına
+# (ITPM 7.000) hiç sığmıyor: her biri önce bir isteği 413'e çarptırıp ikiye bölünüyor, sonra yine.
+# Hedefin bu katından büyük parça, istek atılmadan yeni hedefle (translate.CHUNK_TARGET_WORDS)
+# yeniden bölünür.
+OVERSIZE_FACTOR = 1.3
+
+
+def _resplit_oversized(originals_dir: str, chapter_idx: int, part_idx: int,
+                       total_parts: int, chunk_text: str, meta: dict) -> int:
+    """Parça hedefe göre çok büyükse paragraf sınırlarında hedef boyutta parçalara böler, sonraki
+    (henüz işlenmemiş) parçaları kaydırır ve meta'yı günceller. Döner: yeni parça sayısı ya da 0."""
+    words = len(chunk_text.split())
+    if words <= CHUNK_TARGET_WORDS * OVERSIZE_FACTOR:
+        return 0
+    pieces = _chunk(chunk_text)
+    if len(pieces) < 2:
+        return 0
+    extra = len(pieces) - 1
+    for p in range(total_parts - 1, part_idx, -1):
+        old = f"{originals_dir}/{chapter_idx:03d}_{p:02d}.txt"
+        new = f"{originals_dir}/{chapter_idx:03d}_{p + extra:02d}.txt"
+        if os.path.exists(old):
+            os.rename(old, new)
+            subprocess.run(["git", "add", new])
+            subprocess.run(["git", "rm", "--cached", "--ignore-unmatch", "-q", old])
+    for j, piece in enumerate(pieces):
+        with open(f"{originals_dir}/{chapter_idx:03d}_{part_idx + j:02d}.txt", "w", encoding="utf-8") as f:
+            f.write(piece)
+    subprocess.run(["git", "add", originals_dir])
+    meta["total_parts"] = total_parts + extra
+    _save_chapter_meta(originals_dir, chapter_idx, meta)
+    subprocess.run(["git", "add", _chapter_meta_path(originals_dir, chapter_idx)])
+    print(f"  Parça {part_idx+1}/{total_parts} ({words} kelime) parça hedefinin ({CHUNK_TARGET_WORDS}) "
+          f"çok üstünde — istek atmadan {len(pieces)} parçaya bölündü (bölüm artık "
+          f"{meta['total_parts']} parça).")
+    return len(pieces)
+
+
+def _refresh_previous(status: dict, book_slug: str) -> None:
+    """status["onceki_cilt"]'i günceller (kota harcamaz, üç küçük dosya okunur). Hata çeviriyi durdurmaz."""
+    if not status.get("series"):
+        return
+    old = status.get("onceki_cilt") or {}
+    try:
+        new = previous_volume.refresh(old, _library_slug(status["series"]), book_slug, status.get("volume"))
+    except Exception as e:
+        print(f"Uyarı: önceki cilt bağlamı tazelenemedi ({e}); eldeki kullanılıyor.")
+        return
+    if not new or new == old:
+        return
+    if new["slug"] != old.get("slug"):
+        print(f"Önceki cilt bağlamı: {old.get('slug') or 'yok'} → {new['slug']} (çeviri sürerken yayımlandı).")
+    else:
+        print(f"Önceki cilt bağlamı tazelendi: {new['slug']} hafızası ya da özeti değişmiş.")
+    status["onceki_cilt"] = new
+
+
+def _late_summary(status: dict, memory: dict, output_dir: str, book_slug: str, clients, key_index) -> dict:
+    """Bölüm biterken yazılamayan özeti (bütün anahtarlar kilitliydi) sonraki bölüm başlarken tamamlar.
+
+    Eskiden o özet hiç yazılmıyordu: knh-04'ün 26 bölümünün altısında sonraki bölüm, öncekinde ne olduğunu
+    bilmeden çevrildi. Anahtarlar yine kilitliyse AllKeysLockedError çağırana gider (çeviri de yapılamazdı);
+    işaret status.json'da kaldığı için sonraki run yeniden dener."""
+    late = status.get("ozeti_eksik")
+    if not late:
+        return memory
+    text = ""
+    try:
+        with open(f"{output_dir}/{late['no']:03d}_{book_slug}.txt", encoding="utf-8") as f:
+            text = f.read()
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+    if text.strip():
+        print(f"  Önceki bölümün eksik özeti tamamlanıyor: {late.get('baslik', '')[:60]}")
+        body = text.split("\n\n", 1)[-1] if text.startswith("# ") else text
+        memory = mem.add_summary(memory, late.get("baslik", ""), body, clients, key_index)
+    status.pop("ozeti_eksik", None)
+    return memory
+
+
 def main():
     status = _load_status()
     if status is None or status.get("status") != "running" or not status.get("queue_mode"):
@@ -236,6 +373,10 @@ def main():
     meta = _load_chapter_meta(originals_dir, chapter_idx)
     total_parts = meta["total_parts"]
     title = meta["title"]
+    if _resplit_oversized(originals_dir, chapter_idx, part_idx, total_parts, chunk_text, meta):
+        total_parts = meta["total_parts"]
+        with open(part_path, encoding="utf-8") as f:
+            chunk_text = f.read()
 
     clients = gc.get_clients()
     key_index = [0]
@@ -250,13 +391,15 @@ def main():
     # bağlıysa (status.json'da "series"), admin'in elle yazdığı
     # series/<slug>.json'ı hafızaya işle. BİR KEZE MAHSUS değil — her
     # run'da (ucuz, LLM çağrısı yok) tekrar uygulanıyor ki kitabın
-    # kendi öğrenme süreci (extract_from_source/update_from_translation)
+    # kendi öğrenme süreci (extract_from_source/learn_new_names)
     # seri düzeyinde zaten doğrulanmış bir değeri YANLIŞLIKLA ezemesin
     # (knh-10'da "Lahan'ın Kardeşi"nin "Lakan'ın Kardeşi"ye dönüşüp 10
     # bölüme yayılması tam olarak böyle önlenmek isteniyor).
     series_data = series_lib.load(status["series"]) if status.get("series") else {}
     # Ciltler arası bağlam (bkz. lib/previous_volume.py): önceki cildin karşılıkları kitabın
-    # kendi tahminini ezer; seri dosyası ikisini de ezer (sıra önemli).
+    # kendi tahminini ezer; seri dosyası ikisini de ezer (sıra önemli). Her bölümün başında tazelenir.
+    if part_idx == 0 and meta.get("protected_str") is None:
+        _refresh_previous(status, book_slug)
     previous = status.get("onceki_cilt")
     memory = series_lib.apply_previous_volume(memory, previous)
     if series_data:
@@ -274,8 +417,7 @@ def main():
         try:
             memory = mem.extract_from_source(full_source, clients, key_index)
         except gc.AllKeysLockedError as e:
-            print(f"Tüm keyler kilitli ({e.wait_seconds}s) — hafıza çıkarılamadı, "
-                  f"bu run'da self-trigger yapılmıyor.")
+            _schedule_retry(e.wait_seconds, "hafıza çıkarılamadı")
             return
         memory = series_lib.apply_previous_volume(memory, previous)
         memory = series_lib.apply_overlay(memory, series_data)  # seri her zaman kazanır
@@ -285,29 +427,43 @@ def main():
               f"{len(memory['terms'])} terim"
               + (f" (+ seri: {status['series']})" if series_data else ""))
 
-    # Bu bölümün ilk parçasıysa NER + hafıza context'ini hesaplayıp
-    # bölümün meta dosyasına önbelleğe al — diğer parçalar bunu tekrar
-    # hesaplamadan aynen kullanacak (tutarlılık + gereksiz API çağrısını
-    # önlemek için).
+    # Bu bölümün ilk parçasıysa: sözlükte olmayan yeni adları çeviriden ÖNCE hafızaya ekle
+    # (bkz. memory.learn_new_names; aday yoksa istek atılmaz) ve sonucu bölümün meta dosyasına
+    # önbelleğe al — diğer parçalar tekrar hesaplamadan aynen kullanır.
     if part_idx == 0 and meta.get("protected_str") is None:
-        print(f"[{chapter_idx+1}/{total}] NER taraması: {title}")
+        print(f"[{chapter_idx+1}/{total}] Yeni ad taraması: {title}")
         full_source = _reconstruct_source(originals_dir, chapter_idx, total_parts)
         try:
-            chapter_entities = ner.extract_from_source(full_source, clients, key_index)
+            memory = _late_summary(status, memory, output_dir, book_slug, clients, key_index)
+            memory, chapter_entities = mem.learn_new_names(memory, full_source, clients, key_index)
         except gc.AllKeysLockedError as e:
-            print(f"Tüm keyler kilitli ({e.wait_seconds}s) — NER yapılamadı, "
-                  f"bu run'da self-trigger yapılmıyor.")
+            _schedule_retry(e.wait_seconds, "yeni adlar ya da önceki bölümün özeti çıkarılamadı")
             return
-        protected_str = ner.build_protected_str(memory, chapter_entities)
-        if protected_str:
-            print(f"  Korunan: {len(chapter_entities)} isim/terim")
-        meta["protected_str"] = protected_str
+        # Seri ve önceki cilt her zaman kazanır (learn_new_names zaten yalnızca eksikleri ekler).
+        memory = series_lib.apply_previous_volume(memory, previous)
+        memory = series_lib.apply_overlay(memory, series_data)
+        mem.save(output_dir, memory)
+        # İstek bağlamı (korunan adlar + hafıza) aşağıda HER PARÇA için o parçada geçenlere göre
+        # süzülerek yeniden kurulur.
+        meta["entities"] = sorted(chapter_entities)
+        meta["protected_str"] = ner.build_protected_str(memory, chapter_entities)
         meta["memory_ctx"] = mem.build_context(memory, source_text=full_source)
         _save_chapter_meta(originals_dir, chapter_idx, meta)
         subprocess.run(["git", "add", _chapter_meta_path(originals_dir, chapter_idx)])
 
-    protected_str = meta.get("protected_str") or ""
-    memory_ctx = meta.get("memory_ctx") or ""
+    # Parça başına bağlam: yalnızca bu parçada geçen karakter/terim karşılıkları, notlar ve
+    # korunacak adlar. Bölümün tamamına göre kurulan bağlam (eski davranış) uzun bölümlerde
+    # Groq'un dakikalık token sınırını aşıyor, istek hiçbir anahtarda kabul edilmiyordu.
+    # Hafıza bölüm boyunca değişmediği için parçalar arasında tutarlılık bozulmaz. entities
+    # alanı olmayan eski meta'larda (bu değişiklikten önce başlamış bölüm) ad listesi kayıtlı
+    # protected_str'den geri çıkarılır.
+    entities = meta.get("entities")
+    if entities is None:
+        entities = ner.parse_protected_str(meta.get("protected_str") or "")
+    protected_str = ner.build_protected_str(memory, set(entities), source_text=chunk_text)
+    memory_ctx = mem.build_context(memory, source_text=chunk_text)
+    # Gözden geçirme için hikâyesiz ve notsuz bağlam (bkz. memory.build_context).
+    review_ctx = mem.build_context(memory, source_text=chunk_text, include_story=False, include_notes=False)
 
     # Bir önceki parçanın çevirisinin son ~600 karakterini bağlam olarak
     # al — bu, chunk sınırlarında üslup/terim dikişini KAYNAĞINDA önlüyor
@@ -331,8 +487,7 @@ def main():
             prev_tail=prev_tail,
         )
     except gc.AllKeysLockedError as e:
-        print(f"Tüm keyler kilitli ({e.wait_seconds}s) — bu parça bu run'da "
-              f"çevrilemedi, self-trigger yapılmıyor (güvenlik ağı devralacak).")
+        _schedule_retry(e.wait_seconds, "bu parça bu run'da çevrilemedi")
         return
 
     if translated is None:
@@ -345,8 +500,7 @@ def main():
             print("Bölünen (artık daha küçük) parça için hemen tekrar deneniyor...")
             trigger_workflow("queue-worker.yml", branch=current_branch())
         else:
-            print("Self-trigger yapılmıyor — bir sonraki tetiklemede aynı "
-                  "parça tekrar denenecek.")
+            _retry_failed_part(status, f"{chapter_idx:03d}_{part_idx:02d}")
         return
 
     translated_path = f"{translated_dir}/{chapter_idx:03d}_{part_idx:02d}.txt"
@@ -359,10 +513,17 @@ def main():
     # olsa bu OPSİYONEL iyileştirme adımı ana çeviri akışını ASLA
     # bozamasın — translated zaten başarıyla üretildi, kaybedilmemeli.
     try:
-        translated = refine_translation(
-            chunk_text, translated, clients, key_index, title,
-            memory_ctx=memory_ctx, protected_str=protected_str,
-        )
+        mode = refine_mode()
+        if mode != "off":
+            rmodel = review_model()
+            # Başka model: paylar model başına, kilit durumu da ayrı tutulmalı (ayrı istemci listesi).
+            rclients, rkey = ((clients, key_index) if rmodel == gc.MODEL
+                              else (gc.get_clients(quiet=True), [0]))
+            translated = refine_translation(
+                chunk_text, translated, rclients, rkey, title,
+                memory_ctx=review_ctx, protected_str=protected_str,
+                model=rmodel, dry_run=(mode == "dry"),
+            )
     except Exception as e:
         print(f"    Uyarı: gözden geçirme adımında beklenmeyen hata ({e}), "
               f"orijinal çeviri korunuyor.")
@@ -370,6 +531,7 @@ def main():
     with open(translated_path, "w", encoding="utf-8") as f:
         f.write(translated)
     subprocess.run(["git", "add", translated_path])
+    queue_state.clear(status)
     write_status(status, f"parça: bölüm {chapter_idx+1}/{total} "
                           f"- {part_idx+1}/{total_parts}")
 
@@ -406,24 +568,14 @@ def main():
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(f"# {title}\n\n{full_translation}\n")
 
+        # Yeni adlar bölüm BAŞINDA öğrenildi (learn_new_names); sonda yalnızca özet kalır.
         try:
-            # update_from_translation artık KAYNAK (İngilizce) metni
-            # bekliyor (bkz. memory.py'deki açıklama) — originals henüz
-            # silinmedi (temizlik aşağıda), o yüzden burada güvenle
-            # yeniden okunabilir.
-            full_source = _reconstruct_source(originals_dir, chapter_idx, total_parts)
-            memory = mem.update_from_translation(memory, full_source,
-                                                  clients, key_index)
             memory = mem.add_summary(memory, title, full_translation,
                                       clients, key_index)
         except gc.AllKeysLockedError:
-            print("Uyarı: hafıza güncellenemedi (tüm keyler kilitli), "
-                  "mevcut hafıza korunuyor.")
-        # Seri her zaman kazanır: update_from_translation modelin kendi
-        # LLM çağrısıyla hafızayı yeniden yazabiliyor — teorik olarak
-        # seriden gelen bir değeri (örn. "Lahan'ın Kardeşi") yanlışlıkla
-        # değiştirebilirdi. Bu yüzden bölüm sonunda overlay'i her zaman
-        # tekrar (ucuza, LLM çağrısı olmadan) uyguluyoruz.
+            status["ozeti_eksik"] = {"no": chapter_idx + 1, "baslik": title}
+            print("Uyarı: bölüm özeti yazılamadı (tüm keyler kilitli); sonraki bölüm başlarken tamamlanacak.")
+        # Seri her zaman kazanır: overlay'i bölüm sonunda yine (LLM'siz) uyguluyoruz.
         memory = series_lib.apply_previous_volume(memory, previous)
         memory = series_lib.apply_overlay(memory, series_data)
         mem.save(output_dir, memory)
@@ -463,4 +615,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        summary = gc.usage_summary()
+        if summary:
+            print(summary)
