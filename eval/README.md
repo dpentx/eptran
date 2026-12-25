@@ -76,7 +76,7 @@ cümleye benzerliği (chrF), düzeltmeden önce → sonra.
 
 | yol | cümle | chrF | maliyet |
 |---|---|---|---|
-| kod: "sakin bir şekilde" → "sakince" (beş cilt) | 87 | 53,0 → 56,9 | 0 token |
+| kod: "sakin bir şekilde" → "sakince" (beş cilt) | 93 | 52,6 → 57,4 | 0 token |
 | kod: "görünüşe göre" → "anlaşılan" (beş cilt) | 128 | 46,0 → 50,2 | 0 token |
 | model: yalnızca kalıplı cümleler yeniden yazdırılır (knh-12) | 60/134 | 49,1 → 49,0 | 31 istek, 19 bin token |
 
