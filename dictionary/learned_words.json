@@ -9619,6 +9619,7 @@
   "transactions": true,
   "transfer": true,
   "transkribe": false,
+  "transmutasyon": false,
   "trapdoor": true,
   "traverso": false,
   "travma": false,
