@@ -95,7 +95,14 @@
     "Lingli": "Lingli",
     "Xiaolan": "Xiaolan",
     "Jofu": "Jofu",
-    "Villagers One, Two, and Three": "Köylü Bir, İki ve Üç"
+    "Villagers One, Two, and Three": "Köylü Bir, İki ve Üç",
+    "Chou-u": "Chou-u",
+    "Kyou-u": "Kyou-u",
+    "Seki-u": "Seki-u",
+    "Haku-u": "Haku-u",
+    "Koku-u": "Koku-u",
+    "Tamamo": "Tamamo",
+    "Freckles": "Çilli"
   },
   "terms": {
     "Red Plum Village": "Kızıl Erik Köyü",
@@ -310,7 +317,53 @@
     "shangqin": "shangqin (Ev Hizmetleri Dairesi)",
     "Upper First rank": "üst birinci rütbe",
     "Upper Fourth rank": "üst dördüncü rütbe",
-    "Wardrobe Service": "Giyim Dairesi"
+    "Wardrobe Service": "Giyim Dairesi",
+    "tanuki": "tanuki",
+    "feifa": "feifa",
+    "Shihoku-shu": "Shihoku-shu",
+    "old fart": "moruk",
+    "hair stick": "saç çubuğu",
+    "hair sticks": "saç çubukları",
+    "silver hair stick": "gümüş saç çubuğu",
+    "hairpin": "saç iğnesi",
+    "nail cap": "tırnak kılıfı",
+    "nail caps": "tırnak kılıfları",
+    "phoenix": "anka kuşu",
+    "cicada": "ağustos böceği",
+    "avalanche": "çığ",
+    "lantern plant": "güveyfeneri",
+    "lantern plants": "güveyfenerleri",
+    "fire powder": "barut",
+    "gunpowder": "barut",
+    "saltpeter": "güherçile",
+    "orpiment": "zırnık",
+    "praying mantis ootheca": "peygamberdevesi yumurta kesesi",
+    "praying mantis oothecae": "peygamberdevesi yumurta keseleri",
+    "breech birth": "ters doğum",
+    "moxibustion": "moksibüsyon",
+    "palanquin": "tahtırevan",
+    "pawn shop": "rehinci",
+    "water prison": "su zindanı",
+    "panacea": "her derde deva",
+    "scroll": "tomar",
+    "hot spring": "kaplıca",
+    "hot springs": "kaplıca",
+    "festival": "festival",
+    "brat": "velet",
+    "stronghold": "kale",
+    "fortress": "kale",
+    "castle": "şato",
+    "bathhouse": "hamam",
+    "razor": "ustura",
+    "adoptive father": "babalık",
+    "steamed bun": "buharda pişmiş çörek",
+    "steamed buns": "buharda pişmiş çörekler",
+    "northern quarter": "kuzey bölgesi",
+    "southern quarter": "güney bölgesi",
+    "lower consort": "alt rütbeli eş",
+    "lower consorts": "alt rütbeli eşler",
+    "Grand Commandant": "Büyük Komutan",
+    "monocle": "tek gözlük"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -339,7 +392,14 @@
     "Bitkiler: 'balsam' = 'kına çiçeği' (Fengxian'ın adının anlamı; dokununca patlayan tohum kabukları), 'woodsorrel' = 'ekşi yonca' ('karahindiba' dandelion'dır), 'mugwort' = 'pelin otu', 'thornapple' = 'tatula' ('diken elması' değil).",
     "Maomao, Yosun Yeşili Evi'nin fahişelerine (Pairin, Meimei, Joka) 'Abla' der; İngilizcedeki 'Sis' ya da 'Elder Sister' 'Abla' yazılır, 'Sis' olduğu gibi bırakılmaz. 'courtesan' = 'fahişe' ('güzel' değil); 'brothel' = 'genelev' ('fuhuş evi' değil); 'buy out a contract' = 'sözleşmesini satın almak' ('kapatmak' değil).",
     "Seri adı her yerde 'Eczacı Günlükleri' ('The Apothecary Diaries'; 'Eczacının Günlükleri' ya da 'Zehir Ustası' yazılmaz). Telif sayfası kalıbı: 'The Apothecary Diaries: Volume N' = 'Eczacı Günlükleri: Cilt N', 'by X' = 'Yazar: X', 'Illustrations by X' = 'İllüstrasyonlar: X', 'Translated by X' = 'İngilizce çeviri: X', 'Edited by X' = 'Düzenleme: X', 'Ebook edition 1.0: May 2024' = 'E-kitap baskısı 1.0: Mayıs 2024', 'Premium E-Book for X' = 'X için Premium E-Kitap'. Çevirmen notlarının köşe adı 'The Apothecary Diaries Diaries' = 'Eczacı Günlükleri Günlükleri'. Telif sayfasındaki özgün Japonca ad satırı ('Kusuriya No Hitorigoto') çevrilmez, olduğu gibi kalır; yazar adı her ciltte 'Natsu Hyuuga' ('Hyuganatsu' değil).",
-    "wife = eş, wives = eşler; 'karı' kullanma (karısı → eşi, karım → eşim, karılarımın → eşlerimin). 'husband and wife' gibi ikili kalıplarda 'karı koca' yerine 'eşler' ya da bağlama göre 'evli çift' yaz. Vücuttaki 'karın' (belly, abdomen) bu kuralın dışındadır."
+    "wife = eş, wives = eşler; 'karı' kullanma (karısı → eşi, karım → eşim, karılarımın → eşlerimin). 'husband and wife' gibi ikili kalıplarda 'karı koca' yerine 'eşler' ya da bağlama göre 'evli çift' yaz. Vücuttaki 'karın' (belly, abdomen) bu kuralın dışındadır.",
+    "'Freckles' = 'Çilli': Chou-u Maomao'ya böyle seslenir; İngilizce bırakılmaz.",
+    "'tanuki' çevrilmez, 'rakun' yazılmaz (Shishou'nun lakabı 'yaşlı tanuki'). Ateşli silah 'feifa' da çevrilmez; ekleri kesmesiz yazılır: feifanın, feifayı, feifalar.",
+    "Maomao, Lakan'dan söz ederken 'moruk' der ('old fart'); 'İhtiyar' ve 'ihtiyar' yalnızca Luomen içindir. Maomao, Yosun Yeşili Evi'nin yaşlı sahibesine 'nine' diye seslenir ('Granny', 'Grams').",
+    "Maomao bir eşe doğrudan seslenirken 'hanımım' der ('Hanımefendi' yazılmaz); adıyla anarken 'X Hanım' yazılır. Jinshi bir eşe 'hanımefendi' (küçük harfle) diye seslenir.",
+    "Yıkanma yerleri: ortak 'bathhouse' ya da 'baths' = 'hamam', içindeki büyük ortak havuz = 'havuz', kişiye ait yıkanma yeri = 'banyo'. Tütün içilen 'pipe' = 'pipo' ('nargile' değil).",
+    "Li ülkenin adıdır ('Li'de', 'Li'nin'); 'Li hanedanı' yazılmaz.",
+    "Suirei, Loulan'ın baba bir ablasıdır; Loulan ona 'ablacığım' der ('kız kardeşim' değil)."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -900,6 +960,87 @@
       "kime": "Lakan",
       "bicim": "siz",
       "not": "Lakan Efendi"
+    },
+    {
+      "kim": "Loulan",
+      "kime": "Shenmei",
+      "bicim": "siz",
+      "not": "anneciğim"
+    },
+    {
+      "kim": "Shenmei",
+      "kime": "Loulan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Loulan",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Jinshi Efendi"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Loulan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Loulan",
+      "kime": "Suirei",
+      "bicim": "sen",
+      "not": "ablacığım (Suirei büyük kardeş)"
+    },
+    {
+      "kim": "Lakan",
+      "kime": "Luomen",
+      "bicim": "siz",
+      "not": "amcacığım"
+    },
+    {
+      "kim": "Luomen",
+      "kime": "Lakan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Lakan",
+      "kime": "Lahan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Lahan",
+      "kime": "Jinshi",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Lahan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Gyokuyou",
+      "kime": "Jinshi",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Gyokuyou",
+      "bicim": "siz",
+      "not": "hanımefendi (küçük harf)"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Shisui",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Shisui",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Koku-u",
+      "kime": "Haku-u",
+      "bicim": "sen",
+      "not": "abla"
     }
   ]
 }
