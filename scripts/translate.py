@@ -461,16 +461,8 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
         f"olmayan hiçbir cümle/diyalog ekleme, kaynaktaki sırayı değiştirme.\n"
         f"8. Dilbilgisi doğru olması yetmez: bir cümle \"çevrilmiş gibi\" "
         f"okunuyorsa, onu bir Türk yazarın nasıl kuracağını düşünüp yeniden yaz.\n"
-        # Aralık 2026 ölçümü (lib/style_metrics.py): bu beş kalıp hattın ham çıktısında 1000 kelimede
-        # ~4, elle düzeltilmiş ciltlerde ~0,7 kez geçiyor. Etkisi sonraki ciltlerin PR raporundaki
-        # "Çeviri kalıpları" sayısında görülür (scripts/style_report.py ile ciltler karşılaştırılır).
-        f"9. İngilizce kalıpları kopyalama: her \"if\" \"eğer\" olmasın, koşul "
-        f"eki yeter (\"gelirsen\"); \"-e sahip olmak\" yerine \"-(s)I var\"; "
-        f"\"tarafından\" yerine etken cümle; \"sessiz bir şekilde\" yerine "
-        f"\"sessizce\"; \"görünüşe göre\"yi her yerde kullanma (\"anlaşılan\", "
-        f"\"galiba\").\n"
     )
-    pitfalls_ctx = pitfalls.build_context(source_text=chapter["text"])
+    pitfalls_ctx = pitfalls.build_context(source_text=chapter["text"], examples=True)
     if pitfalls_ctx:
         system_msg += f"\n{pitfalls_ctx}\n"
     if protected_str:
