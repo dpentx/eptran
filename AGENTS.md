@@ -209,7 +209,10 @@ yeni bir dersi bulunca buraya ekle.
   - Tuzak listesi (`pitfalls.build_context(source_text=parça)`) ve seri notları parçada geçenlere
     göre süzülür; hafıza bağlamı ve korunan adlar da (`memory.build_context(source_text=parça)`,
     `ner.build_protected_str(..., source_text=parça)`). Bölümün ya da kitabın tamamını prompta
-    koyma (knh-02'de 8 bin karakterlik bağlam yüzünden çeviri saatlerce durmuştu).
+    koyma (knh-02'de 8 bin karakterlik bağlam yüzünden çeviri saatlerce durmuştu). Tuzak kaydına
+    `match` yaz (İngilizcede aranan düzenli ifade): yalnızca eşleşen parçaya gider (ort. 487 → 139
+    token). `bad` da yazarsan (yanlış karşılığın küçük harfli Türkçesi) tutarlılık raporu her ciltte
+    o tuzağa kaç kez düşüldüğünü sayar (`lib/trap_check.py`).
   - Gözden geçirme (`refine_translation`) hikâyesiz ve notsuz bağlamla çalışır
     (`include_story=False, include_notes=False`) ve metni yeniden yazmaz: "TAMAM" ya da ESKİ/YENİ
     düzeltme çiftleri döner, kod her birini çeviride tek bir yerde bulursa uygular
@@ -228,9 +231,15 @@ yeni bir dersi bulunca buraya ekle.
     çeviriden ÖNCE hafızaya girer. Eski bölüm başı NER ve bölüm sonu hafıza güncellemesi kaldırıldı
     (knh-3'ün 14-22. bölümlerinde ~57K → ~4K token). Küçük harfli yeni terimler ("wet nurse" gibi)
     artık kendiliğinden eklenmez; gerekiyorsa seri dosyasına elle eklenir.
-- Kitap dalında çalışan iş akışları `scripts`, `series` ve `requirements.txt`'yi main'den alır;
-  seri dosyası `EPTRAN_SERIES_DIR` ile okunur (`lib/series.series_dir`). Yeni bir dal iş akışı
+- Kitap dalında çalışan iş akışları `scripts`, `series`, `fewshot.json`, `common_pitfalls.json` ve
+  `requirements.txt`'yi main'den alır; seri dosyası `EPTRAN_SERIES_DIR` ile okunur
+  (`lib/series.series_dir`), iki JSON onun yanından (`lib/fewshot.main_file`). Yeni bir dal iş akışı
   eklersen ikisini de ayarla.
+- Kotasız düzeltmeler (`lib/auto_fixes.py`): modelin sistemli yaptığı ve kaynağa bakınca doğrusu kesin olan
+  hatalar kodla düzeltilir; çeviriden hemen sonra ve kitap bitince (`review.py`) uygulanır. Şu an iki tane:
+  "shook her head" → "başını salladı" (Türkçede EVET; yedi ciltte 89 paragrafın 80'i) ve koşul eki zaten
+  duran "eğer". Yeni kural eklemeden önce kaynak ↔ ham çeviri çiftlerinde say: kaç yerde, kaçı yanlış.
+  Yayımlı ciltlere baş sallama düzeltmesi `library-normalize.yml` ile gider.
 - Kalite ölçümü: `eval/` (altın set şu an boş). Prompt/model değiştirmeden önce ölç. Kotasız karşılaştırma:
   `python scripts/style_report.py <bölüm klasörü>...` (çeviri kalıpları; library ya da `output/` klasörü).
   Çeviri isteminin 9. kuralı bu beş kalıp için (Aralık 2026, istemde ~+90 token); etkisi knh-04'ten

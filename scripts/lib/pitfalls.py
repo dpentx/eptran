@@ -30,10 +30,11 @@ PITFALLS_FILE = "common_pitfalls.json"
 
 
 def _load_entries() -> list:
-    if not os.path.exists(PITFALLS_FILE):
+    path = fewshot.main_file(PITFALLS_FILE)
+    if not os.path.exists(path):
         return []
     try:
-        with open(PITFALLS_FILE, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except (json.JSONDecodeError, OSError):
         return []
@@ -77,6 +78,18 @@ def entry_relevant(pattern: str, source_words: set) -> bool:
     return False
 
 
+def entry_matches(entry: dict, source_text: str, words: set) -> bool:
+    """Kayıt bu parçaya gösterilsin mi: 'match' (düzenli ifade) varsa ona, yoksa kalıbın sözcüklerine bakılır.
+    'match' (Aralık 2026) gevşek süzgeçten çok daha dar: "by all rights" artık her "right"ta görünmez."""
+    rx = entry.get("match")
+    if rx:
+        try:
+            return re.search(rx, source_text.replace("’", "'"), re.MULTILINE) is not None
+        except re.error:
+            pass   # bozuk ifade kaydı saklamasın: gevşek süzgeç
+    return entry_relevant(entry.get("pattern", ""), words)
+
+
 def source_words(text: str) -> set:
     return set(re.findall(r"[a-z][a-z'’-]*", (text or "").lower()))
 
@@ -85,7 +98,7 @@ def _build_pitfalls_block(source_text: str | None = None) -> str:
     entries = _load_entries()
     if source_text is not None:
         words = source_words(source_text)
-        entries = [e for e in entries if entry_relevant(e.get("pattern", ""), words)]
+        entries = [e for e in entries if entry_matches(e, source_text, words)]
     if not entries:
         return ""
 

@@ -16,6 +16,10 @@ zararsızdır, değişmeyen dosyaya dokunmaz):
   3. Çok parçalı bölümler: "(Part Two)" -> "(İkinci Kısım)"; aynı cildin parçaları ilk parçanın
      Türkçe başlığını kullanır ("Haydut Köyü" / "Bantı Köyü" gibi farklar giderilir).
 
+  4. Kaynağa bakınca kesin olan hatalar (lib/auto_fixes.head_shakes): "shook her head" için yazılmış
+     "başını salladı" (evet) -> "başını iki yana salladı". Yayımlı metinde "eğer"e dokunulmaz: elle
+     düzeltilmiş ciltlerde kalanlar bilerek bırakılmış olabilir.
+
 Varsayılan KURU çalıştırmadır (yalnızca rapor). --apply ile library main'e tek commit atılır;
 --apply --pr ile yeniden/ dalına yazılıp PR açılır (metin değişikliği incelensin diye).
 Sonrasında site için web-reingest.yml (ALL), epub'lar için rebuild-release-epub.yml çalıştırılır.
@@ -29,20 +33,11 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from lib import chapter_titles, typography  # noqa: E402
+from lib import auto_fixes, chapter_titles, source_checks, typography  # noqa: E402
 from lib.library_publish import DEFAULT_LIBRARY_REPO, _clone_url, _run  # noqa: E402
 from lib.suggestions import _identity  # noqa: E402
 
 NNN = re.compile(r"^(\d{3})\.txt$")
-
-
-def source_titles(slug: str, originals_dir: str = "input/.originals"):
-    path = os.path.join(originals_dir, f"{slug}.epub")
-    if not os.path.isfile(path):
-        return None
-    from translate import extract_epub
-    chapters, _, _ = extract_epub(path)
-    return [c["title"] for c in chapters]
 
 
 def fix_title(text: str, source_title: str) -> str:
@@ -69,10 +64,11 @@ def fix_parts(text: str, source_title: str, known: dict) -> str:
     return new_first + sep + rest if new_first != first.strip() else text
 
 
-def normalize_text(text: str, source_title: str = None, known: dict = None) -> str:
+def normalize_text(text: str, source_title: str = None, known: dict = None, source_text: str = "") -> str:
     out = fix_title(text, source_title) if source_title else text
     if source_title and known is not None:
         out = fix_parts(out, source_title, known)
+    out = auto_fixes.head_shakes(source_text, out)[0]
     out = typography.turkish(out)
     return out if out.endswith("\n") else out + "\n"
 
@@ -91,16 +87,17 @@ def normalize_library(work: str, originals_dir: str = "input/.originals"):
             files = sorted(f for f in os.listdir(bdir) if NNN.match(f))
             if not files:
                 continue
-            titles = source_titles(slug, originals_dir)
-            if titles is not None and len(titles) != len(files):
-                print(f"  {slug}: kaynak {len(titles)} / library {len(files)} bölüm; başlık adımı atlandı.")
-                titles = None
+            source = source_checks.source_chapters(slug, originals_dir)
+            if source and len(source) != len(files):
+                print(f"  {slug}: kaynak {len(source)} / library {len(files)} bölüm; kaynağa bakan adımlar atlandı.")
+                source = []
             known = {}
             for i, f in enumerate(files):
                 p = os.path.join(bdir, f)
                 with open(p, encoding="utf-8") as fh:
                     old = fh.read()
-                new = normalize_text(old, titles[i] if titles else None, known)
+                chapter = source[i] if source else {}
+                new = normalize_text(old, chapter.get("title"), known, chapter.get("text") or "")
                 if new != old:
                     changes.append((os.path.relpath(p, work), old, new))
     return changes
@@ -135,7 +132,9 @@ def main(argv=None) -> int:
             with open(os.path.join(work, p), "w", encoding="utf-8") as f:
                 f.write(new)
         name, mail = _identity()
-        message = f"Yayın kuralları: tipografi, ön/arka sayfa ve çok parçalı bölüm başlıkları ({len(changes)} dosya)"
+        heads = sum(n.count("iki yana salla") - o.count("iki yana salla") for _, o, n in changes)
+        message = f"Yayın kuralları: tipografi ve başlıklar ({len(changes)} dosya)" if not heads else \
+            f"“Başını salladı” (evet) → “başını iki yana salladı” (hayır): {heads} yer, {len(changes)} dosya"
         if args.pr:
             from datetime import datetime, timezone
             from lib.library_publish import _gh
