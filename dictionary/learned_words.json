@@ -7918,6 +7918,7 @@
   "represents": true,
   "require": true,
   "resim": false,
+  "resimleriyle": false,
   "resimlerle": false,
   "resimsel": false,
   "resimsellik": false,
