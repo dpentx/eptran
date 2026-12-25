@@ -1,12 +1,12 @@
 {
-  "status": "running",
+  "status": "completed",
   "book": "knh-04",
   "epub_file": "knh-04.epub",
   "branch": "book/knh-04",
   "source_type": "epub",
   "total": 26,
   "completed": 26,
-  "current_chapter": "Copyright",
+  "current_chapter": "",
   "started_at": "2026-12-24T15:30:53.199185+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -178,6 +178,6 @@
       "shio-karai": "tuzlu-acı"
     }
   },
-  "updated_at": "2026-12-25T02:51:19.919287+00:00",
+  "updated_at": "2026-12-25T02:51:23.036292+00:00",
   "library_series": "kusuriya"
 }
