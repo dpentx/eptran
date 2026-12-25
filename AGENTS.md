@@ -37,9 +37,15 @@ yeni bir dersi bulunca buraya ekle.
   bekleyip tekrar dene.
 - PR'ı repo sahibi istemeden merge etme (istediğinde et). Canlı siteye giden repolarda
   (eptran-web) önce Vercel preview READY mi diye bak.
-- `push_files` (GitHub MCP) TAM dosya içeriği ister, satır içi düzenleme yok.
+- Yazma yolları (M mcp): küçük değişiklikte `edit_file` (yalnızca değişen kısım gider), yeni ya da
+  baştan yazılan dosyada `push_files` (TAM içerik). Claude uygulaması bir argümanı dosyadan
+  (`sha256:<hex>:<yol>`) doldururken çağrı başına ~64 KB taşır (sınır istemcide). Daha büyük dosyayı
+  satır sınırlarından böl, parçaları sırayla `upload_part` ile yükle, sonra `push_files` →
+  `files: [{path, parts: [sha, ...]}]` (parçalar bayt bayt birleşir, tek commit). Base64 ya da anahtar
+  gibi görünen içerik (ör. `package-lock.json`) istemcide dosyadan hiç gönderilemez; oturuma repo
+  bağlıysa (`git push` çalışıyorsa) sandbox'tan dal + `git push` en kolayı, main'e yine PR ile.
   Büyük bir dosyayı baştan yazmak yazım hatası riski taşır (özellikle Türkçe
-  `ı/i`, `İ`). Mümkünse yeni dosya ekle. Mutlaka doğrula:
+  `ı/i`, `İ`). Mümkünse yeni dosya ekle. Mutlaka doğrula: `push_files` yanıtındaki `blobs[].sha`'yı ya da
   `git hash-object <yerel-dosya>` ile push edilen dosyanın sha'sını karşılaştır
   (`get_file_contents` dizin listesi `ref` parametresiyle sha verir) ya da public
   repoda `raw.githubusercontent.com/<owner>/<repo>/<COMMIT_SHA>/<path>` ile diff
@@ -69,6 +75,21 @@ yeni bir dersi bulunca buraya ekle.
   Tetikleyiciler: review bitince (`review.yml` son adımı), PR açılınca
   (`start-next-on-pr-open.yml`), PR kapanınca (`delete-merged-book-branch.yml`),
   6 saatlik cron (`translate.yml`; GitHub cron'u düzensizdir, saatlerce gecikebilir).
+  Çeviri zinciri (queue-worker) kopmasın diye iki ek ağ: tüm Groq anahtarları uzun süre kilitliyse
+  işçi `queue-retry.yml`'i tetikler (kilit açılana kadar bekleyip zinciri yeniden başlatır), saatlik
+  `queue-nudge.yml` (`scripts/queue_nudge.py`) da zinciri kopmuş kitabı dürter. İkisi de yalnızca
+  çeviri kuyruğuna bakar; review/QA/ciltleme taramasını sıklaştırma, QA'nın deneme sayacı Gemini'nin
+  günlük kotasına göre ayarlı. Parça çevrilemez ve bölünemezse işçi 15 dk sonra yeniden dener; aynı
+  parça art arda 4 kez düşerse kuyruk durur, ntfy haber verir ve dürtme işleri o kitabı başlatmaz
+  (`lib/queue_state.py`, status.json → `takilan_parca`). GitHub saatlik cron'un çoğunu hiç
+  çalıştırmayabiliyor (Aralık 2026: 18 saatte 2 kez); zinciri cron'a bırakan bir çıkış yolu ekleme.
+  Kitap düzeyi review (`review.py`) da anahtarlar kilitliyken 15 dk'ya kadar iş içinde bekler; daha
+  uzun kilitte `review_status` "paused" olur ve `queue-retry.yml` (`workflow=review.yml`) kilit
+  açılınca review'u kaldığı dosyadan sürdürür (eskiden 6 saatlik taramayı bekliyor, sıradaki kitap
+  da onunla bekliyordu). Kilit anında dosyanın içindeki ilerleme de checkpoint'e yazılır
+  (`review_fix.fix_text`); yazılmazsa dosya baştan taranır, aynı düzeltmeler yeniden modele gider.
+  Run'ın zaman bütçesi (50 dk) dolunca da durum "paused" olur ve `review.yml` kendini yeniden tetikler
+  (eşzamanlılık grubu yüzünden bu run bitince başlar); eskiden "running" kalıp 6 saatlik taramayı bekliyordu.
 - `book/*` PR'ı kapanınca (merge edilsin ya da edilmesin) dal otomatik silinir.
   Merge'siz kapatılan kitabın dosyaları dalla birlikte gider.
 - Okuyucu sitesine (eptran-web) gönderim PR MERGE EDİLİNCE yapılır
@@ -84,6 +105,14 @@ yeni bir dersi bulunca buraya ekle.
   aynası gider. Job başında (review, qa, convert, pr-check, promote'un ingest işi)
   `scripts/library_pull.py` bölümleri library'den çeker. Değişkeni AÇIK KİTAP YOKKEN aç:
   yarım kalan kitabın bölümleri aksi halde eptran'da kalır.
+- Bekleyen kitaplar: library'nin `bekleyenler` dalı (`scripts/pending_books.py`, `pending-books.yml`):
+  sıradaki (`queue/*`) ve süren (`book/*`) kitapların listesi (`bekleyenler.json`: sıra, durum, epub'daki
+  başlık/yazar), kapakları (`<slug>/kapak.jpg`) ve KOReader için üstünde saat olan kapakları
+  (`kapak-saat.jpg`). Yükleme sitesinin sıra kartı (`api/status.js`) ve KOReader eklentisi buradan okur.
+  Tetikleyiciler: yükleme (`queue/**` push), çevirinin başlaması (`translate.py`), PR kapanınca
+  (`delete-merged-book-branch.yml`; dal silme GITHUB_TOKEN'la olduğu için olay kendiliğinden tetiklemez),
+  3 saatlik cron ve elle. Her çalıştırma listeyi baştan kurar, kapak kitap başına bir kez çıkar, yayımlanan
+  kitabın klasörü silinir. Bu dala başka hiçbir şey yazmaz.
 - Merge sonrası TEK workflow, iki SIRALI iş: `library-promote.yml` → `promote` (`staging/<slug>` →
   library `main`, **yayın biçimine** çevirir, Release'i yayımlar, staging'i siler; staging yoksa ve
   kitap ana dalda zaten varsa yalnızca Release'i yayımlar, yani tekrar çalıştırmak zararsız) ve
@@ -93,6 +122,9 @@ yeni bir dersi bulunca buraya ekle.
   açılır (`CONVERT_DEFER_PR=1`, `convert.open_completion_pr`). `pr_check.check_library` library'de
   index girdisi yoksa kırmızıdır. `convert_status` "running" kalıp 45 dk'dan eskiyse çökmüş sayılır
   ve yeniden başlatılır (`lib/qa_mode.convert_active`).
+- Yayın yarıda kaldıysa (PR kontrolü "index.json girdisi yok" der): `convert.yml`'i `force` ile yeniden
+  çalıştır; yoksa ciltleme "bitti" göründüğü için hiçbir şey yapmadan çıkar. Gemini gibi isteğe bağlı
+  adımların `timeout-minutes`'i olmalı: süresiz beklemek yayını engeller.
 - Başlık kuralları KODLA çözülür (model ne yazarsa yazsın): numaralı/prolog türü başlıklar `lib/chapter_titles.py`
   şablonuyla; ÖN/ARKA SAYFALAR (Copyright, Translator's Notes, Character Profiles, ...) ise oradaki `_GENERIC`
   sözlüğünden (kaynak başlığına göre), modelin ilk satırı başlık sayılmaz. Başlık/gövde ayrıştırması tek
@@ -115,7 +147,16 @@ yeni bir dersi bulunca buraya ekle.
   davranış (dosya adı + Groq ile hafıza). (2) PR AÇILINCA (`pr-check.yml` →
   `consistency_report.py`): bölümleri gruplar halinde okuyup tutarsız ad, kalmış İngilizce ve
   anlam kayması bulgularını PR'a DANIŞMANLIK yorumu olarak bırakır; dosya değiştirmez, merge'i
-  engellemez.
+  engellemez. Raporun üç KOTASIZ bölümü de vardır: sözlük (`lib/glossary_check.py`), İngilizce
+  aslıyla paragraf paragraf karşılaştırma (`lib/source_checks.py`: sayı, tırnak, kayan diyalog, eksik
+  paragraf) ve çeviri kalıpları (`lib/style_metrics.py`: "eğer", "-e sahip ol-", "tarafından",
+  "sıfat + bir şekilde", "görünüşe göre" sıklığı). İkincisinin ayarı knh-02'nin ham ve elle düzeltilmiş
+  hâliyle yapıldı (temiz metinde 0, ham metinde 69 bulgu); yeni bir sinyal eklersen aynı karşılaştırmayla
+  yanlış alarmını ölç. Üçüncüsü beş düzeltilmiş cilt ile hattın ham çıktısıyla ayarlandı (1000 kelimede
+  ~0,7 / ~4,1). Aynı ölçümde yakın kelime tekrarı iki tarafı AYIRT ETMEDİ (ikisinde de 1000 kelimede ~8;
+  ikilemeler düzeltilmiş metinde daha çok), tekrar dedektörü bu yüzden yok. Eşanlamlı tercihleri
+  (sadece/yalnızca, tüm/bütün) de ölçüye girmez: tek kişinin zevki. Rapor herkese açık PR'a düştüğü
+  için İngilizce kaynaktan metin alıntılanmaz.
 - Okuyucu önerileri: `apply-suggestions.yml` (6 saatte bir) siteden bekleyenleri çeker,
   library'de bölüm başına düzeltme PR'ı açar; PR birleşince siteyi
   `POST /api/ingest-library` ile yeniden okutur. Library'ye doğrudan yazmaz.
@@ -133,15 +174,67 @@ yeni bir dersi bulunca buraya ekle.
 - Ciltler arası bağlam: cilt bitince `ozet.json` + `hafiza.json` library'ye yazılır; yeni cildin
   `status.json`'una `onceki_cilt` olarak girer (`lib/previous_volume.py`). Seri dosyası her zaman
   önceki cildi ezer. Hitap tablosu `series/<seri>.json` → `hitap` (taslak; repo sahibi gözden geçirir).
+  Sabitlenmemiş bir terim ciltten cilde kayarsa sağlık raporu uyarır (`health_check.check_glossary_drift`:
+  hafiza.json'larda farklı karşılık, seri dosyasında yok). Hangisinin sabitleneceğine yayımlanan metindeki
+  BİREBİR sayımla karar ver; kök eşleşmesi yanıltır ("kayna-" → "kaynak", "kil-" → "kilit").
 - Kısmi yeniden çeviri `scripts/retranslate.py` (library `yeniden/*` PR'ı); birleşme sonrası işleri
   `lib/suggestions.reconcile_retranslations`. Kaynak/library bölüm sayısı tutmazsa durur.
 - Bildirimler `lib/notify.py` (ntfy, fail-soft); haftalık denetim `scripts/health_check.py`
   (salt okunur).
 - Repo içeriğine (dosya, commit, PR başlığı/gövdesi, yorum) repo sahibinin kişisel adı
   yazılmaz; bunun yerine "repo sahibi" denir.
-- Groq: `qwen/qwen3.8-27b` (preview), free planda TPM tavanı ~8K (prompt+completion).
-  `GROQ_API_KEY_1..4` dört AYRI hesaptır. Few-shot/prompt eklerken token bütçesine dikkat.
-- Kalite ölçümü: `eval/` (altın set şu an boş). Prompt/model değiştirmeden önce ölç.
+- Groq: `qwen/qwen3.8-27b` (preview). `GROQ_API_KEY_1..8` AYRI hesaplardır (kod 8'e kadar okur;
+  iş akışları 1..6'yı aktarır, yeni anahtar eklerken ikisine de bak). Hesap başına paylar (logdaki
+  413/429 iletilerinden, Aralık 2026): TPD 200K/gün; dakikalık pay çoğu hesapta ikiye ayrık: ITPM 7000
+  (yalnızca istem) ve OTPM 1000 (üretilen yanıt), bazı hesaplarda birleşik TPM 8000.
+  - ITPM 413: istem tek başına büyük; anahtar gezmek ya da yanıt payını küçültmek boşa istek harcar,
+    `gc.call` hemen vazgeçer, çağıran parçayı böler.
+  - OTPM 413: hesabın son dakikalarda ürettiği yanıt token'ları (yeni key 5'te de görüldü, günlük
+    payla ilgisi yok). Bir çeviriden hemen sonra aynı hesap birkaç dakika yanıt üretemez; değer yavaş
+    düşer (key 5: bir dakikada 2048 → 1846). Pay küçültmek işe yaramaz. İlk OTPM'de key 60 sn
+    dinlenir, aynı key yine verirse 15 dk kilitlenir; tüm hesaplar kilitliyse çeviri kuyruğu kendini
+    sonraya kurar, gözden geçirme atlanır.
+  - Görünür yanıtsız kesilme (finish_reason=length, içerik boş): model reasoning_effort="none"a
+    rağmen düşünmeye dalmış. Bir kez /no_think ile denenir, yine olursa parça bölünür.
+  - 413 (istek büyük) ile 429 (dakikalık/günlük pay dolu: bekle) iletilerinin ikisinde de "tokens per
+    minute" geçer; ayrım sayılarla yapılır (`_is_too_large_error`: Requested > Limit).
+  Bütçe (knh-3, Qwen tokenizer; Groq ~%10 fazla sayar): çeviri istemi ort. ~4,6K / en çok ~5,5K,
+  gözden geçirme istemi ort. ~4,3K / en çok ~5,0K. Prompta bir şey eklerken ITPM 7000'i aşmadığını
+  ölç: istemi gerçek parçalarla kur (`gc.call`'ı yakalayan sahte fonksiyonla), Qwen tokenizer'ıyla
+  say (dashscope paketindeki `qwen.tiktoken` + `tiktoken`). Eskiden gözden geçirme ~7,5K'ya çıkıp
+  neredeyse her parçada sessizce atlanıyordu.
+  - Parça hedefi `translate.CHUNK_TARGET_WORDS` (1000; eskiden 4500 ve her parça çalışırken 2-3 kez
+    yarılanıyordu). Eski hedefle bölünmüş parçalar `queue_worker._resplit_oversized` ile istek
+    atılmadan yeniden bölünür. Daha büyük hedef (1200) en büyük parçalarda ITPM'e dayanıyor.
+  - Tuzak listesi (`pitfalls.build_context(source_text=parça)`) ve seri notları parçada geçenlere
+    göre süzülür; hafıza bağlamı ve korunan adlar da (`memory.build_context(source_text=parça)`,
+    `ner.build_protected_str(..., source_text=parça)`). Bölümün ya da kitabın tamamını prompta
+    koyma (knh-02'de 8 bin karakterlik bağlam yüzünden çeviri saatlerce durmuştu).
+  - Gözden geçirme (`refine_translation`) hikâyesiz ve notsuz bağlamla çalışır
+    (`include_story=False, include_notes=False`) ve metni yeniden yazmaz: "TAMAM" ya da ESKİ/YENİ
+    düzeltme çiftleri döner, kod her birini çeviride tek bir yerde bulursa uygular
+    (`translate.apply_review`). Akıl yürütmesiz çalışır (`reasoning_effort="none"`): "low" ile model
+    bütün payı görünmez akıl yürütmeye harcayıp yanıt yazamadı. Kapatmak için repo değişkeni
+    `REFINE=0` (kelime başına ~5 token kazandırır, kaliteden verir); `REFINE=dry` önerileri yalnızca
+    loga yazar (Türkçe cümleler; İngilizce kaynak loga girmez). `REVIEW_MODEL` (örn.
+    `openai/gpt-oss-120b`) gözden geçirmeyi başka bir modele taşır: Groq'ta paylar model başına, yani
+    çevirinin günlük payından yemez; o model için ayrı istemci listesi kullanılır (kilitler listeye
+    bağlı). gpt-oss akıl yürütmeyi kapatamaz: "low" ve daha geniş pay (`REVIEW_MAX_OUT_REASONING`).
+    Yeni bir gözden geçirme modelini önce `dry` ile birkaç parçada izle, sonra uygula.
+  - Bölüm başında yeni ad taraması (`memory.learn_new_names`). Adaylar LLM'siz bulunur
+    (`ner.candidate_names`): büyük harfli, metinde hiç küçük harfle geçmeyen, sözlükte olmayan
+    sözcükler; İngilizce sözlük sözcüğüyse bir kez de cümle ortasında büyük harfle yazılmış olmalı.
+    Aday yoksa istek atılmaz; varsa yalnızca adaylar ve geçtikleri birer cümle gider, yeni kayıtlar
+    çeviriden ÖNCE hafızaya girer. Eski bölüm başı NER ve bölüm sonu hafıza güncellemesi kaldırıldı
+    (knh-3'ün 14-22. bölümlerinde ~57K → ~4K token). Küçük harfli yeni terimler ("wet nurse" gibi)
+    artık kendiliğinden eklenmez; gerekiyorsa seri dosyasına elle eklenir.
+- Kitap dalında çalışan iş akışları `scripts`, `series` ve `requirements.txt`'yi main'den alır;
+  seri dosyası `EPTRAN_SERIES_DIR` ile okunur (`lib/series.series_dir`). Yeni bir dal iş akışı
+  eklersen ikisini de ayarla.
+- Kalite ölçümü: `eval/` (altın set şu an boş). Prompt/model değiştirmeden önce ölç. Kotasız karşılaştırma:
+  `python scripts/style_report.py <bölüm klasörü>...` (çeviri kalıpları; library ya da `output/` klasörü).
+  Çeviri isteminin 9. kuralı bu beş kalıp için (Aralık 2026, istemde ~+90 token); etkisi knh-04'ten
+  itibaren PR raporunda ve bu komutta görülür, knh-3 (eski istem) 4,0.
 
 ## 4. İlgili repolar ve Vercel projeleri
 
@@ -161,6 +254,6 @@ yeni bir dersi bulunca buraya ekle.
 ## 5. Dikkat edilecekler
 
 - Yorumlar ve commit mesajları Türkçe. Sır/token yazma, loglama.
-- Telifli metni halka açık repoya koyma (`DATA_SOURCES.md`).
+- Telifli metnin repoda bulunmasında sakınca yok, kitaplar repo sahibine ait. (`DATA_SOURCES.md`).
 - Çözümü kodun yanına yorum olarak "neden"ini yaz; bu repoda çoğu hata sessiz
   bozulmaydı (bkz. yorumlardaki "gerçek üretim hatası" notları).

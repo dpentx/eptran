@@ -1,4 +1,6 @@
 name: Queue Worker
+# Dal adı run başlığında: queue_nudge.py zincirin canlı olup olmadığını buradan anlar.
+run-name: queue-worker ${{ inputs.branch }}
 
 on:
   workflow_dispatch:
@@ -60,16 +62,20 @@ jobs:
         run: |
           git fetch origin main
           mkdir -p "$RUNNER_TEMP/main-code"
-          git archive FETCH_HEAD scripts requirements.txt | tar -x -C "$RUNNER_TEMP/main-code"
+          git archive FETCH_HEAD scripts series requirements.txt requirements-worker.txt | tar -x -C "$RUNNER_TEMP/main-code"
           echo "MAIN_CODE=$RUNNER_TEMP/main-code" >> "$GITHUB_ENV"
+          # Seri sözlükleri de main'den: dalın series/ kopyası dal açıldığı anki eski sürüm (bkz. lib/series.py).
+          echo "EPTRAN_SERIES_DIR=$RUNNER_TEMP/main-code/series" >> "$GITHUB_ENV"
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      # İşçi yalnızca hafif paketleri kurar (bkz. requirements-worker.txt); tam liste her koşuda
+      # ~15 sn sürüyordu (pymupdf, pdfplumber, google-genai yalnızca yükleme aşamasında gerekli).
       - name: Install dependencies
-        run: pip install -r "$MAIN_CODE/requirements.txt"
+        run: pip install -r "$MAIN_CODE/requirements-worker.txt"
 
       - name: Configure git
         run: |
@@ -82,5 +88,15 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_API_KEY_5: ${{ secrets.GROQ_API_KEY_5 }}
+          GROQ_API_KEY_6: ${{ secrets.GROQ_API_KEY_6 }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          # Aynı parça art arda çevrilemeyip kuyruk durunca haber verilir (lib/queue_state.py).
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_URL: ${{ vars.NTFY_URL }}
+          # Parça başına gözden geçirme: REFINE=0 kapatır, REFINE=dry önerileri yalnızca loga yazar
+          # (varsayılan: açık, uygular). REVIEW_MODEL: gözden geçirme modeli (varsayılan çeviri modeli;
+          # başka model çevirinin günlük payından yemez, örn. openai/gpt-oss-120b).
+          REFINE: ${{ vars.REFINE }}
+          REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
         run: python "$MAIN_CODE/scripts/queue_worker.py"

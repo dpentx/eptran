@@ -41,6 +41,55 @@ class HitapTest(unittest.TestCase):
         self.assertNotIn("onceki_cilt", saved)
 
 
+class SeriesWinsTest(unittest.TestCase):
+    """Seri (ve önceki cilt) kazanırken yalnızca harfi farklı eski kayıtlar da silinmeli."""
+
+    def test_case_variants_and_cross_section_removed(self):
+        memory = {"characters": {"Empress Dowager": "İmparatoriçe Anne", "Jinshi": "Jinshi"},
+                  "terms": {"Chief lady-in-waiting": "Baş Hanımefendi",
+                            "ladies-in-waiting": "harem kadınları", "rear palace": "arka saray"}}
+        series = {"characters": {}, "terms": {"chief lady-in-waiting": "baş nedime",
+                                              "Empress Dowager": "Ana İmparatoriçe",
+                                              "ladies-in-waiting": "nedimeler"}}
+        memory = series_lib.apply_overlay(memory, series)
+        self.assertNotIn("Empress Dowager", memory["characters"])
+        self.assertEqual(memory["characters"]["Jinshi"], "Jinshi")
+        self.assertNotIn("Chief lady-in-waiting", memory["terms"])
+        self.assertEqual(memory["terms"]["chief lady-in-waiting"], "baş nedime")
+        self.assertEqual(memory["terms"]["ladies-in-waiting"], "nedimeler")
+        self.assertEqual(memory["terms"]["rear palace"], "arka saray")  # seride yok: dokunulmaz
+        ctx = mem.build_context(memory)
+        for old in ("Baş Hanımefendi", "İmparatoriçe Anne", "harem kadınları"):
+            self.assertNotIn(old, ctx)
+
+    def test_previous_volume_also_wins_over_case_variants(self):
+        memory = {"characters": {"lady lihua": "Lihua Hanımefendi"}, "terms": {}}
+        memory = series_lib.apply_previous_volume(
+            memory, {"slug": "knh-1", "characters": {"Lady Lihua": "Lihua Hanım"}})
+        self.assertEqual(memory["characters"], {"Lady Lihua": "Lihua Hanım"})
+
+    def test_series_dir_from_environment(self):
+        from lib import epub_meta, library_publish
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "deneme.json"), "w", encoding="utf-8") as f:
+            json.dump({"series": "Deneme Serisi", "kisa_ad": "Deneme",
+                       "characters": {"A": "B"}, "terms": {"x": "y"}}, f)
+        old = os.environ.get(series_lib.SERIES_DIR_ENV)
+        os.environ[series_lib.SERIES_DIR_ENV] = d
+        try:
+            self.assertEqual(series_lib.series_dir(), d)
+            self.assertIn("deneme", series_lib._list_slugs())
+            self.assertEqual(series_lib.load("deneme")["characters"], {"A": "B"})
+            self.assertEqual(epub_meta._series_file("deneme")["kisa_ad"], "Deneme")
+            self.assertEqual(library_publish._series_display_name("deneme"), "Deneme Serisi")
+        finally:
+            if old is None:
+                os.environ.pop(series_lib.SERIES_DIR_ENV, None)
+            else:
+                os.environ[series_lib.SERIES_DIR_ENV] = old
+        self.assertEqual(series_lib.series_dir(), series_lib.SERIES_DIR)
+
+
 class PreviousVolumeTest(unittest.TestCase):
     CATALOG = {"seriler": [{"klasor": "kusuriya", "ciltler": [
         {"slug": "knh-1"}, {"slug": "knh-11"}, {"slug": "knh-12"}, {"slug": "knh-15"}]},
