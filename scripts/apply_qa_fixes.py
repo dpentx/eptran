@@ -236,7 +236,7 @@ def apply_fixes(slug: str, report_path: str, clients: list, key_index: list,
                 f"SORUN: {desc}\n\n"
                 f"Yukarıdaki hatalı çeviriyi düzelt."
             )
-            fixed = gc.call(clients, key_index, _FIX_SYSTEM, user_msg, temperature=0.1)
+            fixed = gc.call(clients, key_index, _FIX_SYSTEM, user_msg, temperature=0.1, max_out=gc.SMALL_OUT)
             if not fixed:
                 total_skipped += 1
                 skipped_log.append((chapter_num, tq[:60]))

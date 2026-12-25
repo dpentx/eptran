@@ -253,7 +253,9 @@ def fix_paragraph(paragraph: str, whitelist: set,
             f"arıyorsun): {cons_str}\n"
         )
     user_msg += f"\nParagraf:\n{paragraph}"
-    result = gc.call(clients, key_index, _FIX_SYSTEM, user_msg)
+    # Yanıt aynı paragraf: payı boyuna göre (Türkçede ~2,2 karakter/token). 1000'in altında kaldıkça
+    # OTPM'e takılmaz (bkz. groq_client.SMALL_OUT).
+    result = gc.call(clients, key_index, _FIX_SYSTEM, user_msg, max_out=int(len(paragraph) / 2.2) + 150)
     time.sleep(1)
     if result is None:
         print("    Uyarı: düzeltme alınamadı (model boş yanıt), paragraf orijinal haliyle korunuyor.")
