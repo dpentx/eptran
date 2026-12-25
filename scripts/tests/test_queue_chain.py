@@ -1,12 +1,16 @@
 """Çeviri zincirinin kopmaması: queue-retry (rate limit), queue-nudge (saatlik ağ) ve iş akışı kuralları."""
+import glob
 import json
 import os
 import re
 import sys
+import types
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from lib import git_utils  # noqa: E402
 import queue_nudge as qn  # noqa: E402
 import queue_worker as qw  # noqa: E402
 
@@ -84,6 +88,70 @@ class QueueNudgeTest(unittest.TestCase):
         self.assertFalse(qn.chain_alive("book/knh-3", ["Queue Worker", ""]))
 
 
+class AfterRunTest(unittest.TestCase):
+    """İşçi koşusu yarıda kalınca zincir hemen yeniden başlar (25 Aralık 2026: checkout takıldı, 20 dk'da
+    iptal oldu, kitap saatlerce bekledi)."""
+
+    def run_after(self, conclusion="cancelled", minutes=20, status=RUNNING, history=(), active=(), title="queue-worker book/knh-5"):
+        gh = FakeGh({"book/knh-5": status}, {
+            "queue-worker.yml": [*({"status": s, "displayTitle": t} for s, t in active),
+                                 *({"status": "completed", "conclusion": c, "displayTitle": t} for c, t in history)],
+        })
+        qn.after_run(gh, {"GITHUB_REPOSITORY": "o/eptran", "RUN_TITLE": title, "RUN_CONCLUSION": conclusion,
+                          "RUN_STARTED": "2026-12-25T14:01:38Z", "RUN_UPDATED": f"2026-12-25T14:{1 + minutes:02d}:52Z"})
+        return gh.dispatched
+
+    START = [("queue-worker.yml", "branch=book/knh-5")]
+
+    def test_zaman_asimi_ve_hata_yeniden_baslatir(self):
+        self.assertEqual(self.run_after("cancelled", 20), self.START)
+        for conclusion in ("failure", "timed_out", "startup_failure"):
+            self.assertEqual(self.run_after(conclusion, 1), self.START, conclusion)
+
+    def test_elle_iptal_edilen_kosu_yeniden_baslamaz(self):
+        self.assertEqual(self.run_after("cancelled", 2), [])
+
+    def test_bitmis_ya_da_bilerek_durdurulmus_kitap(self):
+        self.assertEqual(self.run_after(status={"status": "completed", "queue_mode": True}), [])
+        self.assertEqual(self.run_after(status={**RUNNING, "takilan_parca": {"parca": "3/1", "deneme": 5, "durdu": True}}), [])
+        self.assertEqual(self.run_after(status=None), [])
+
+    def test_ust_uste_dusen_kosular_sikis_donguye_girmez(self):
+        k = "queue-worker book/knh-5"
+        self.assertEqual(self.run_after("failure", 1, history=[("failure", k), ("cancelled", k), ("success", k)]), self.START)
+        self.assertEqual(self.run_after("failure", 1, history=[("failure", k), ("cancelled", k), ("failure", k)]), [])
+        # Başka kitabın düşen koşuları sayılmaz.
+        self.assertEqual(self.run_after("failure", 1, history=[("failure", "queue-worker book/knh-55")] * 5), self.START)
+
+    def test_yerine_yenisi_basladiysa_ikilenmez(self):
+        self.assertEqual(self.run_after(active=[("queued", "queue-worker book/knh-5")]), [])
+
+    def test_kitap_dali_degilse_dokunulmaz(self):
+        self.assertEqual(self.run_after("failure", 1, title="Queue Worker"), [])
+        self.assertEqual(self.run_after("failure", 1, title=""), [])
+
+
+class TriggerWorkflowTest(unittest.TestCase):
+    """Sonraki halkayı tetikleyen çağrı GitHub'ın anlık hatasında zinciri koparmamalı."""
+
+    def trigger(self, *errors):
+        calls, waits = [], []
+        replies = [types.SimpleNamespace(returncode=1 if e else 0, stderr=e, stdout="") for e in errors]
+        with mock.patch.object(git_utils.subprocess, "run", side_effect=lambda cmd, **k: calls.append(cmd) or replies[len(calls) - 1]), \
+                mock.patch.object(git_utils.time, "sleep", side_effect=waits.append):
+            git_utils.trigger_workflow("queue-worker.yml", branch="book/knh-5")
+        self.assertTrue(all(c == ["gh", "workflow", "run", "queue-worker.yml", "-f", "branch=book/knh-5"] for c in calls))
+        return len(calls), waits
+
+    def test_anlik_hatada_yeniden_dener(self):
+        self.assertEqual(self.trigger(""), (1, []))
+        self.assertEqual(self.trigger("HTTP 502: Bad Gateway", "HTTP 403: secondary rate limit", ""), (3, [5, 20]))
+
+    def test_kalici_hatada_ve_sinirda_durur(self):
+        self.assertEqual(self.trigger("HTTP 422: Unexpected inputs provided"), (1, []))
+        self.assertEqual(self.trigger(*["HTTP 500: x"] * 4), (4, [5, 20, 60]))
+
+
 class ScheduleRetryTest(unittest.TestCase):
     def setUp(self):
         self.calls = []
@@ -143,12 +211,24 @@ class WorkflowRulesTest(unittest.TestCase):
             for cron in crons:
                 self.assertNotEqual(cron.split()[0], "0", f"{name}: {cron}")
 
+    def test_depoyu_indiren_her_is_akisi_takilan_aktarimi_keser(self):
+        for path in glob.glob(os.path.join(WORKFLOWS, "*.yml")):
+            text = _workflow(os.path.basename(path))
+            if "actions/checkout" in text:
+                self.assertRegex(text, r'(?m)^env:\n  GIT_HTTP_LOW_SPEED_LIMIT: "1000"\n  GIT_HTTP_LOW_SPEED_TIME: "60"$', path)
+
+    def test_isci_yarida_kalinca_restart_calisir(self):
+        text = _workflow("notify-failures.yml")
+        self.assertIn('- "Queue Worker"', text)
+        self.assertIn("startsWith(github.event.workflow_run.path, '.github/workflows/queue-worker.yml')", text)
+        self.assertIn("python3 scripts/queue_nudge.py --after-run", text)
+
     def test_yaml_yuklenir(self):
         try:
             import yaml
         except ImportError:
             self.skipTest("pyyaml yok")
-        for name in ("queue-retry.yml", "queue-nudge.yml", "queue-worker.yml", "translate.yml"):
+        for name in ("queue-retry.yml", "queue-nudge.yml", "queue-worker.yml", "translate.yml", "notify-failures.yml"):
             data = yaml.safe_load(_workflow(name))
             self.assertIn("jobs", data, name)
 
