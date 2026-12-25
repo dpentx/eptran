@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 21,
   "completed": 4,
-  "current_chapter": "Chapter 2: Ukyou",
+  "current_chapter": "Chapter 3: Sleep",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -181,6 +181,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T06:52:42.829298+00:00",
+  "updated_at": "2026-12-25T07:11:47.295049+00:00",
   "library_series": "kusuriya"
 }
