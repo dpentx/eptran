@@ -109,6 +109,8 @@
     "food taster": "çeşnici",
     "food tasters": "çeşniciler",
     "concubine": "cariye",
+    "wife": "eş",
+    "wives": "eşler",
     "Precious Consort": "Değerli Konsort",
     "Wise Consort": "Bilge Konsort",
     "Virtuous Consort": "Erdemli Konsort",
@@ -332,7 +334,8 @@
     "'lady-in-waiting' = 'nedime' ('harem kadını', 'hanımefendi' değil); 'chief lady-in-waiting' = 'baş nedime'. 'empress dowager' = 'Ana İmparatoriçe' ('İmparatoriçe Anne' değil). 'outer court' = 'Dış Saray' ('dış mahalle', 'dış avlu', 'dış mahkeme' değil).",
     "Bitkiler: 'balsam' = 'kına çiçeği' (Fengxian'ın adının anlamı; dokununca patlayan tohum kabukları), 'woodsorrel' = 'ekşi yonca' ('karahindiba' dandelion'dır), 'mugwort' = 'pelin otu', 'thornapple' = 'tatula' ('diken elması' değil).",
     "Maomao, Yosun Yeşili Evi'nin fahişelerine (Pairin, Meimei, Joka) 'Abla' der; İngilizcedeki 'Sis' ya da 'Elder Sister' 'Abla' yazılır, 'Sis' olduğu gibi bırakılmaz. 'courtesan' = 'fahişe' ('güzel' değil); 'brothel' = 'genelev' ('fuhuş evi' değil); 'buy out a contract' = 'sözleşmesini satın almak' ('kapatmak' değil).",
-    "Seri adı her yerde 'Eczacı Günlükleri' ('The Apothecary Diaries'; 'Eczacının Günlükleri' ya da 'Zehir Ustası' yazılmaz). Telif sayfası kalıbı: 'The Apothecary Diaries: Volume N' = 'Eczacı Günlükleri: Cilt N', 'by X' = 'Yazar: X', 'Illustrations by X' = 'İllüstrasyonlar: X', 'Translated by X' = 'İngilizce çeviri: X', 'Edited by X' = 'Düzenleme: X', 'Ebook edition 1.0: May 2024' = 'E-kitap baskısı 1.0: Mayıs 2024', 'Premium E-Book for X' = 'X için Premium E-Kitap'. Çevirmen notlarının köşe adı 'The Apothecary Diaries Diaries' = 'Eczacı Günlükleri Günlükleri'. Telif sayfasındaki özgün Japonca ad satırı ('Kusuriya No Hitorigoto') çevrilmez, olduğu gibi kalır; yazar adı her ciltte 'Natsu Hyuuga' ('Hyuganatsu' değil)."
+    "Seri adı her yerde 'Eczacı Günlükleri' ('The Apothecary Diaries'; 'Eczacının Günlükleri' ya da 'Zehir Ustası' yazılmaz). Telif sayfası kalıbı: 'The Apothecary Diaries: Volume N' = 'Eczacı Günlükleri: Cilt N', 'by X' = 'Yazar: X', 'Illustrations by X' = 'İllüstrasyonlar: X', 'Translated by X' = 'İngilizce çeviri: X', 'Edited by X' = 'Düzenleme: X', 'Ebook edition 1.0: May 2024' = 'E-kitap baskısı 1.0: Mayıs 2024', 'Premium E-Book for X' = 'X için Premium E-Kitap'. Çevirmen notlarının köşe adı 'The Apothecary Diaries Diaries' = 'Eczacı Günlükleri Günlükleri'. Telif sayfasındaki özgün Japonca ad satırı ('Kusuriya No Hitorigoto') çevrilmez, olduğu gibi kalır; yazar adı her ciltte 'Natsu Hyuuga' ('Hyuganatsu' değil).",
+    "wife = eş, wives = eşler; 'karı' kullanma (karısı → eşi, karım → eşim, karılarımın → eşlerimin). 'husband and wife' gibi ikili kalıplarda 'karı koca' yerine 'eşler' ya da bağlama göre 'evli çift' yaz. Vücuttaki 'karın' (belly, abdomen) bu kuralın dışındadır."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
