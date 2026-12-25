@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 21,
   "completed": 6,
-  "current_chapter": "Chapter 4: The Fire-Rat Cloak",
+  "current_chapter": "Chapter 5: Let Them Eat Cake",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -181,6 +181,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T07:49:14.191783+00:00",
+  "updated_at": "2026-12-25T07:50:03.409234+00:00",
   "library_series": "kusuriya"
 }
