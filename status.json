@@ -5,7 +5,7 @@
   "branch": "book/knh-5",
   "source_type": "epub",
   "total": 21,
-  "completed": 1,
+  "completed": 2,
   "current_chapter": "Prologue",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
@@ -181,6 +181,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T05:57:14.091184+00:00",
+  "updated_at": "2026-12-25T05:57:21.495451+00:00",
   "library_series": "kusuriya"
 }
