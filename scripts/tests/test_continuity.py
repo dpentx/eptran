@@ -118,6 +118,20 @@ class PreviousVolumeTest(unittest.TestCase):
         self.assertIsNone(previous_volume.load("kusuriya", "knh-1", None, repo="o/r", fetch=fetch))
         self.assertIsNone(previous_volume.load(None, "knh-13", None, repo="o/r", fetch=fetch))
 
+    def test_names_learned_late_in_the_book_are_carried(self):
+        # Hafızanın sonundaki kayıtlar o cildin yeni öğrendikleridir; sınır onları kesmemeli.
+        chars = {f"Name{i}": f"Ad{i}" for i in range(127)} | {"Shisui": "Shisui"}
+        terms = {f"term{i}": f"terim{i}" for i in range(281)} | {"Whiteblossom": "Beyaz Çiçek"}
+
+        def fetch(url, timeout=20):
+            if url.endswith("catalog.json"):
+                return {"seriler": [{"klasor": "k", "ciltler": [{"slug": "knh-04"}]}]}
+            return {"characters": chars, "terms": terms} if url.endswith("hafiza.json") else None
+
+        prev = previous_volume.load("k", "knh-5", fetch=fetch)
+        self.assertEqual(prev["characters"].get("Shisui"), "Shisui")
+        self.assertEqual(prev["terms"].get("Whiteblossom"), "Beyaz Çiçek")
+
     def test_precedence_series_over_previous_over_book(self):
         memory = {"characters": {"Jade Pavilion": "Yeşim Pavyonu", "A": "kitap"}, "terms": {}}
         memory = series_lib.apply_previous_volume(memory, {"slug": "k-12", "ozet": "x",

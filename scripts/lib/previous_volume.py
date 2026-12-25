@@ -25,7 +25,11 @@ DEFAULT_LIBRARY_REPO = "dpentx/eptran-library"
 SUMMARY_FILE = "ozet.json"
 MEMORY_FILE = "hafiza.json"
 MAX_SHORT_CHARS = 700
-MAX_ENTRIES = 80
+# Yalnızca bozuk/şişmiş dosyaya karşı güvenlik sınırı. Hafızada önce serinin ortak kayıtları, EN SONDA
+# o ciltte yeni öğrenilenler durur: sınır 80 iken tam da taşınması gerekenler kesiliyordu (Shisui 107.,
+# Whiteblossom 282. sıradaydı). İsteme token yükü yok: yalnızca parçada geçen kayıtlar gönderilir
+# (lib/memory.relevant_entries).
+MAX_ENTRIES = 1000
 
 
 def _num(slug: str):
