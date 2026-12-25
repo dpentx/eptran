@@ -17,7 +17,7 @@ import ebooklib
 from ebooklib import epub
 from bs4 import BeautifulSoup
 
-from lib import boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state, typography
+from lib import auto_fixes, boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state, typography
 from lib.git_utils import (
     write_status, trigger_workflow, create_book_branch,
     list_active_book_branches, peek_remote_file, is_stale_running, git_push,
@@ -514,6 +514,9 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
                 print(f"  Uyarı: retry sonrası hâlâ yabancı kelime var {still_foreign[:5]} — "
                       f"elle kontrol gerekebilir.")
 
+    result, fixed = auto_fixes.apply(chapter["text"], result)
+    if fixed:
+        print(f"  Kodla düzeltildi: {auto_fixes.describe(fixed)}.")
     return result
 
 
