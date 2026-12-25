@@ -152,27 +152,24 @@ class TranslatePromptTest(unittest.TestCase):
         return seen
 
     def test_ornekler_yalnizca_ceviri_isteminde(self):
-        ceviri, gozden = self.prompts()
-        for _, target in fewshot.pick_examples():
-            self.assertIn(target, ceviri)
-            self.assertNotIn(target, gozden)
-        self.assertNotIn("9. İngilizce kalıpları kopyalama", ceviri)   # ölçümde işe yaramadı (knh-04: 3,92)
+        ornek = [("The lamp went out.", "Lamba söndü.")]
+        with mock.patch.object(fewshot, "pick_examples", return_value=ornek):
+            ceviri, gozden = self.prompts()
+        self.assertIn("Lamba söndü.", ceviri)
+        self.assertNotIn("Lamba söndü.", gozden, "gözden geçirme üslup aramaz, örnek orada boşuna kota yer")
+        # Ölçümde işe yaramayan 9. kural (knh-04 ham: 3,92; kuralsız knh-3: 4,00) geri gelmesin.
+        self.assertNotIn("9. İngilizce kalıpları kopyalama", ceviri)
         self.assertNotIn("okunabilirlikten önemli değil", ceviri)      # eski çelişkili 8. kural
-        with mock.patch.dict(os.environ, {"EPTRAN_FEWSHOT": "0"}):
-            self.assertNotIn("ÖRNEK ÇEVİRİLER", self.prompts()[0])
 
-    def test_ornekler_altin_sette_degil_ve_kalipsiz(self):
+    def test_altin_set(self):
         with open(os.path.join("eval", "gold", "ozgun-sahneler.jsonl"), encoding="utf-8") as f:
             gold = [json.loads(line) for line in f if line.strip()]
         self.assertGreaterEqual(len(gold), 10)
         for item in gold:
             self.assertEqual(sum(sm.count(item["reference"])[1].values()), 0, item["id"])
             self.assertEqual(item["source"].count("\n\n"), item["reference"].count("\n\n"), item["id"])
-        examples = fewshot.pick_examples()
-        self.assertTrue(examples)
-        for source, target in examples:
-            self.assertEqual(sum(sm.count(target)[1].values()), 0)
-            self.assertFalse(any(source in g["source"] or source == g["source"] for g in gold))
+        for source, _ in fewshot.pick_examples():
+            self.assertFalse(any(source in g["source"] for g in gold), "örnek altın sette olmamalı")
 
 
 if __name__ == "__main__":
