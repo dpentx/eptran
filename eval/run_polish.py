@@ -61,6 +61,7 @@ def main(argv=None) -> int:
     total = sum(done.values())
     report = f"Kalıp cilası: {done['cila']}/{total} cümle düzeltildi, {done['kaldı']} olduğu gibi kaldı."
     print("\n" + report)
+    print(gc.usage_summary() or "")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(report + "\n\n```\n" + "\n".join(lines) + "\n```\n")
