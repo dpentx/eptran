@@ -152,12 +152,12 @@ def drop_eger(text: str) -> tuple:
 
 _ZARF = {adj: zarf for adj, zarf in (x.split("=") for x in """
 sakin=sakince;gürültülü=gürültüyle;şaşkın=şaşkınlıkla;neşeli=neşeyle;kararlı=kararlılıkla;tedirgin=tedirginlikle;
-itaatkâr=uysalca;itaatkar=uysalca;dikkatli=dikkatle;mutlu=mutlu mutlu;açık=açıkça;net=açıkça;ifadesiz=ifadesizce;
+itaatkâr=uysalca;itaatkar=uysalca;dikkatli=dikkatle;mutlu=mutlulukla;açık=açıkça;net=açıkça;ifadesiz=ifadesizce;
 sert=sertçe;sinirli=sinirle;düzgün=düzgünce;rahat=rahatça;güvenli=güvenle;kusursuz=kusursuzca;öfkeli=öfkeyle;
 hızlı=hızla;endişeli=endişeyle;nazik=nazikçe;şiddetli=şiddetle;kayıtsız=kayıtsızca;duyarsız=duyarsızca;
 ilgisiz=ilgisizce;zarif=zarifçe;sorunsuz=sorunsuzca;ürkek=ürkekçe;çaresiz=çaresizce;isteksiz=isteksizce;
 sıkı=sıkıca;sessiz=sessizce;saygılı=saygıyla;kibirli=kibirle;şüpheci=şüpheyle;kederli=kederle;telaşlı=telaşla;
-samimi=içtenlikle;içten=içtenlikle;umursamaz=umursamazca;hevesli=hevesle;azimli=azimle;keyifli=keyifle;
+içten=içtenlikle;umursamaz=umursamazca;hevesli=hevesle;azimli=azimle;
 acımasız=acımasızca;istekli=istekle;kolay=kolayca;alaycı=alayla;memnun=memnuniyetle;gururlu=gururla;
 hüzünlü=hüzünle;meraklı=merakla;heyecanlı=heyecanla;kibar=kibarca;yavaş=yavaşça;sabırlı=sabırla;
 sabırsız=sabırsızlıkla;umutlu=umutla;umutsuz=umutsuzca;cesur=cesurca;kurnaz=kurnazca;sinsi=sinsice;gizli=gizlice;
@@ -168,16 +168,29 @@ düşünceli=düşünceli düşünceli;mahcup=mahcup mahcup;üzgün=üzgün üzg
 # Karşılığı eyleme bağlı olanlar: yalnızca hemen arkasından bu köklerden biri gelirse.
 _ZARF_EYLEM = {"acı": ("acı acı", ("gül",)), "boş": ("boş boş", ("bak",)), "soğuk": ("soğuk soğuk", ("bak", "gül")),
                "derin": ("derin derin", ("iç", "nefes", "düşün")), "ciddi": ("ciddi ciddi", ("bak", "konuş", "dinle"))}
-_ZARF_DEGIL = {"sıkı": ("çalış",)}     # "sıkı çalıştı"
-_DERECE = frozenset("daha çok oldukça epey epeyce biraz pek gayet hayli en derece kadar öyle böyle böylesine öylesine "
-                    "fazla fazlasıyla aşırı inanılmaz denli şöyle hafif yarı az tamamen hiç bir son".split())
+# Bu eylemlerle o zarf kullanılmaz: "sıkı çalıştı", "ağır zehirlenmiş", "dikkatle baktı".
+_ZARF_DEGIL = {"sıkı": ("çalış", "denet", "kontrol", "koru"), "şiddetli": ("zehir", "hasta", "yara", "kus"), "net": ("bak",)}
+# "ağzı açık bir şekilde", "yüzü ifadesiz bir şekilde": sıfat eylemi değil o adı niteliyor.
+_AD_SIFAT = re.compile(r"^(?:ağ[ız]|göz|yüz|surat|ses|baş|kafa|kaş|dudak|diş|el|kol|omu|sırt|bacak|ayak|saç|beden|vücu|ifade|"
+                       r"bakış|zih|kalb|yüreğ|yaka)(?![a-zçğıöşü]*n[ıiuü]$)[a-zçğıöşü]*[ıiuü]$")
+_ACIK_AD = re.compile(r"^(?:kap[ıa]|pencere|ön|kapak|kapağ)")
+# Sıfatı niteleyen sözcükler: "gerçekten üzgün bir şekilde" → "gerçekten üzgün üzgün" olmaz.
+_DERECE = frozenset("daha çok oldukça epey epeyce biraz birazcık azıcık pek gayet hayli en derece kadar öyle böyle "
+                    "böylesine öylesine fazla fazlasıyla aşırı inanılmaz denli şöyle hafif hafifçe yarı az tamamen hiç "
+                    "bir son gerçekten açıkça belirgin nispeten görece yeterince iyice giderek gittikçe olabildiğince "
+                    "olduğunca geldiğince alışılmadık beklenmedik şaşırtıcı tuhaf garip derecede neredeyse adeta âdeta".split())
 _SEKILDE = re.compile(rf"(?<![{_L}’'])([{_L}]+) bir (?:şekilde|biçimde)(?![{_L}’'])")
-_SIFAT = re.compile(r"(?:l[ıiuü]|s[ıiuü]z|g[ıiuü]n|k[ıiuü]n|[cç][ıiuü])$")
-# Virgülden önce bunlar varsa yeni bir öbek başlıyordur ("Sonra, sakin…", "Kalkıp, sakin…"); başka her
-# durumda virgül iki sıfatı bağlıyor olabilir ("Kısa, net bir şekilde").
-_OBEK_SONU = re.compile(r"(?:^(?:sonra|ardından|derken|sonunda|nihayet|önce|şimdi|yine|üzerine|zaman)|[ıiuü]p|[ae]r[ae]k|"
-                        r"[ıiuü]nc[ae]|ken|[dt][ıiuü]|m[ıiuü]ş|yor)$")
+# Virgülden ya da bağlaçtan önceki sözcük sıfatsa iki sıfat aynı zarfa bağlıdır: "Kısa, net bir şekilde",
+# "eksiksiz ve ayrıntılı bir şekilde". Ad ya da eylemse değildir: "Mina, sakin bir şekilde", "Oturdu ve sakin…".
+_SIFAT_EKI = re.compile(r"(?:l[ıiuü]|s[ıiuü]z|g[ıiuü]n|k[ıiuü]n|k[aâ]r|[iı]k|[ae]l|if|c[iı])$")
+_YALIN_SIFAT = frozenset("kısa uzun kuru sade düz tok sıcak yumuşak hafif ağır tatlı küçük büyük ince kalın alçak yüksek "
+                         "güzel tiz boğuk pes yarım ufak basit resmi resmî donuk soluk monoton ani yeni genç loş sönük kaba "
+                         "zayıf temiz canlı keskin parlak düzgün kesin belirgin sabit".split())
 _ONCEKI = re.compile(rf"([{_L}]+)(,?)[ \t]+$")
+
+
+def _is_adjective(word: str) -> bool:
+    return word in _ZARF or word in _ZARF_EYLEM or word in _YALIN_SIFAT or bool(_SIFAT_EKI.search(word))
 
 
 def _adverb_for(adjective: str, before: str, after: str):
@@ -194,16 +207,14 @@ def _adverb_for(adjective: str, before: str, after: str):
             return None
     m = _ONCEKI.search(before)
     previous = _lower(m.group(1)) if m else ""
-    if previous in _DERECE and not m.group(2):
+    if m and not m.group(2) and (previous in _DERECE or previous in _ZARF or previous in _ZARF_EYLEM
+                                 or _AD_SIFAT.match(previous) or (adjective == "açık" and _ACIK_AD.match(previous))):
         return None
     if m and m.group(2):
-        return zarf if _OBEK_SONU.search(previous) else None
-    if previous in ("ve", "ama", "fakat", "veya", "hem", "ne"):
-        # "sakin ve nazik bir şekilde": iki sıfat aynı zarfa bağlı.
+        return None if _is_adjective(previous) else zarf
+    if previous in ("ve", "ama", "fakat", "ancak", "veya", "hem", "ne"):
         m2 = _ONCEKI.search(before[:m.start()])
-        other = _lower(m2.group(1)) if m2 else ""
-        if other in _ZARF or other in _ZARF_EYLEM or _SIFAT.search(other):
-            return None
+        return None if m2 and _is_adjective(_lower(m2.group(1))) else zarf
     return zarf
 
 

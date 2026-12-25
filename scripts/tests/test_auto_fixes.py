@@ -102,6 +102,10 @@ class AdverbTest(unittest.TestCase):
             ("“Bunu açık bir biçimde söyle,” dedi.", "“Bunu açıkça söyle,” dedi."),
             ("Oturdu ve sakin bir şekilde bekledi.", "Oturdu ve sakince bekledi."),
             ("Sonra, nazik bir şekilde eğildi.", "Sonra, nazikçe eğildi."),
+            ("Ama sakin bir şekilde bekledi.", "Ama sakince bekledi."),
+            ("Mina, tedirgin bir şekilde ona baktı.", "Mina, tedirginlikle ona baktı."),
+            ("“Nasıl?” diye sordu Rıza, şaşkın bir şekilde.", "“Nasıl?” diye sordu Rıza, şaşkınlıkla."),
+            ("Kafasını gürültülü bir şekilde kaşıdı.", "Kafasını gürültüyle kaşıdı."),
         ]:
             self.assertEqual(self.fix(tr), (want, 1), tr)
 
@@ -116,14 +120,18 @@ class AdverbTest(unittest.TestCase):
         for tr in ["Çok sakin bir şekilde oturdu.", "Olabildiğince açık ve sakin bir şekilde anlattı.",
                    "Kısa, net bir şekilde yanıtladı.", "Son derece nazik bir şekilde eğildi.", "Bir şekilde kurtuldu.",
                    "Ama bir şekilde anlamıştı.", "Tuhaf bir şekilde sessizdi.", "Belirgin bir şekilde yoruldu.",
-                   "Selin sakin, bir şekilde başaracak.", "Kararlı ama sakin bir şekilde konuştu."]:
+                   "Selin sakin, bir şekilde başaracak.", "Kararlı ama sakin bir şekilde konuştu.",
+                   "Kısa ama açık bir şekilde anlattı.", "Gerçekten üzgün bir şekilde gülümsedi.",
+                   "Şiddetli bir şekilde zehirlenmiş.", "Ağızları açık bir şekilde ona baktılar.",
+                   "Kapı açık bir şekilde duruyordu.", "Yüzü ifadesiz bir şekilde oturdu.",
+                   "Neredeyse mahcup bir şekilde güldü.", "Boş dalgın bir şekilde oturuyordu."]:
             self.assertEqual(self.fix(tr), (tr, 0), tr)
 
     def test_her_karsilik_duzgun(self):
         for adjective, zarf in af._ZARF.items():
             self.assertRegex(adjective, r"^[a-zçğıöşüâ]+$")
             self.assertRegex(zarf, r"^[a-zçğıöşüâ]+( [a-zçğıöşüâ]+)?$")
-            self.assertEqual(self.fix(f"Selin {adjective} bir şekilde baktı."), (f"Selin {zarf} baktı.", 1))
+            self.assertEqual(self.fix(f"Selin {adjective} bir şekilde davrandı."), (f"Selin {zarf} davrandı.", 1))
 
 
 class ApparentlyTest(unittest.TestCase):
