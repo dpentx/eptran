@@ -51,6 +51,7 @@
     {"pattern": "freckles", "match": "(?i)\\bfreckle", "avoid": "benek", "bad": "\\bbenek", "correct": "çil; freckled = çilli"},
     {"pattern": "goldfish", "match": "(?i)\\bgoldfish", "avoid": "altın balık", "bad": "altın balı", "correct": "japon balığı"},
     {"pattern": "persimmon", "match": "(?i)\\bpersimmon", "avoid": "erik (plum)", "bad": "\\berik", "correct": "trabzon hurması"},
-    {"pattern": "noodles", "match": "(?i)\\bnoodle", "avoid": "noodle", "bad": "noodle", "correct": "erişte"}
+    {"pattern": "noodles", "match": "(?i)\\bnoodle", "avoid": "noodle", "bad": "noodle", "correct": "erişte"},
+    {"pattern": "it's not that he can't …", "match": "\\b[Ii]t(?:'s| is| was)(?: just| simply)? not that (?!\\w+[.,!?]|kind|sort|much|far|easy|simple|old|bad|big|hard|rare|strange|surprising|unusual|unpleasant)\\w|\\b[Ii]t (?:wasn|isn)'t that (?!\\w+[.,!?]|kind|sort|much|far|easy|simple|old|bad|big|hard|rare|strange|surprising|unusual|unpleasant)\\w", "avoid": "yapamaz, bu değil", "correct": "…-diğinden/-madığından değil (\"Yapamadığından değil\")"}
   ]
 }

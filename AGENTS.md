@@ -245,10 +245,11 @@ yeni bir dersi bulunca buraya ekle.
   "shook her head" → "başını salladı" (Türkçede EVET; yedi ciltte 89 paragrafın 80'i) ve koşul eki zaten
   duran "eğer". Yeni kural eklemeden önce kaynak ↔ ham çeviri çiftlerinde say: kaç yerde, kaçı yanlış.
   Yayımlı ciltlere baş sallama düzeltmesi `library-normalize.yml` ile gider.
-- Kalite ölçümü: `eval/` (altın set şu an boş). Prompt/model değiştirmeden önce ölç. Kotasız karşılaştırma:
-  `python scripts/style_report.py <bölüm klasörü>...` (çeviri kalıpları; library ya da `output/` klasörü).
-  Çeviri isteminin 9. kuralı bu beş kalıp için (Aralık 2026, istemde ~+90 token); etkisi knh-04'ten
-  itibaren PR raporunda ve bu komutta görülür, knh-3 (eski istem) 4,0.
+- Kalite ölçümü: `eval/` (özgün 10 sahnelik altın set; `eval.yml`, kota çeviriyle ortak, anahtarlar doluysa
+  bekler). Prompt/model değiştirmeden önce ölç. Kotasız karşılaştırma: `python scripts/style_report.py <bölüm
+  klasörü>...` (çeviri kalıpları; library ya da `output/` klasörü). Aralık 2026'da ölçüldü: "kalıpları
+  kopyalama" kuralı (knh-3 4,00 → knh-04 3,92) ve örnek çeviriler (19,7 → 17,5, 4 sahne) üslubu
+  değiştirmiyor; ikisi de istemde yok. Üslup için isteme satır ekleme, sonradan hedefli düzelt.
 
 ## 4. İlgili repolar ve Vercel projeleri
 
