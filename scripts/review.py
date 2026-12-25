@@ -21,7 +21,7 @@ zaten ucuz: sadece gerçek bir İngilizce kalıntı bulursa LLM çağırıyor.
 import os
 import time
 
-from lib import boilerplate, groq_client as gc, memory as mem, review_fix
+from lib import auto_fixes, boilerplate, groq_client as gc, memory as mem, review_fix
 from lib import qa_mode
 from lib.git_utils import read_status, write_status, is_stale_running, trigger_workflow, current_branch
 from lib import dictionary
@@ -221,6 +221,14 @@ def main():
         if os.path.exists(fp) and os.path.getsize(fp) == 0:
             os.remove(fp)
             print(f"  Boş dosya silindi: {fname}")
+
+    # Kotasız düzeltmeler (lib/auto_fixes.py). Çeviri sırasında da uygulanıyor; burada bir kez daha:
+    # düzeltme eklenmeden önce çevrilmiş bölümler ve yukarıdaki LLM düzeltmelerinin yazdıkları için.
+    try:
+        fixed = auto_fixes.fix_book(book_slug, output_dir)
+        print(f"Kodla düzeltildi: {auto_fixes.describe(fixed) or 'bir şey yok'}.")
+    except Exception as e:
+        print(f"Uyarı: kotasız düzeltmeler uygulanamadı ({e}); review sürüyor.")
 
     status.update({"review_status": "completed", "review_current": ""})
     write_status(status, "review: completed")

@@ -379,19 +379,25 @@ def _en_body(chapter: dict) -> str:
     return text
 
 
+def source_chapters(slug: str, originals_dir: str = "input/.originals") -> list:
+    """Kitabın İngilizce bölümleri [{"title", "text"}]; n. eleman n+1 numaralı bölümdür. Kaynak yoksa []."""
+    src = next((os.path.join(originals_dir, slug + ext) for ext in (".epub", ".pdf")
+                if os.path.exists(os.path.join(originals_dir, slug + ext))), None)
+    if not src:
+        return []
+    import translate   # ağır bağımlılıklar (ebooklib, fitz) yalnızca gerektiğinde
+    if src.endswith(".epub"):
+        return translate.extract_epub(src)[0]
+    return translate.extract_pdf(src, slug)[0]
+
+
 def section(slug: str, tr_chapters: list, originals_dir: str = "input/.originals") -> str:
     """Tutarlılık raporuna eklenecek bölüm; kaynak yoksa boş dizgi.
     tr_chapters: consistency_report._read_chapters biçimi [(no, başlık, metin)]."""
     from lib import boilerplate
-    src = next((os.path.join(originals_dir, slug + ext) for ext in (".epub", ".pdf")
-                if os.path.exists(os.path.join(originals_dir, slug + ext))), None)
-    if not src:
+    en_chapters = source_chapters(slug, originals_dir)
+    if not en_chapters:
         return ""
-    import translate   # ağır bağımlılıklar (ebooklib, fitz) yalnızca gerektiğinde
-    if src.endswith(".epub"):
-        en_chapters = translate.extract_epub(src)[0]
-    else:
-        en_chapters = translate.extract_pdf(src, slug)[0]
     pairs = []
     for no, _title, text in tr_chapters:
         if not 1 <= no <= len(en_chapters):
@@ -400,4 +406,6 @@ def section(slug: str, tr_chapters: list, originals_dir: str = "input/.originals
         if boilerplate.is_boilerplate_title(chapter.get("title") or ""):
             continue   # çevirmen notu, telif sayfası vb.: kasıtlı farklar içerir
         pairs.append((no, _en_body(chapter), _tr_body(text)))
-    return render(compare_book(pairs), len(pairs))
+    from lib import trap_check
+    parts = [render(compare_book(pairs), len(pairs)), trap_check.render(trap_check.count(pairs))]
+    return "\n\n".join(p for p in parts if p)
