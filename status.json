@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 21,
   "completed": 13,
-  "current_chapter": "Chapter 11: Bandits",
+  "current_chapter": "Chapter 12: Problems Accumulate",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -431,6 +431,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T16:53:11.628344+00:00",
+  "updated_at": "2026-12-25T16:54:10.302955+00:00",
   "library_series": "kusuriya"
 }
