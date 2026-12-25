@@ -1,0 +1,62 @@
+In this case the solution turned out to be one of “less is more.” Because Jinshi speaks of 
+triumphing
+ (
+katsu
+, here conjugated in the 
+-tai
+ form showing a desire, means 
+to win
+ or 
+to achieve victory
+), we figured the notion of an opposing person or force was already implied. Rather than restrict ourselves to a translation for 
+aite
+ that made that explicit, such as 
+opponent
+, we simply went with 
+someone I wish to triumph over
+ and let the verb do the heavy lifting. Throughout the rest of the passage, we wrote around the need for any pronouns (“this person”
+...
+ “I’m supposed to be the superior”) so there wouldn’t be anything to tip Basen off that Jinshi might not have a male 
+aite
+ in mind.
+
+III.
+
+Basen looked puzzled for a second, but then he said, “Ah!” as if it all made sense to him. “You lost, sir? Ahh, so that’s what you mean... A sparring partner, sir? What a boor they must be!”
+
+He could be perceptive at the most surprising moments. Perhaps it would sound insulting to suggest Jinshi was startled to realize Basen even knew what it really meant to be rivals in love. But that Rikuson—that was his name, right?—he might look like just another pretty face, but he wasn’t to be underestimated. He was a direct subordinate of the strategist, Lakan—but he wasn’t the one Jinshi was worried about.
+
+The conversation isn’t over, though: the wordplay becomes even more complex in a virtuosic third segment which leaves the reader snickering delightedly and the beleaguered translation team digging ever deeper for a solution. In the final “phase” of the talk (starting with “Ahh, so that’s what you mean”), the word at issue is saya-ate .
+
+Saya-ate
+ literally means 
+a bumping of scabbards
+; the term ostensibly originated from the time when two samurai might get into an argument because the ends of their swords’ scabbards bumped against each other. From this background, the word came to mean 
+an argument over something trivial
+, and our reading is that Basen comes up with the expression because Jinshi has just mentioned a fight over “something minor” (
+sasai na koto
+).
+
+However, nowadays the main meaning of 
+saya-ate 
+is actually 
+a romantic rival
+, and this is the sense in which Jinshi seems to take it. He’s impressed that Basen even knows the meaning of the word, but it so happens they each have a different meaning in mind. Obviously, to translate 
+saya-ate 
+as something like 
+romantic rival
+ in Basen’s line would be incorrect, because that’s not what he means by it and anyway, it would undermine the confusion and the humor of the moment.
+
+Partly by association with the martial-ish language of the immediately preceding part of the conversation, we went with a sparring partner , as the expression could refer to anything from a literal partner for engaging in physical combat practice to a lover with whom you have a tiff.
+
+It’s this sustained series of misunderstandings that leads to the two men’s differing ideas of what Basen is offering when he suggests he might be able to “help” Jinshi. The entire scene builds to and pays off in that comedic moment, so a successful translation needs to set up how Jinshi and Basen talk past each other in the same way as the original. As you can see from this discussion, there is often a way to conjure an equivalent experience in the target language through the careful consideration of synonyms, but it’s also necessary to pay attention to the larger flow of the text.
+
+Speaking of the larger flow of the text, because this is The Apothecary Diaries , the author isn’t content to let this string of jokes lie at the end of the prologue. Later, when Basen and Maomao encounter each other in Chapter 1, Basen remarks that Jinshi has been acting strangely and asks if she’s aware if he’s engaged in any kind of shoubu-goto . Literally meaning competition , this word is often synonymous with gambling ( kakegoto ). However, some J>J dictionaries define it as “events involving winning and losing,” and it seemed likely to us that his line is a reference to the prologue—that is, he’s wondering if Maomao knows anything about this mysterious aite with whom Jinshi is (in Basen’s understanding) locked in battle. Our final translation for this line, “Have you heard about him...I don’t know. Being under pressure from anybody?” takes a somewhat broad approach to the pun, but we thought this gave the widest latitude for interpretation.
+
+IV.
+
+Just so we don’t leave you with the impression that every pun in J>E translation is a riddle box that takes endless thought and discussion to unpack, let me highlight a joke that occurs in Chapter 2. When the uncle of the “floating bride” wades into the lake and grabs a fish, we have him saying: “Gorgeous! I love it! I wish this were snapper, but I won’t carp about it!” In the Japanese, the line is: “ Medetai, medetai. Kore ga tai de nai no ga zan’nen da. ” Literally, “What a happy occasion, what a joyous occasion. It’s a real shame this isn’t red snapper [ tai ].” It’s a dad-joke-level pun that plays the Japanese word for “red snapper” off the last couple syllables of medetai (lit. joyous , an expression of approval and happiness). In English, “to carp about something” means to complain about it ... and there are carp in the lake. This was a joke that practically wrote itself. Granted, correspondences that close are few and far between—but they do exist, and you accept them with a grateful heart when you get them.
+
+With these examples from both ends of the difficulty scale, you can see that translating humor, even language-based humor, can be difficult but is by no means impossible. Admittedly, when you’re on a tight deadline and you find yourself banging your head against this kind of passage, there can be a temptation to exclaim, “Really, Author- san ?! Must you?” But when you do come up with an effective solution to this kind of puzzle, it’s one of the real joys of translation. Hopefully, you can at least figure out something functional, and if you’re thoughtful, careful, and a little bit lucky, you might even produce something elegant enough to make a target-language reader laugh just like a reader of the original. It’s those sublime moments, when a reader who doesn’t speak the original language is able to enjoy what the author is doing in a way comparable to a reader of the source text, that translators aspire to; those are the moments that foster real pleasure and real understanding.
+
+We hope you enjoyed this survey of one of the most frustrating and most rewarding elements of translation. Thanks for joining us—have fun, read widely, and we’ll see you in the next volume!
