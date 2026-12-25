@@ -5,7 +5,7 @@
   "branch": "book/knh-04",
   "source_type": "epub",
   "total": 26,
-  "completed": 18,
+  "completed": 19,
   "current_chapter": "Chapter 18: Feifa",
   "started_at": "2026-12-24T15:30:53.199185+00:00",
   "queue_mode": true,
@@ -178,6 +178,6 @@
       "shio-karai": "tuzlu-acı"
     }
   },
-  "updated_at": "2026-12-25T00:05:32.060317+00:00",
+  "updated_at": "2026-12-25T00:05:39.328707+00:00",
   "library_series": "kusuriya"
 }
