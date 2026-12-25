@@ -381,7 +381,7 @@ def _expected_output_tokens(source_text: str) -> int:
     akıl yürütmeyle boş döndü) kayıp sabit 3.500 yerine bu kadar olur; tahmin tutmazsa gc.call tam
     payla bir kez daha dener."""
     approx_source_tokens = len(source_text or "") / 4.2
-    return int(min(3500, max(1024, approx_source_tokens * 2.0 + 300)))
+    return int(min(3500, approx_source_tokens * 2.0 + 300))
 
 
 def translate_chapter(chapter: dict, clients: list, key_index: list,
