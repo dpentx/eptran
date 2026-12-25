@@ -30,10 +30,11 @@ PITFALLS_FILE = "common_pitfalls.json"
 
 
 def _load_entries() -> list:
-    if not os.path.exists(PITFALLS_FILE):
+    path = fewshot.main_file(PITFALLS_FILE)
+    if not os.path.exists(path):
         return []
     try:
-        with open(PITFALLS_FILE, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except (json.JSONDecodeError, OSError):
         return []
@@ -109,12 +110,12 @@ def _build_pitfalls_block(source_text: str | None = None) -> str:
     return "\n".join(lines)
 
 
-def build_context(source_text: str | None = None) -> str:
+def build_context(source_text: str | None = None, examples: bool = False) -> str:
     """
-    common_pitfalls.json'daki genel tuzakları (ve varsa fewshot.json'daki
-    örnek çevirileri), sistem prompt'una eklenecek okunabilir bir blok
-    olarak döner. İkisi de yoksa/boşsa "" döner (çağıran taraf zaten
-    falsy kontrolü yapıyor). source_text verilirse tuzaklar o metne göre süzülür.
+    common_pitfalls.json'daki genel tuzakları, sistem prompt'una eklenecek okunabilir bir blok olarak
+    döner; examples=True ise fewshot.json'daki örnek çeviriler de eklenir (yalnızca çeviri çağrısında:
+    gözden geçirme üslup değil hata arar, örnekler orada boşuna kota yer). İkisi de yoksa/boşsa ""
+    döner (çağıran taraf zaten falsy kontrolü yapıyor). source_text verilirse tuzaklar süzülür.
     """
-    blocks = [b for b in (_build_pitfalls_block(source_text), fewshot.build_context()) if b]
+    blocks = [b for b in (_build_pitfalls_block(source_text), fewshot.build_context() if examples else "") if b]
     return "\n\n".join(blocks)
