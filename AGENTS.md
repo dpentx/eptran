@@ -234,6 +234,9 @@ yeni bir dersi bulunca buraya ekle.
     `openai/gpt-oss-120b`) gözden geçirmeyi başka bir modele taşır: Groq'ta paylar model başına, yani
     çevirinin günlük payından yemez; o model için ayrı istemci listesi kullanılır (kilitler listeye
     bağlı). gpt-oss akıl yürütmeyi kapatamaz: "low" ve daha geniş pay (`REVIEW_MAX_OUT_REASONING`).
+    Sonuç (25 Aralık 2026): `openai/gpt-oss-120b` ikinci göz olarak bir gün kuru çalıştı, sonra kapatıldı
+    (`REFINE=0`). knh-04'te 114 önerisinin yeri bulunan 69'undan 4'ü sonradan okunup düzeltilen metinle aynı,
+    19'u metni ona yaklaştırıyor, 23'ü uzaklaştırıyor, 18'inde o cümle hiç değişmemiş, 5'inde fark yok.
     Yeni bir gözden geçirme modelini önce `dry` ile birkaç parçada izle, sonra uygula.
   - Bölüm başında yeni ad taraması (`memory.learn_new_names`). Adaylar LLM'siz bulunur
     (`ner.candidate_names`): büyük harfli, metinde hiç küçük harfle geçmeyen, sözlükte olmayan
