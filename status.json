@@ -5,7 +5,7 @@
   "branch": "book/knh-5",
   "source_type": "epub",
   "total": 21,
-  "completed": 11,
+  "completed": 12,
   "current_chapter": "Chapter 10: Hemp and Folk Religion",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
@@ -431,6 +431,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T16:51:35.598587+00:00",
+  "updated_at": "2026-12-25T16:51:41.728838+00:00",
   "library_series": "kusuriya"
 }
