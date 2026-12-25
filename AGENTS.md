@@ -83,6 +83,11 @@ yeni bir dersi bulunca buraya ekle.
   parça art arda 4 kez düşerse kuyruk durur, ntfy haber verir ve dürtme işleri o kitabı başlatmaz
   (`lib/queue_state.py`, status.json → `takilan_parca`). GitHub saatlik cron'un çoğunu hiç
   çalıştırmayabiliyor (Aralık 2026: 18 saatte 2 kez); zinciri cron'a bırakan bir çıkış yolu ekleme.
+  İşçi hata ya da zaman aşımıyla biterse `notify-failures.yml`'in `restart` işi zinciri hemen yeniden
+  başlatır (`queue_nudge.py --after-run`); elle iptal edilen (15 dk'dan kısa) ve üst üste üç kez düşen
+  koşuda beklemeye bırakır. Depoyu indiren her iş akışında `GIT_HTTP_LOW_SPEED_*` durur: GitHub'ın takılan
+  aktarımı bir dakikada kesilip yeniden denensin (25 Aralık 2026'da iki koşu checkout'ta 20 dk bekleyip
+  iptal oldu, çeviri saatlerce durdu).
   Kitap düzeyi review (`review.py`) da anahtarlar kilitliyken 15 dk'ya kadar iş içinde bekler; daha
   uzun kilitte `review_status` "paused" olur ve `queue-retry.yml` (`workflow=review.yml`) kilit
   açılınca review'u kaldığı dosyadan sürdürür (eskiden 6 saatlik taramayı bekliyor, sıradaki kitap
