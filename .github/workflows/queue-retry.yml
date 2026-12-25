@@ -69,5 +69,13 @@ jobs:
             queue-worker.yml|review.yml) ;;
             *) echo "::error::Geçersiz iş akışı: $WORKFLOW"; exit 1 ;;
           esac
-          gh workflow run "$WORKFLOW" -R "$GITHUB_REPOSITORY" -f branch="$BRANCH"
-          echo "$WORKFLOW tetiklendi: $BRANCH"
+          # Tetikleme bir kez düşerse zincir kopar; GitHub'ın anlık hatalarına karşı birkaç kez denenir.
+          for bekle in 0 10 30 90; do
+            sleep "$bekle"
+            if gh workflow run "$WORKFLOW" -R "$GITHUB_REPOSITORY" -f branch="$BRANCH"; then
+              echo "$WORKFLOW tetiklendi: $BRANCH"
+              exit 0
+            fi
+          done
+          echo "::error::$WORKFLOW tetiklenemedi: $BRANCH"
+          exit 1
