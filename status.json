@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 21,
   "completed": 19,
-  "current_chapter": "Epilogue",
+  "current_chapter": "Bonus Translator’s Notes",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -431,10 +431,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T18:33:31.004792+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 19,
-    "baslik": "Epilogue"
-  }
+  "updated_at": "2026-12-25T18:39:11.159021+00:00",
+  "library_series": "kusuriya"
 }
