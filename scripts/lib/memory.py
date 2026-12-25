@@ -46,6 +46,7 @@ Kurallar:
 - Ünlem, ses yansıması, sıradan sözcük, cümle başı zarf gibi özel isim olmayanları DÖNDÜRME.
 - Hiçbiri özel isim değilse: {"characters": {}, "terms": {}}"""
 
+SUMMARY_OUT = 400  # 1-2 cümle; sığmazsa gc.call payı kendisi büyütür
 _SUMMARY_SYSTEM = (
     "Sana verilen Türkçe çeviri metninin 1-2 cümlelik özetini yaz. "
     "Önemli olayları ve karakterleri belirt. "
@@ -166,7 +167,7 @@ def learn_new_names(memory: dict, source_text: str, clients: list, key_index: li
         return memory, set()
     lines = "\n".join(f"- {word}: «{sentence}»" for word, sentence in candidates.items())
     print(f"  Sözlükte olmayan {len(candidates)} aday: {', '.join(list(candidates)[:12])}")
-    raw = gc.call(clients, key_index, _LEARN_SYSTEM, lines, temperature=0.1, max_out=1024)
+    raw = gc.call(clients, key_index, _LEARN_SYSTEM, lines, temperature=0.1, max_out=gc.SMALL_OUT)
     time.sleep(1)
     if not raw:
         print("  Yeni ad yanıtı alınamadı, hafıza olduğu gibi.")
@@ -196,7 +197,7 @@ def add_summary(memory: dict, chapter_title: str, translated_text: str,
         return memory
 
     summary = gc.call(clients, key_index, _SUMMARY_SYSTEM, cleaned_sample, temperature=0.1,
-                      max_out=1024)
+                      max_out=SUMMARY_OUT)
     time.sleep(1)
     if not summary:
         print(f"  Özet alınamadı (model boş yanıt döndürdü): {chapter_title[:60]}")
