@@ -231,6 +231,10 @@ yeni bir dersi bulunca buraya ekle.
     çeviriden ÖNCE hafızaya girer. Eski bölüm başı NER ve bölüm sonu hafıza güncellemesi kaldırıldı
     (knh-3'ün 14-22. bölümlerinde ~57K → ~4K token). Küçük harfli yeni terimler ("wet nurse" gibi)
     artık kendiliğinden eklenmez; gerekiyorsa seri dosyasına elle eklenir.
+- Kitap PR'larında `status.json` ve `dictionary/learned_words.json` her seferinde çakışır (iki taraf da
+  değiştirir). `scripts/book_pr_sync.py` çözer: ilki kitabınki, ikincisi birleşim (main kazanır). PR açılmadan
+  önce convert.yml'de, main ilerleyince `book-pr-sync.yml`'de çalışır. Elle çözme; başka bir dosyada çakışma
+  varsa iş kırmızı olur, o zaman bak.
 - Kitap dalında çalışan iş akışları `scripts`, `series`, `fewshot.json`, `common_pitfalls.json` ve
   `requirements.txt`'yi main'den alır; seri dosyası `EPTRAN_SERIES_DIR` ile okunur
   (`lib/series.series_dir`), iki JSON onun yanından (`lib/fewshot.main_file`). Yeni bir dal iş akışı
