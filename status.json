@@ -5,7 +5,7 @@
   "branch": "book/knh-5",
   "source_type": "epub",
   "total": 21,
-  "completed": 9,
+  "completed": 10,
   "current_chapter": "Chapter 8: Proficiencies",
   "started_at": "2026-12-25T05:37:07.291784+00:00",
   "queue_mode": true,
@@ -181,6 +181,6 @@
   },
   "source_name": "knh-05",
   "intake": "gemini",
-  "updated_at": "2026-12-25T10:51:52.024102+00:00",
+  "updated_at": "2026-12-25T10:51:57.506180+00:00",
   "library_series": "kusuriya"
 }
