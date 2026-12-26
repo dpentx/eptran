@@ -5,7 +5,7 @@
   "branch": "book/knh-7",
   "source_type": "epub",
   "total": 27,
-  "completed": 19,
+  "completed": 20,
   "current_chapter": "Chapter 18: A Man and a Woman Play the Game",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
@@ -509,6 +509,6 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T20:15:23.134063+00:00",
+  "updated_at": "2026-12-26T20:15:30.066213+00:00",
   "library_series": "kusuriya"
 }
