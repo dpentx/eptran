@@ -481,10 +481,10 @@
   },
   "source_name": "knh-06",
   "intake": "gemini",
-  "updated_at": "2026-12-26T10:59:09.656594+00:00",
+  "updated_at": "2026-12-26T10:59:37.480690+00:00",
   "library_series": "kusuriya",
   "review_status": "running",
   "review_total": 21,
-  "review_completed": 15,
-  "review_current": "015_knh-6.txt"
+  "review_completed": 16,
+  "review_current": "016_knh-6.txt"
 }
