@@ -3594,6 +3594,7 @@
   "gendarme": true,
   "genel": false,
   "genelev": false,
+  "genelevdi": false,
   "genelevin": false,
   "genellikle": false,
   "general": true,
