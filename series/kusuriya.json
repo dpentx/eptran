@@ -102,7 +102,11 @@
     "Haku-u": "Haku-u",
     "Koku-u": "Koku-u",
     "Tamamo": "Tamamo",
-    "Freckles": "Çilli"
+    "Freckles": "Çilli",
+    "Uryuu": "Uryuu",
+    "Shaoh": "Shaoh",
+    "Hokuaren": "Hokuaren",
+    "Sei-i-shuu": "Sei-i-shuu"
   },
   "terms": {
     "Red Plum Village": "Kızıl Erik Köyü",
@@ -365,7 +369,16 @@
     "Grand Commandant": "Büyük Komutan",
     "monocle": "tek gözlük",
     "consort": "eş",
-    "consorts": "eşler"
+    "consorts": "eşler",
+    "Mr. Owner": "Sahip Bey",
+    "locust": "çekirge",
+    "locusts": "çekirgeler",
+    "grasshopper": "göçmen çekirge",
+    "grasshoppers": "göçmen çekirgeler",
+    "apothecary shop": "ilaç dükkânı",
+    "White Lady": "Beyaz Hanım",
+    "Auntie Quack": "Şarlatan Teyze",
+    "moon spirit": "Ay Ruhu"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -401,7 +414,9 @@
     "Maomao bir eşe doğrudan seslenirken 'hanımım' der ('Hanımefendi' yazılmaz); adıyla anarken 'X Hanım' yazılır. Jinshi bir eşe 'hanımefendi' (küçük harfle) diye seslenir.",
     "Yıkanma yerleri: ortak 'bathhouse' ya da 'baths' = 'hamam', içindeki büyük ortak havuz = 'havuz', kişiye ait yıkanma yeri = 'banyo'. Tütün içilen 'pipe' = 'pipo' ('nargile' değil).",
     "Li ülkenin adıdır ('Li'de', 'Li'nin'); 'Li hanedanı' yazılmaz.",
-    "Suirei, Loulan'ın baba bir ablasıdır; Loulan ona 'ablacığım' der ('kız kardeşim' değil)."
+    "Suirei, Loulan'ın baba bir ablasıdır; Loulan ona 'ablacığım' der ('kız kardeşim' değil).",
+    "Akrabalık yönüne dikkat: 'half-sister' / 'half-brother' = 'baba bir abla/kardeş' (ya da 'ana bir'); 'üvey' yalnızca 'step-' için (üvey anne). 'adopted into the household' / damat olarak aileye alınan = 'içgüveysi'. 'the quack's brother-in-law' (şarlatanın kız kardeşinin kocası) anlatıda 'şarlatan doktorun eniştesi'dir; kocası ona doğrudan seslenirken 'kayınbirader' der.",
+    "'guard' / 'bodyguard' = 'muhafız' ya da 'koruma' ('gardiyan' yalnızca hapishane bekçisidir). Konakta ve sarayda yemek dağıtan 'server' = 'hizmetkâr' ('garson' yalnızca lokanta ve meyhanede)."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -1043,6 +1058,34 @@
       "kime": "Haku-u",
       "bicim": "sen",
       "not": "abla"
+    },
+    {
+      "kim": "Basen",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Rikuson",
+      "bicim": "siz",
+      "not": "Rikuson Efendi"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Lishu",
+      "bicim": "siz",
+      "not": "hanımım"
+    },
+    {
+      "kim": "Basen",
+      "kime": "Lishu",
+      "bicim": "siz",
+      "not": "hanımefendi"
+    },
+    {
+      "kim": "Uryuu",
+      "kime": "Maomao",
+      "bicim": "sen"
     }
   ]
 }
