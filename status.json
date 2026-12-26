@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 27,
   "completed": 4,
-  "current_chapter": "Chapter 2: Harassment",
+  "current_chapter": "Chapter 3: Medical Assistant",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -481,10 +481,6 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T12:59:49.923566+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 4,
-    "baslik": "Chapter 2: Harassment"
-  }
+  "updated_at": "2026-12-26T13:11:15.458289+00:00",
+  "library_series": "kusuriya"
 }
