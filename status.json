@@ -5,7 +5,7 @@
   "branch": "book/knh-7",
   "source_type": "epub",
   "total": 27,
-  "completed": 17,
+  "completed": 18,
   "current_chapter": "Chapter 16: The Dinner",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
@@ -509,6 +509,6 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T19:32:41.913050+00:00",
+  "updated_at": "2026-12-26T19:33:32.857535+00:00",
   "library_series": "kusuriya"
 }
