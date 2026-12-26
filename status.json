@@ -5,7 +5,7 @@
   "branch": "book/knh-7",
   "source_type": "epub",
   "total": 27,
-  "completed": 9,
+  "completed": 10,
   "current_chapter": "Chapter 8: The Thought Behind the Thought",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
@@ -481,6 +481,10 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T15:54:23.994792+00:00",
-  "library_series": "kusuriya"
+  "updated_at": "2026-12-26T15:54:28.566073+00:00",
+  "library_series": "kusuriya",
+  "ozeti_eksik": {
+    "no": 10,
+    "baslik": "Chapter 8: The Thought Behind the Thought"
+  }
 }
