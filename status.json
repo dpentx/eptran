@@ -5,7 +5,7 @@
   "branch": "book/knh-7",
   "source_type": "epub",
   "total": 27,
-  "completed": 7,
+  "completed": 8,
   "current_chapter": "Chapter 6: Strategist Down",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
@@ -481,6 +481,10 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T14:29:11.461817+00:00",
-  "library_series": "kusuriya"
+  "updated_at": "2026-12-26T14:29:16.369145+00:00",
+  "library_series": "kusuriya",
+  "ozeti_eksik": {
+    "no": 8,
+    "baslik": "Chapter 6: Strategist Down"
+  }
 }
