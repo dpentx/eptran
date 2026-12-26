@@ -5,7 +5,7 @@
   "branch": "book/knh-7",
   "source_type": "epub",
   "total": 27,
-  "completed": 11,
+  "completed": 12,
   "current_chapter": "Chapter 10: Covert Ops",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
@@ -509,6 +509,6 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T16:45:03.692982+00:00",
+  "updated_at": "2026-12-26T16:45:09.308992+00:00",
   "library_series": "kusuriya"
 }
