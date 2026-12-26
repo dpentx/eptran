@@ -5,7 +5,7 @@
   "branch": "book/knh-7",
   "source_type": "epub",
   "total": 27,
-  "completed": 5,
+  "completed": 6,
   "current_chapter": "Chapter 4: The Rear Palace",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
@@ -481,6 +481,10 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T13:37:30.840279+00:00",
-  "library_series": "kusuriya"
+  "updated_at": "2026-12-26T13:37:35.853795+00:00",
+  "library_series": "kusuriya",
+  "ozeti_eksik": {
+    "no": 6,
+    "baslik": "Chapter 4: The Rear Palace"
+  }
 }
