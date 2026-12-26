@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 27,
   "completed": 6,
-  "current_chapter": "Chapter 4: The Rear Palace",
+  "current_chapter": "Chapter 5: Fortune Cookies",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -481,10 +481,6 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T13:37:35.853795+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 6,
-    "baslik": "Chapter 4: The Rear Palace"
-  }
+  "updated_at": "2026-12-26T13:41:05.898309+00:00",
+  "library_series": "kusuriya"
 }
