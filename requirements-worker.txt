@@ -1,0 +1,11 @@
+# Yalnızca queue-worker.yml (parça başına bir koşu, günde onlarca kez) içindir.
+# Tam requirements.txt'deki pymupdf / pdfplumber / google-genai yalnızca yükleme ve ön tanıma
+# aşamasında (translate.py) gerekir, kurulumları her koşuda ~12 sn ve ~300 MB indirme tutuyordu.
+# Pillow: library senkronu kapağı ilk kez yazarken (lib/cover.py) gerekiyor.
+# İşçinin yoluna yeni bir üçüncü taraf paket eklersen buraya da ekle
+# (tests/test_worker_requirements.py modül düzeyindeki içe aktarmaları denetler).
+EbookLib
+beautifulsoup4
+groq
+lxml
+Pillow
