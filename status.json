@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 21,
   "completed": 19,
-  "current_chapter": "Epilogue",
+  "current_chapter": "Bonus Translator’s Notes",
   "started_at": "2026-12-25T21:29:24.442170+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -481,6 +481,6 @@
   },
   "source_name": "knh-06",
   "intake": "gemini",
-  "updated_at": "2026-12-26T09:00:56.130771+00:00",
+  "updated_at": "2026-12-26T09:09:50.102929+00:00",
   "library_series": "kusuriya"
 }
