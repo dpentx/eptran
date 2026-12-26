@@ -5,7 +5,7 @@
   "branch": "book/knh-7",
   "source_type": "epub",
   "total": 27,
-  "completed": 18,
+  "completed": 19,
   "current_chapter": "Chapter 17: The Suspect",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
@@ -509,6 +509,6 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T20:13:52.361455+00:00",
+  "updated_at": "2026-12-26T20:13:58.550719+00:00",
   "library_series": "kusuriya"
 }
