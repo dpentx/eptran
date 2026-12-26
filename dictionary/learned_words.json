@@ -8112,6 +8112,7 @@
   "represents": true,
   "require": true,
   "resim": false,
+  "resimci": false,
   "resimle": false,
   "resimleriyle": false,
   "resimlerle": false,
