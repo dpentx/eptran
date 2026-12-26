@@ -1,0 +1,17 @@
+The 
+Apothecary Diaries
+ Diaries
+
+Vol. 7
+
+A Translation Out Of Time
+
+In an earlier Apothecary Diaries Diaries essay, we discussed the kind of research a translator does to find the vocabulary relevant to a given setting or time period. For this series, that meant learning something about the court system of ancient China to figure out to what extent the Japanese author had borrowed that vocabulary, and whether there were any accepted English equivalents that might be of use.
+
+What’s interesting is that these same kinds of considerations can impose limits on the vocabulary you’ll want to use in the translation. That’s not a bad thing, necessarily—knowing what not to say is as much a part of world-building and texture as knowing what to say—but it is something the translation team has to keep in mind.
+
+As a simple example, the characters in our English version of The Apothecary Diaries rarely if ever exclaim “Oh, God!” (or “Oh my God!”, etc.). This is an expression with distinctly Christian roots, even if usage over time has worn the religious edge off. Although the exact nature of the religion practiced in Li hasn’t been extensively explored at this point in the series, it seems fairly clear that it’s not modern-day Christianity. We’ve avoided “Oh, God!” because it draws directly on that tradition, even if it has been somewhat secularized. There’s usually a good equivalent available that doesn’t use the name of a deity. (To illustrate the flip side of the coin, you could argue that this expression—which goes back to at least the fourteenth century and probably comes from much older oaths—is so well trodden by now that outside of an explicitly religious context, no one would take it to be a literal invocation of the Christian God. This is your reminder that translation involves a certain amount of subjectivity!)
+
+There was similar logic behind a more specific choice we made here in volume 7. The mushroom with which the shrine maiden poisons herself (and Yao) is known in Japanese as the doku-tsuru-take , or “poison crane mushroom.” Typically in The Apothecary Diaries , we’ve tried to equate such names with common-name English equivalents. We’ve avoided using scientific names because this series appears to take place before the advent of formal scientific classification, and in any case, the common Japanese names are often colorful and evocative, as you can see here. Scientific names might be precise, but they’re not always exciting.
+
+Our investigation showed, however, that the most common names for the doku-tsuru-take in English were “the destroying angel” and “the European destroying angel amanita.” The latter is obviously a nonstarter, as “Europe” isn’t a known place name in the world of The Apothecary Diaries as far as we’re aware. However, the name “destroying angel” is likewise potentially problematic, for a reason much like the issue with “Oh, God!” The name is a reference to an entity in the Hebrew Bible. Sometimes called the Angel of the Lord, this is the being who, among other things, kills all the firstborn sons in Egypt in the plague of death described in the book of Exodus (Exod. 12:23). In short, it’s a religious reference to a concept that Maomao and her companions are probably not familiar with, if it exists at all in their world. Here the question is whether this common English name would do enough harm to the fiction (would the characters really say this?) to make it a problem.
