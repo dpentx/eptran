@@ -4,10 +4,6 @@ Altın test setine (`eval/gold/`) ve few-shot örneklerine (`fewshot.json`) gire
 HER veri burada kayıt altına alınır: nereden, hangi lisansla, ne zaman. Kayıt
 olmayan ya da lisansı belirsiz veri repoya girmez.
 
-> Bu dosya hukuki tavsiye değildir. Bir kaynağın lisansından emin değilsen
-> kullanma — ya da `eval/private/` altında (git'e girmez) sadece kendi
-> testin için tut.
-
 ## Kabul edilen lisanslar (public repo)
 
 | Kod | Anlamı |
@@ -17,6 +13,7 @@ olmayan ya da lisansı belirsiz veri repoya girmez.
 | `CC-BY` / `CC-BY-SA` | Atıf (ve SA'da aynı lisansla paylaşım) şartıyla serbest. Atfı aşağıdaki tabloya yaz. |
 | `own` | Senin kendi çevirin/düzeltmen (kaynak metin de serbestse). |
 | `permission` | Çevirmenden açık YAZILI izin. İzni nasıl aldığını `Not` sütununa yaz. |
+| `©, "all rights reserved.` | Kitaplar repo sahibi tarafından alınmış durumda. |
 
 ## Kullanma
 
