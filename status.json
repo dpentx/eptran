@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 27,
   "completed": 11,
-  "current_chapter": "Chapter 9: Empress",
+  "current_chapter": "Chapter 10: Covert Ops",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -509,6 +509,6 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T16:07:03.849056+00:00",
+  "updated_at": "2026-12-26T16:28:44.409998+00:00",
   "library_series": "kusuriya"
 }
