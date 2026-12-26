@@ -106,7 +106,14 @@
     "Uryuu": "Uryuu",
     "Shaoh": "Shaoh",
     "Hokuaren": "Hokuaren",
-    "Sei-i-shuu": "Sei-i-shuu"
+    "Sei-i-shuu": "Sei-i-shuu",
+    "Sotei": "Sotei",
+    "Aylin": "Aylin",
+    "Kanan": "Kanan",
+    "Xiaomen": "Xiaomen",
+    "Elderly Physician No. 1": "Bir Numaralı Yaşlı Hekim",
+    "Elderly Physician No. 2": "İki Numaralı Yaşlı Hekim",
+    "Night Prince": "Gece Prensi"
   },
   "terms": {
     "Red Plum Village": "Kızıl Erik Köyü",
@@ -378,7 +385,39 @@
     "apothecary shop": "ilaç dükkânı",
     "White Lady": "Beyaz Hanım",
     "Auntie Quack": "Şarlatan Teyze",
-    "moon spirit": "Ay Ruhu"
+    "moon spirit": "Ay Ruhu",
+    "Prologue": "Prolog",
+    "Epilogue": "Epilog",
+    "Gramps": "Dede",
+    "fortune-teller": "falcı",
+    "fortune-tellers": "falcılar",
+    "morning glory": "gündüzsefası",
+    "bindweed": "tarla sarmaşığı",
+    "sweet potato": "tatlı patates",
+    "sweet potatoes": "tatlı patatesler",
+    "chapel": "şapel",
+    "heirloom": "yadigâr",
+    "village chief": "muhtar",
+    "poppy": "haşhaş",
+    "velvet antler": "kadife boynuz",
+    "cattail": "hasırotu",
+    "loach": "çamur balığı",
+    "paddy sandals": "çeltik takunyası",
+    "procurer": "simsar",
+    "mattress": "döşek",
+    "mattresses": "döşekler",
+    "censor": "denetçi",
+    "censors": "denetçiler",
+    "monocled freak": "tek gözlüklü tuhaf adam",
+    "banquet": "ziyafet",
+    "pagoda": "pagoda",
+    "fire-rat cloak": "ateş faresi pelerini",
+    "pockmarked": "yüzü çiçek bozuğu",
+    "nunnery": "manastır",
+    "red snapper": "mercan",
+    "White Immortal": "Beyaz Ölümsüz",
+    "Great River": "Büyük Nehir",
+    "Golden Lake": "Altın Göl"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -416,7 +455,16 @@
     "Li ülkenin adıdır ('Li'de', 'Li'nin'); 'Li hanedanı' yazılmaz.",
     "Suirei, Loulan'ın baba bir ablasıdır; Loulan ona 'ablacığım' der ('kız kardeşim' değil).",
     "Akrabalık yönüne dikkat: 'half-sister' / 'half-brother' = 'baba bir abla/kardeş' (ya da 'ana bir'); 'üvey' yalnızca 'step-' için (üvey anne). 'adopted into the household' / damat olarak aileye alınan = 'içgüveysi'. 'the quack's brother-in-law' (şarlatanın kız kardeşinin kocası) anlatıda 'şarlatan doktorun eniştesi'dir; kocası ona doğrudan seslenirken 'kayınbirader' der.",
-    "'guard' / 'bodyguard' = 'muhafız' ya da 'koruma' ('gardiyan' yalnızca hapishane bekçisidir). Konakta ve sarayda yemek dağıtan 'server' = 'hizmetkâr' ('garson' yalnızca lokanta ve meyhanede)."
+    "'guard' / 'bodyguard' = 'muhafız' ya da 'koruma' ('gardiyan' yalnızca hapishane bekçisidir). Konakta ve sarayda yemek dağıtan 'server' = 'hizmetkâr' ('garson' yalnızca lokanta ve meyhanede).",
+    "knh-6 13. bölümdeki dağda yaşayan yaşlı hekim ('Gramps') anlatıda da konuşmalarda da 'Dede' diye anılır; Chou-u ve Kokuyou da ona 'Dede' der. Chou-u yetişkin erkeklere (Kokuyou, Jinshi) 'amca' diye seslenir ('mister' = 'amca').",
+    "Lahan, Lakan'dan 'babalığım', öz babasından 'babam', dedesinden 'dedem' diye söz eder.",
+    "İki yaşlı hekim ('Elderly Physician No. 1 / No. 2') = 'Bir Numaralı / İki Numaralı Yaşlı Hekim'. Luomen'e gençliğinden kalma 'Xiaomen' adıyla seslenirler; Maomao'yla 'sen' diye konuşurlar ('küçük hanım').",
+    "Su ya da hava geçen 'pipe' / 'tube' = 'boru'; 'pipo' yalnızca tütün içilen pipodur.",
+    "'Consort Lishu' = 'Lishu Hanım'; 'Eş Hanım' ya da 'Eş Lishu' yazılmaz. Jinshi ya da Maomao 'Consort!' diye seslenirse 'Lishu Hanım', Basen seslenirse 'hanımefendi' yazılır.",
+    "Uzunluk ve ağırlık birimleri (shaku, sun, kin, shin) çevrilmez ve Türkçe okunuşla yazılmaz: 'şaku' değil 'shaku'.",
+    "Sotei, knh-6'da zindan kulesinde Lishu'nun yan odasında kalan ve kendini bu adla tanıtan kadındır; aslında Beyaz Hanım'dır. Aylin, Shaoh'tan gelen iki elçiden biridir (öbürü Ayla); ikisi karıştırılmamalıdır.",
+    "Kanan, Lishu'nun baş nedimesidir ve Lishu'ya 'siz' diye konuşur.",
+    "'Courtesan' = 'fahişe', 'procurer' = 'simsar', 'quack' = 'şarlatan doktor'; 'fortune-teller' = 'falcı' ('fal bakan' değil)."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -1086,6 +1134,79 @@
       "kim": "Uryuu",
       "kime": "Maomao",
       "bicim": "sen"
+    },
+    {
+      "kim": "Sahibe",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "madam"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Sahibe",
+      "bicim": "sen",
+      "kime_en": "madam"
+    },
+    {
+      "kim": "Chou-u",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "not": "Çilli"
+    },
+    {
+      "kim": "Chou-u",
+      "kime": "Jinshi",
+      "bicim": "sen",
+      "not": "amca"
+    },
+    {
+      "kim": "Chou-u",
+      "kime": "Kokuyou",
+      "bicim": "sen",
+      "not": "amca"
+    },
+    {
+      "kim": "Kokuyou",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Kokuyou",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Dede",
+      "bicim": "sen",
+      "kime_en": "Gramps",
+      "not": "knh-6 13. bölümdeki dağ hekimi"
+    },
+    {
+      "kim": "muhtar",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "kim_en": "village chief"
+    },
+    {
+      "kim": "Kanan",
+      "kime": "Lishu",
+      "bicim": "siz",
+      "not": "Lishu Hanım"
+    },
+    {
+      "kim": "Yaşlı Hekim",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "Elderly Physician",
+      "not": "küçük hanım"
+    },
+    {
+      "kim": "Yaşlı Hekim",
+      "kime": "Luomen",
+      "bicim": "sen",
+      "kim_en": "Elderly Physician",
+      "not": "Xiaomen"
     }
   ]
 }
