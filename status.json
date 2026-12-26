@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 27,
   "completed": 13,
-  "current_chapter": "Chapter 11: Before the Celebration",
+  "current_chapter": "Chapter 12: Child of a Foreign Land",
   "started_at": "2026-12-26T11:38:46.731881+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -509,10 +509,6 @@
   },
   "source_name": "knh-07",
   "intake": "gemini",
-  "updated_at": "2026-12-26T16:49:11.466904+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 13,
-    "baslik": "Chapter 11: Before the Celebration"
-  }
+  "updated_at": "2026-12-26T16:53:53.788366+00:00",
+  "library_series": "kusuriya"
 }
