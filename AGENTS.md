@@ -93,9 +93,12 @@ yeni bir dersi bulunca buraya ekle.
   koşuda beklemeye bırakır. Zinciri başlatan ya da yeniden başlatan her adım iş akışını uygulama
   token'ıyla tetikler: `GITHUB_TOKEN`'la tetiklenen koşu bitince `workflow_run` olayı üretmez, düşerse ne
   `restart` çalışır ne bildirim gelir (27 Aralık 2026'da zincir böyle 1,5 saat durdu). İstisna
-  `pending-books.yml`, onu izleyen yok; kural `tests/test_queue_chain.py`'de. Depoyu indiren her iş akışında `GIT_HTTP_LOW_SPEED_*` durur: GitHub'ın takılan
-  aktarımı bir dakikada kesilip yeniden denensin (25 Aralık 2026'da iki koşu checkout'ta 20 dk bekleyip
-  iptal oldu, çeviri saatlerce durdu).
+  `pending-books.yml`, onu izleyen yok; kural `tests/test_queue_chain.py`'de. Depoyu indiren her iş
+  akışında `GIT_HTTP_LOW_SPEED_*` durur: GitHub'ın takılan aktarımı bir dakikada kesilip yeniden
+  denensin (25 Aralık 2026'da iki koşu checkout'ta 20 dk bekleyip iptal oldu, çeviri saatlerce durdu).
+  Bu her takılmayı kesmiyor (27 Aralık'ta iki koşu hiç çıktı vermeden 6 dk bekledi; sağlıklı checkout
+  medyan 12 sn, en uzun 111 sn). İşçinin checkout'u bu yüzden iki denemeli: 3 dk, artakalan git
+  süreçlerini öldürüp klasörü boşaltma, yine 3 dk.
   Kitap düzeyi review (`review.py`) da anahtarlar kilitliyken 15 dk'ya kadar iş içinde bekler; daha
   uzun kilitte `review_status` "paused" olur ve `queue-retry.yml` (`workflow=review.yml`) kilit
   açılınca review'u kaldığı dosyadan sürdürür (eskiden 6 saatlik taramayı bekliyor, sıradaki kitap
