@@ -254,6 +254,32 @@ class WorkflowRulesTest(unittest.TestCase):
         self.assertLessEqual({"queue-retry.yml", "queue-nudge.yml", "notify-failures.yml",
                               "start-next-on-pr-open.yml", "delete-merged-book-branch.yml"}, covered)
 
+    def test_isci_checkout_takilirsa_ikinci_kez_dener(self):
+        # Checkout arada bir hiç çıktı vermeden takılıyor (25 ve 27 Aralık 2026). Zaman aşımı adımı "failure"
+        # yapar, continue-on-error işi sürdürür; artıklar temizlenir, ikinci deneme aynı ayarlarla sıfırdan başlar.
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("pyyaml yok")
+        steps = yaml.safe_load(_workflow("queue-worker.yml"))["jobs"]["work"]["steps"]
+        names = [s.get("name") for s in steps]
+        i, j, k = (names.index(n) for n in ("Checkout", "Takılan checkout'u temizle", "Checkout (ikinci deneme)"))
+        self.assertEqual((j, k), (i + 1, i + 2))
+        first, clean, second = steps[i], steps[j], steps[k]
+        self.assertEqual(first.get("id"), "checkout")
+        self.assertIs(first.get("continue-on-error"), True)
+        self.assertEqual((first["uses"], first["with"]), (second["uses"], second["with"]))
+        for step in (clean, second):
+            self.assertEqual(step.get("if"), "steps.checkout.outcome != 'success'")
+        # Runner adım süresini tamsayı okur (0.1 → 0 = sınırsız). Toplam eski tek denemenin 6 dk'sını aşmasın.
+        for step in (first, second):
+            self.assertIsInstance(step["timeout-minutes"], int)
+            self.assertGreaterEqual(step["timeout-minutes"], 1)
+        self.assertLessEqual(first["timeout-minutes"] + second["timeout-minutes"], 6)
+        # Süreç adıyla (-x) eşlenir; -f komut satırına bakar ve bu betiği çalıştıran kabuğu da öldürebilir.
+        self.assertIn('pkill -9 -x "git|git-remote-http"', clean["run"])
+        self.assertNotIn("pkill -9 -f", clean["run"])
+
     def test_yaml_yuklenir(self):
         try:
             import yaml
