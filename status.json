@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 4,
-  "current_chapter": "Chapter 2: A Jaunt Around Town",
+  "current_chapter": "Chapter 3: Trends",
   "started_at": "2026-12-27T02:49:06.505685+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -509,6 +509,6 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T03:56:17.591493+00:00",
+  "updated_at": "2026-12-27T04:13:07.832212+00:00",
   "library_series": "kusuriya"
 }
