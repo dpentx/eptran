@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 9,
-  "current_chapter": "Chapter 7: The Expedition",
+  "current_chapter": "Chapter 8: Harassment",
   "started_at": "2026-12-27T02:49:06.505685+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -509,6 +509,6 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T06:37:25.232399+00:00",
+  "updated_at": "2026-12-27T06:38:23.640019+00:00",
   "library_series": "kusuriya"
 }
