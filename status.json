@@ -5,7 +5,7 @@
   "branch": "book/knh-8",
   "source_type": "epub",
   "total": 25,
-  "completed": 13,
+  "completed": 14,
   "current_chapter": "Chapter 12: Bad Cooking",
   "started_at": "2026-12-27T02:49:06.505685+00:00",
   "queue_mode": true,
@@ -547,6 +547,6 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T08:52:27.747764+00:00",
+  "updated_at": "2026-12-27T08:52:34.070433+00:00",
   "library_series": "kusuriya"
 }
