@@ -8154,6 +8154,7 @@
   "replik": false,
   "represents": true,
   "require": true,
+  "resepsiyon": false,
   "resepsiyonist": false,
   "resim": false,
   "resimlerle": false,
