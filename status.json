@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 1,
-  "current_chapter": "Character Profiles",
+  "current_chapter": "Prologue",
   "started_at": "2026-12-27T02:49:06.505685+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -509,6 +509,6 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T02:56:16.857581+00:00",
+  "updated_at": "2026-12-27T02:56:53.928650+00:00",
   "library_series": "kusuriya"
 }
