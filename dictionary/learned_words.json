@@ -8803,6 +8803,7 @@
   "spontane": false,
   "sporcu": false,
   "stabil": false,
+  "stabilize": true,
   "stagnant": true,
   "stajyer": false,
   "standart": false,
