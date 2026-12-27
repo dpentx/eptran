@@ -221,7 +221,7 @@
     "lookout platform": "gözcü platformu",
     "bean buns": "fasulyeli çörek",
     "Linese": "Li dili",
-    "Shaohnese": "Shaoh dili",
+    "Shaohnese": "Shaoh",
     "Kada's Book": "Kada’nın Kitabı",
     "royal court": "imparatorluk sarayı",
     "celestial nymph": "göksel peri",
@@ -441,7 +441,25 @@
     "hasma": "hasma",
     "female qi": "kadın enerjisi",
     "dormitory": "yurt",
-    "cricket sumo": "cırcır böceği güreşi"
+    "cricket sumo": "cırcır böceği güreşi",
+    "civil service exam": "devlet sınavı",
+    "martial service exam": "askerî sınav",
+    "Elder Brother Ryou": "Ryou Ağabey",
+    "makeup powder": "yüz pudrası",
+    "biological father": "öz baba",
+    "old hag": "kocakarı",
+    "Mister Monocle": "Tek Gözlük Bey",
+    "Argent Theatre": "Argent Tiyatrosu",
+    "trump card": "koz",
+    "teaching game": "ders oyunu",
+    "Go Sage": "Go Bilgesi",
+    "joseki": "joseki",
+    "freak": "tuhaf adam (Lakan)",
+    "chrysanthemum": "kasımpatı",
+    "donkey-hide gelatin": "eşek derisi jelatini",
+    "bear gall": "ayı safra kesesi",
+    "meat bun": "etli çörek",
+    "milady": "hanımım (nedime/hizmetkâr hanımına; imparatoriçeye Majesteleri; Jinshi → Gyokuyou: hanımefendi)"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -481,7 +499,7 @@
     "Akrabalık yönüne dikkat: 'half-sister' / 'half-brother' = 'baba bir abla/kardeş' (ya da 'ana bir'); 'üvey' yalnızca 'step-' için (üvey anne). 'adopted into the household' / damat olarak aileye alınan = 'içgüveysi'. 'the quack's brother-in-law' (şarlatanın kız kardeşinin kocası) anlatıda 'şarlatan doktorun eniştesi'dir; kocası ona doğrudan seslenirken 'kayınbirader' der.",
     "'guard' / 'bodyguard' = 'muhafız' ya da 'koruma' ('gardiyan' yalnızca hapishane bekçisidir). Konakta ve sarayda yemek dağıtan 'server' = 'hizmetkâr' ('garson' yalnızca lokanta ve meyhanede).",
     "knh-6 13. bölümdeki dağda yaşayan yaşlı hekim ('Gramps') anlatıda da konuşmalarda da 'Dede' diye anılır; Chou-u ve Kokuyou da ona 'Dede' der. Chou-u yetişkin erkeklere (Kokuyou, Jinshi) 'amca' diye seslenir ('mister' = 'amca').",
-    "Lahan, Lakan'dan 'babalığım', öz babasından 'babam', dedesinden 'dedem' diye söz eder.",
+    "Lahan, Lakan'dan 'babalığım', öz babasından 'babam', dedesinden 'dedem' diye söz eder. Lakan için 'my honored father' / 'my honored adoptive father' = 'muhterem babalığım' (asla 'saygıdeğer babam' ya da 'babalık babam').",
     "İki yaşlı hekim ('Elderly Physician No. 1 / No. 2') = 'Bir Numaralı / İki Numaralı Yaşlı Hekim'. Luomen'e gençliğinden kalma 'Xiaomen' adıyla seslenirler; Maomao'yla 'sen' diye konuşurlar ('küçük hanım').",
     "Su ya da hava geçen 'pipe' / 'tube' = 'boru'; 'pipo' yalnızca tütün içilen pipodur.",
     "'Consort Lishu' = 'Lishu Hanım'; 'Eş Hanım' ya da 'Eş Lishu' yazılmaz. Jinshi ya da Maomao 'Consort!' diye seslenirse 'Lishu Hanım', Basen seslenirse 'hanımefendi' yazılır.",
@@ -492,7 +510,8 @@
     "'shrine maiden' her zaman 'rahibe' yazılır ('tapınak rahibesi', 'tapınak kızı' yazılmaz). Saygılı hitap 'honored shrine maiden' = 'muhterem rahibe', 'Her Maidenship' = 'rahibe hazretleri'. knh-7'de rahibe, esmer tenli hizmetkârına 'kâhin' ('oracle') der; anlatıda da 'kâhin' yazılır ('kehanetçi' değil).",
     "'medical assistant' = 'hekim yardımcısı' ('tıp asistanı', 'tıbbi asistan' yazılmaz); 'medical officer' = 'tıp memuru' ('tıp subayı' değil); 'court lady' = 'saray hanımı', 'palace woman' = 'saray kadını'. Hekimler hekim yardımcılarıyla 'sen' diye konuşur.",
     "Kaynakta <...> ile işaretlenen yabancı dildeki konuşmalar (Shaoh dili vb.) Türkçede düz tırnakla (“…”) yazılır; köşeli ayraç kullanılmaz, hangi dil olduğu anlatıda söylenir ('Shaoh dilinde', 'Li dilinde'). Maomao'nun bozuk Shaoh dili kırık cümlelerle verilir.",
-    "En'en, knh-7'de 11. bölüme (kurabiye olayı) kadar Maomao'ya 'siz' der; ondan sonra 'sen' der. Maomao da 16. bölümden itibaren En'en'e 'sen' der. Yao, En'en'in yanında 'Yao Hanım' ya da 'hanımım' diye anılır."
+    "En'en, knh-7'de 11. bölüme (kurabiye olayı) kadar Maomao'ya 'siz' der; ondan sonra 'sen' der. Maomao da 16. bölümden itibaren En'en'e 'sen' der. Yao, En'en'in yanında 'Yao Hanım' ya da 'hanımım' diye anılır.",
+    "Shaoh bir ülkedir; 'Shaohnese' sıfat olarak 'Shaoh' diye çevrilir: 'Shaohnese shrine maiden' = 'Shaoh rahibesi', 'Shaohnese delegation' = 'Shaoh heyeti'. Yalnızca dil kastediliyorsa 'Shaoh dili' (ASLA 'Shaoh dili konuşan rahibe')."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -501,7 +520,7 @@
     "Natsu Hyuuga"
   ],
   "book_prefix": "knh",
-  "_hitap_aciklama": "Hitap tablosu knh-1, knh-11, knh-12 ve knh-15 çevirileri İngilizce metinle karşılaştırılarak gözden geçirildikten sonra düzeltildi; öteki satırlar serinin bilinen hiyerarşisine göre yazılmış taslaktır. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz. Kaynak metinde ad farklı geçiyorsa 'kim_en' / 'kime_en' (ör. 'Emperor') o satırın hangi parçalarda gösterileceğini belirler.",
+  "_hitap_aciklama": "Hitap tablosu knh-1, knh-8, knh-11, knh-12 ve knh-15 çevirileri İngilizce metinle karşılaştırılarak gözden geçirildikten sonra düzeltildi; öteki satırlar serinin bilinen hiyerarşisine göre yazılmış taslaktır. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz. Kaynak metinde ad farklı geçiyorsa 'kim_en' / 'kime_en' (ör. 'Emperor') o satırın hangi parçalarda gösterileceğini belirler.",
   "hitap": [
     {
       "kim": "Maomao",
@@ -536,6 +555,11 @@
     },
     {
       "kim": "Jinshi",
+      "kime": "Basen",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Gaoshun",
       "kime": "Basen",
       "bicim": "sen"
     },
@@ -672,6 +696,28 @@
       "not": "ablası"
     },
     {
+      "kim": "Maamei",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Jinshi Efendi"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Maamei",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maamei",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Baryou",
+      "kime": "Maamei",
+      "bicim": "sen",
+      "not": "abla"
+    },
+    {
       "kim": "Maomao",
       "kime": "Lihaku",
       "bicim": "siz",
@@ -682,6 +728,11 @@
       "kime": "Maomao",
       "bicim": "sen",
       "not": "küçük hanım"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Lihaku",
+      "bicim": "sen"
     },
     {
       "kim": "şarlatan doktor",
@@ -1038,6 +1089,11 @@
       "not": "Küçük Efendi"
     },
     {
+      "kim": "Suiren",
+      "kime": "Maamei",
+      "bicim": "siz"
+    },
+    {
       "kim": "Gaoshun",
       "kime": "Maomao",
       "bicim": "siz"
@@ -1134,6 +1190,11 @@
       "kime": "Haku-u",
       "bicim": "sen",
       "not": "abla"
+    },
+    {
+      "kim": "Haku-u",
+      "kime": "Maomao",
+      "bicim": "siz"
     },
     {
       "kim": "Basen",
@@ -1319,6 +1380,18 @@
       "kim": "Yinghua",
       "kime": "Maomao",
       "bicim": "sen"
+    },
+    {
+      "kim": "Go Bilgesi",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "kim_en": "Go Sage"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Go Bilgesi",
+      "bicim": "siz",
+      "kime_en": "Go Sage"
     }
   ]
 }
