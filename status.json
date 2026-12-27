@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 3,
-  "current_chapter": "Chapter 1: Yao’s Request",
+  "current_chapter": "Chapter 2: The Villa",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -547,6 +547,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-27T22:00:28.082916+00:00",
+  "updated_at": "2026-12-27T22:01:07.147602+00:00",
   "library_series": "kusuriya"
 }
