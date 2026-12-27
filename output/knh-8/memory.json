@@ -165,7 +165,10 @@
     "Elderly Physician No. 2": "İki Numaralı Yaşlı Hekim",
     "Sei": "Sei",
     "Jinshin": "Jinshin",
-    "Ryou": "Ryou"
+    "Ryou": "Ryou",
+    "Grand Marshal Lo": "Büyük Mareşal Lo",
+    "Grand Protector": "Büyük Koruyucu",
+    "Prime Minister": "Başbakan"
   },
   "terms": {
     "pleasure district": "zevk mahallesi",
@@ -527,6 +530,7 @@
     "nunnery": "manastır",
     "red snapper": "mercan",
     "Great River": "Büyük Nehir",
+    "Merchants’ Association": "Tüccarlar Birliği",
     "Gramps": "Dede",
     "Golden Lake": "Altın Göl"
   },
