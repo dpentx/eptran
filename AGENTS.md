@@ -59,6 +59,11 @@ yeni bir dersi bulunca buraya ekle.
 - Test et ve PR'a yaz neyi test ettiğini: `py_compile`, YAML yükleme, JS için jsdom,
   `gh` çağıran script'ler için sahte `gh`. Gerçek Actions çalıştırması çoğu zaman
   mümkün değil; bunu açıkça belirt.
+- Testleri `unittest.TestCase` içine yaz. CI `python -m unittest discover` kullanır; yalın pytest
+  fonksiyonlarını (`def test_x(tmp_path)`) toplamaz. Aralık 2026'ya kadar 31 test bu yüzden CI'da hiç
+  koşmadı, yerelde pytest'le geçtiği için fark edilmedi. Geçici klasör için
+  `tests/_yardimci.GeciciKlasorTestCase` (`self.tmp_path`, `self.chdir`). `tests/test_ci_toplama.py`
+  modül düzeyinde test fonksiyonu kalırsa CI'ı kırar.
 - Hafızadaki/eski notlar ile repo birbirini tutmayabilir. Kod gerçeğe tek kaynaktır;
   önce `main`'e bak.
 
