@@ -1,4 +1,6 @@
 name: Queue Worker
+# Dal adı run başlığında: queue_nudge.py zincirin canlı olup olmadığını buradan anlar.
+run-name: queue-worker ${{ inputs.branch }}
 
 on:
   workflow_dispatch:
@@ -14,6 +16,11 @@ on:
 concurrency:
   group: eptran-queue-worker-${{ inputs.branch }}
   cancel-in-progress: false
+
+# Takılan indirme kesilsin: 60 sn boyunca 1 KB/sn'nin altında kalan git aktarımı iptal olur, checkout yeniden dener.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 
 jobs:
   work:
@@ -45,7 +52,34 @@ jobs:
             eptran
             eptran-library
 
+      # Normalde ~10 sn (25-27 Aralık 2026, 398 koşu: medyan 12 sn, %99'u 33 sn'nin altında, en uzunu 111 sn).
+      # Arada bir hiç çıktı vermeden takılıyor: 25 Aralık'ta iki koşu 20 dk'lık süreyi doldurdu, 27 Aralık'ta
+      # iki koşu 6 dk'lık sınıra dayanıp düştü; GIT_HTTP_LOW_SPEED_* bu takılmayı kesmedi. Bu yüzden iki
+      # deneme: ilki 3 dk'da kesilir, artakalan git süreçleri öldürülüp klasör boşaltılır, ikincisi sıfırdan
+      # başlar. Toplam yine en çok 6 dk; ikinci deneme de düşerse koşu düşer ve notify-failures.yml'in
+      # restart işi zinciri yeniden başlatır.
       - name: Checkout
+        id: checkout
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+
+      # Zaman aşımında yarıda kalan git süreçleri klasöre yazmayı sürdürebilir; ikinci deneme onlarla çakışmasın.
+      # Süreç ADIYLA eşlenir (-x; git-remote-https'in adı 15 harfe kısalıp git-remote-http olur). -f ile komut
+      # satırına bakmak bu betiği çalıştıran kabuğu da öldürebiliyor (denemede öyle oldu).
+      - name: Takılan checkout'u temizle
+        if: steps.checkout.outcome != 'success'
+        run: |
+          pkill -9 -x "git|git-remote-http" || true
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+
+      - name: Checkout (ikinci deneme)
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 3
         uses: actions/checkout@v4
         with:
           token: ${{ steps.app-token.outputs.token }}
@@ -60,16 +94,20 @@ jobs:
         run: |
           git fetch origin main
           mkdir -p "$RUNNER_TEMP/main-code"
-          git archive FETCH_HEAD scripts requirements.txt | tar -x -C "$RUNNER_TEMP/main-code"
+          git archive FETCH_HEAD scripts series fewshot.json common_pitfalls.json requirements.txt requirements-worker.txt | tar -x -C "$RUNNER_TEMP/main-code"
           echo "MAIN_CODE=$RUNNER_TEMP/main-code" >> "$GITHUB_ENV"
+          # Seri sözlükleri de main'den: dalın series/ kopyası dal açıldığı anki eski sürüm (bkz. lib/series.py).
+          echo "EPTRAN_SERIES_DIR=$RUNNER_TEMP/main-code/series" >> "$GITHUB_ENV"
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      # İşçi yalnızca hafif paketleri kurar (bkz. requirements-worker.txt); tam liste her koşuda
+      # ~15 sn sürüyordu (pymupdf, pdfplumber, google-genai yalnızca yükleme aşamasında gerekli).
       - name: Install dependencies
-        run: pip install -r "$MAIN_CODE/requirements.txt"
+        run: pip install -r "$MAIN_CODE/requirements-worker.txt"
 
       - name: Configure git
         run: |
@@ -82,5 +120,15 @@ jobs:
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
           GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
           GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_API_KEY_5: ${{ secrets.GROQ_API_KEY_5 }}
+          GROQ_API_KEY_6: ${{ secrets.GROQ_API_KEY_6 }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          # Aynı parça art arda çevrilemeyip kuyruk durunca haber verilir (lib/queue_state.py).
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_URL: ${{ vars.NTFY_URL }}
+          # Parça başına gözden geçirme: REFINE=0 kapatır, REFINE=dry önerileri yalnızca loga yazar
+          # (varsayılan: açık, uygular). REVIEW_MODEL: gözden geçirme modeli (varsayılan çeviri modeli;
+          # başka model çevirinin günlük payından yemez, örn. openai/gpt-oss-120b).
+          REFINE: ${{ vars.REFINE }}
+          REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
         run: python "$MAIN_CODE/scripts/queue_worker.py"

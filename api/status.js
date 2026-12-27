@@ -47,6 +47,28 @@ export default async function handler(req, res) {
     return `https://raw.githubusercontent.com/${LIB_REPO}/${ref}/${series}/${slug}/cover.jpg`;
   }
 
+  // Sıradaki kitapların kapağı ve başlığı: library'nin `bekleyenler` dalı (scripts/pending_books.py,
+  // yüklemeden hemen sonra yazılır). Eskiden kapak ancak çeviri başlayınca çıkıyordu, sırada
+  // bekleyenler renkli bir yer tutucuyla görünüyordu. Liste yoksa ya da kitap henüz listede değilse
+  // aynı yoldaki kapak denenir; o da yoksa arayüz yer tutucuyu bırakır.
+  const PENDING_BASE = `https://raw.githubusercontent.com/${LIB_REPO}/bekleyenler/`;
+  async function pendingInfo() {
+    try {
+      const r = await fetch(PENDING_BASE + "bekleyenler.json");
+      if (!r.ok) return {};
+      const d = await r.json();
+      const out = {};
+      for (const k of Array.isArray(d.kitaplar) ? d.kitaplar : []) {
+        if (k && typeof k.slug === "string") out[k.slug] = k;
+      }
+      return out;
+    } catch {
+      return {};
+    }
+  }
+  const safePath = (p) =>
+    typeof p === "string" && /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*\.jpe?g$/.test(p) ? p : null;
+
   // Ciltlenmiş epub artık eptran'a değil library Release'ine gidiyor
   // (LIBRARY_SYNC=1). Yayımlanmışsa doğrudan indirme, taslaksa Release sayfası.
   async function libraryRelease(st) {
@@ -98,6 +120,7 @@ export default async function handler(req, res) {
     const awaiting = bookInfos.filter((b) => groqDone(b) && b.st.convert_status === "completed");
     const activeBranch = inProgress ? inProgress.name : null;
 
+    const pendingPromise = names.some((n) => n.startsWith("queue/")) ? pendingInfo() : Promise.resolve({});
     const queueInfos = await Promise.all(
       names
         .filter((n) => n.startsWith("queue/"))
@@ -123,6 +146,16 @@ export default async function handler(req, res) {
           : 1
       )
       .map((q, i) => ({ ...q, position: i + 1 }));
+    if (queue.length > 0) {
+      const pending = await pendingPromise;
+      for (const q of queue) {
+        const info = pending[q.slug] || {};
+        const kapak = safePath(info.kapak) || (/^[a-z0-9][a-z0-9._-]*$/.test(q.slug) ? `${q.slug}/kapak.jpg` : null);
+        q.title = typeof info.baslik === "string" && info.baslik !== q.slug ? info.baslik : null;
+        q.author = typeof info.yazar === "string" ? info.yazar : null;
+        q.cover_url = kapak ? PENDING_BASE + kapak : null;
+      }
+    }
 
     let status;
     let displayBranch = null;
