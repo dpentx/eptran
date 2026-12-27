@@ -106,6 +106,11 @@ yeni bir dersi bulunca buraya ekle.
   (`review_fix.fix_text`); yazılmazsa dosya baştan taranır, aynı düzeltmeler yeniden modele gider.
   Run'ın zaman bütçesi (50 dk) dolunca da durum "paused" olur ve `review.yml` kendini yeniden tetikler
   (eşzamanlılık grubu yüzünden bu run bitince başlar); eskiden "running" kalıp 6 saatlik taramayı bekliyordu.
+  Review modeli iki sebeple çağırır: İngilizce kalıntı ve terim tutarlılığı. İkincisi yalnızca hizalanan
+  İngilizce paragrafta terimin kendisi geçiyorsa ve çapayı başka bir terim paylaşmıyorsa istek atar
+  (`review_fix.source_windows`, `_shared_anchors`). Eskiden önceki ciltlerden gelen terimler her paragrafı
+  bayraklıyordu: knh-8'de 52 paragraf, isteklerin üçte ikisi; günlük pay dolu olduğu için 15. dosya tek
+  başına ~3,5 saat sürdü ve model metne kaynakta olmayan "mantarlı", "süs" gibi sözcükler ekledi.
 - `book/*` PR'ı kapanınca (merge edilsin ya da edilmesin) dal otomatik silinir.
   Merge'siz kapatılan kitabın dosyaları dalla birlikte gider.
 - Okuyucu sitesine (eptran-web) gönderim PR MERGE EDİLİNCE yapılır
