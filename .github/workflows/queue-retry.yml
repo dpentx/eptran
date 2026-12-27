@@ -1,0 +1,81 @@
+name: Queue retry after rate limit
+run-name: queue-retry ${{ inputs.branch }} ${{ inputs.workflow || 'queue-worker.yml' }} (${{ inputs.wait_seconds }} sn)
+
+# queue_worker.py, tüm Groq anahtarları kabul edilebilir süreden (gc.MAX_ACCEPTABLE_WAIT) uzun
+# kilitliyken bir şey yapmadan çıkar. Eskiden bir sonraki deneme translate.yml'in 6 saatlik
+# cron'unu beklerdi; GitHub o cron'u saatlerce geciktirip bazen hiç çalıştırmadığı için kitap
+# yarım gün durabiliyordu. Bu iş kilidin açılacağı ana kadar bekler, sonra queue-worker'ı yeniden
+# tetikler. Repo herkese açık olduğu için bekleme Actions dakikası harcamaz.
+#
+# Tetikleyen: queue_worker._schedule_retry (girdiler: book/<slug> dalı, bekleme saniyesi) ve
+# review.py (workflow=review.yml: kitap düzeyindeki gözden geçirme anahtarlar kilitliyken durunca;
+# eskiden 6 saatlik taramayı bekliyor, sıradaki kitap da onunla birlikte bekliyordu).
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Yeniden tetiklenecek kitap dalı (book/<slug>)"
+        required: true
+        type: string
+      wait_seconds:
+        description: "Kilidin açılmasına kalan süre (saniye)"
+        required: true
+        type: string
+      workflow:
+        description: "Yeniden tetiklenecek iş akışı (queue-worker.yml ya da review.yml)"
+        required: false
+        default: "queue-worker.yml"
+        type: string
+
+# Aynı kitap için yalnızca en yeni bekleme kalsın: yeni bir kilit eskisinin yerini alır.
+concurrency:
+  group: eptran-queue-retry-${{ inputs.branch }}-${{ inputs.workflow || 'queue-worker.yml' }}
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    if: startsWith(inputs.branch, 'book/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Kilidin açılmasını bekle
+        env:
+          WAIT: ${{ inputs.wait_seconds }}
+        run: |
+          if ! [[ "$WAIT" =~ ^[0-9]{1,6}$ ]]; then
+            echo "::error::Geçersiz wait_seconds: $WAIT"
+            exit 1
+          fi
+          # Üst sınır: işin 6 saatlik ömrü. Alt sınır: Groq'un retry-after'ı yuvarlanmış olabilir.
+          if (( WAIT > 20700 )); then WAIT=20700; fi
+          if (( WAIT < 30 )); then WAIT=30; fi
+          echo "Groq kilidi için $((WAIT + 30)) sn bekleniyor..."
+          sleep $((WAIT + 30))
+
+      - name: İş akışını yeniden tetikle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ inputs.branch }}
+          WORKFLOW: ${{ inputs.workflow || 'queue-worker.yml' }}
+        run: |
+          if ! [[ "$BRANCH" =~ ^book/[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Geçersiz dal adı: $BRANCH"
+            exit 1
+          fi
+          case "$WORKFLOW" in
+            queue-worker.yml|review.yml) ;;
+            *) echo "::error::Geçersiz iş akışı: $WORKFLOW"; exit 1 ;;
+          esac
+          # Tetikleme bir kez düşerse zincir kopar; GitHub'ın anlık hatalarına karşı birkaç kez denenir.
+          for bekle in 0 10 30 90; do
+            sleep "$bekle"
+            if gh workflow run "$WORKFLOW" -R "$GITHUB_REPOSITORY" -f branch="$BRANCH"; then
+              echo "$WORKFLOW tetiklendi: $BRANCH"
+              exit 0
+            fi
+          done
+          echo "::error::$WORKFLOW tetiklenemedi: $BRANCH"
+          exit 1

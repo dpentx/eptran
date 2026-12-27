@@ -1,4 +1,6 @@
-# eptran
+<p align="center"><img src=".github/logo.svg" width="96" height="96" alt=""></p>
+
+<h1 align="center">eptran</h1>
 
 İngilizce epub/pdf dosyalarını Türkçeye çeviren, çok modelli (Groq + Gemini)
 bir GitHub Actions + Vercel aracı.
@@ -11,8 +13,11 @@ bir GitHub Actions + Vercel aracı.
 3. Bu dal, kitaba özel bir dal olan `book/<kitap-adı>`'na dönüşür; tüm
    çeviri süreci SADECE bu dalda ilerler, `main` süreç boyunca hiç
    etkilenmez.
-4. Groq (qwen3.8-27b) her bölümü çevirir, ardından ikinci bir geçişle
-   gözden geçirir (İngilizce kalıntı/tutarsız terim kontrolü).
+4. Groq (qwen3.8-27b) her bölümü ~1.000 kelimelik parçalar hâlinde çevirir.
+   İsteğe bağlı ikinci geçiş (gözden geçirme) çeviriyi kaynakla karşılaştırıp
+   yalnızca somut hataları (ters anlam, atlanmış ya da uydurma cümle, karışan
+   kişi) düzeltme çiftleri olarak bildirir; kod yalnızca çeviride tek bir yerde
+   bulduğu cümleyi değiştirir (bkz. "Çeviri ayarları").
 5. Kitap tamamlanınca Gemini tüm kitabı tarayıp bir kalite kontrol
    raporu (`qa_report.md`) çıkarır; Groq bu rapordaki maddeleri otomatik
    düzeltmeye çalışır.
@@ -187,7 +192,7 @@ Repo → **Settings → Secrets and variables → Actions**:
 |---|---|
 | `APP_ID` | 3. adımdaki App ID |
 | `APP_PRIVATE_KEY` | İndirdiğin `.pem` dosyasının tam içeriği |
-| `GROQ_API_KEY_1..4` | Groq API key'leri (bkz. aşağıdaki not) — tek key de yeterli, o zaman sadece `GROQ_API_KEY` kullan |
+| `GROQ_API_KEY_1..8` | Groq API key'leri (bkz. aşağıdaki not; iş akışları 1..6'yı aktarır) — tek key de yeterli, o zaman sadece `GROQ_API_KEY` kullan |
 | `GEMINI_API_KEY`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` | Gemini API key'leri (birden fazlası isteğe bağlı, rate limit rotasyonu için) |
 
 > **Not — birden fazla Groq/Gemini key'i:** Rotasyonun gerçekten işe
@@ -202,7 +207,8 @@ gerekir. Biten bölümlerin eptran-library'ye yazılmasını istiyorsan
 aynı yere `LIBRARY_SYNC=1` ekle (açık kitap yokken; ayrıntı için
 "Üç Repo, Tek Akış"). Okuyucu sitesi için `WEB_INGEST_URL` ve
 `WEB_INGEST_SECRET` secret'ları gerekir. Telefon bildirimleri için `NTFY_TOPIC`
-secret'ı (bkz. "Bakım ve Ek Araçlar").
+secret'ı (bkz. "Bakım ve Ek Araçlar"). Gözden geçirme ayarları için
+"Çeviri ayarları"na bak.
 
 ### 5. Vercel'e Deploy Et
 
@@ -239,11 +245,41 @@ listesi de değişir.
 
 **Seri dosyası (`series/<seri>.json`):** karakter/terim sözlüğünün yanında `kisa_ad` (epub seri
 adı) ve `hitap` tablosu (kim kime sen/siz der) tutar; hitap satırları yalnızca iki ad da o
-parçada geçiyorsa prompta girer ve QA / tutarlılık raporu bunlara göre denetler.
+parçada geçiyorsa prompta girer ve QA / tutarlılık raporu bunlara göre denetler. Kitap dalında
+çalışan iş akışları seri dosyasını da kod gibi **main'den** okur (`EPTRAN_SERIES_DIR`): sözlükte
+yapılan bir düzeltme yarıda kalmış ciltlere bir sonraki parçada ulaşır.
+
+**İstek bağlamı parça başına süzülür:** modele yalnızca çevrilen parçada geçen karakter/terim
+karşılıkları, o parçadaki adları anan seri notları ve korunacak adlar gider. "Çevirme, olduğu
+gibi bırak" listesine yalnızca gerçek özel adlar girer; sözlükte Türkçe karşılığı olan unvan ve
+terimler ("Empress", "Consort", "Crystal Pavilion"...) girmez (`lib/ner.protected_names`).
 
 **Tipografi:** metinler okunurken (`lib/chapter_format.parse_chapter`) Türkçe tipografiye
 çevrilir: “ ” ‘ ’, …, —. Epub'larda sahne ayraçları ortalanır, seri bilgisi (Calibre + EPUB3)
 yazılır, çevirmen `eptran` olarak eklenir.
+
+## Manga (iskelet)
+
+`manga/`: romanlardaki akışın manga karşılığının ilk iskeleti. Bir cildin sayfalarını (CBZ ya da
+görsel klasörü) alır. Önce yazıları Gemini'nin görsel modeliyle bulur, sonra seri sözlüğüyle
+Groq'ta çevirir ve sayfaya dizip yeni bir CBZ üretir. Kaldığı yerden devam eder (kota). Henüz
+bir iş akışına bağlı değil ve yayın adımı yok: çevrilmiş sayfalar özgün çizimi içerdiğinden,
+nerede tutulacağı ayrıca karara bağlanacak. Ayrıntı ve sıradaki adımlar: `manga/README.md`.
+Testleri `Tests` iş akışında çalışır.
+
+## Çeviri ayarları
+
+Repo değişkenleri (**Settings → Secrets and variables → Actions → Variables**):
+
+| Değişken | Ne yapar |
+|---|---|
+| `REFINE` | Parça başına gözden geçirme. Boş: açık, düzeltmeleri uygular. `0`: kapalı. `dry`: önerileri yalnızca iş akışı loguna yazar, uygulamaz (yeni bir gözden geçirme modelini denemek için). |
+| `REVIEW_MODEL` | Gözden geçirme modeli. Boş: çeviri modeli (qwen). Örn. `openai/gpt-oss-120b`: Groq'ta paylar model başına olduğu için çevirinin günlük payından yemez. |
+
+Maliyet (knh-3 ölçümü, kelime başına token): çeviri ~6,7; çeviri modeliyle gözden geçirme ~4,9.
+Bölüm başındaki yeni ad taraması sözlükte olmayan büyük harfli sözcükleri LLM'siz bulur; aday
+yoksa istek atmaz, varsa yalnızca adayların geçtiği cümleleri gönderir (bölüm başına ~500 token,
+eskiden ~6.300).
 
 ## Limitler
 
