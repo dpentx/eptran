@@ -1,6 +1,7 @@
 """Çok parçalı bölüm başlıkları: parça işareti ve parçalar arası başlık tutarlılığı."""
 import os
 import sys
+import unittest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
 
@@ -48,3 +49,13 @@ def test_enforce_title_line_applies_rule():
                                       translate_fn=lambda sub: "Bal (Bölüm Bir)", known=known)
     assert out.startswith("Bölüm 3: Bal (Birinci Kısım)\n\n") and warn
     assert known["honey"] == "Bal"
+
+
+class TitlePartsTest(unittest.TestCase):
+    """CI testleri "python -m unittest discover" ile çalıştırır (tests.yml); unittest yalın test
+    fonksiyonlarını toplamadığı için bu dosyadaki testler bu sınıf eklenene kadar CI'da hiç koşmuyordu."""
+    test_split_english_part = staticmethod(test_split_english_part)
+    test_split_turkish_part_variants = staticmethod(test_split_turkish_part_variants)
+    test_fix_part_marker_canonical_form = staticmethod(test_fix_part_marker_canonical_form)
+    test_known_keeps_parts_consistent = staticmethod(test_known_keeps_parts_consistent)
+    test_enforce_title_line_applies_rule = staticmethod(test_enforce_title_line_applies_rule)
