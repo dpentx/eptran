@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 4,
-  "current_chapter": "Chapter 2: The Villa",
+  "current_chapter": "Chapter 3: Kada’s Book (Part 1)",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -547,6 +547,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-27T22:11:45.153451+00:00",
+  "updated_at": "2026-12-27T22:18:04.315889+00:00",
   "library_series": "kusuriya"
 }
