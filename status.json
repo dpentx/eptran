@@ -547,11 +547,12 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T20:46:22.506986+00:00",
+  "updated_at": "2026-12-27T20:46:27.470993+00:00",
   "library_series": "kusuriya",
   "review_status": "completed",
   "review_total": 25,
   "review_completed": 25,
   "review_current": "",
-  "convert_status": "running"
+  "convert_status": "completed",
+  "epub_output": "output/knh-8/knh-8_tr.epub"
 }
