@@ -90,7 +90,10 @@ yeni bir dersi bulunca buraya ekle.
   çalıştırmayabiliyor (Aralık 2026: 18 saatte 2 kez); zinciri cron'a bırakan bir çıkış yolu ekleme.
   İşçi hata ya da zaman aşımıyla biterse `notify-failures.yml`'in `restart` işi zinciri hemen yeniden
   başlatır (`queue_nudge.py --after-run`); elle iptal edilen (15 dk'dan kısa) ve üst üste üç kez düşen
-  koşuda beklemeye bırakır. Depoyu indiren her iş akışında `GIT_HTTP_LOW_SPEED_*` durur: GitHub'ın takılan
+  koşuda beklemeye bırakır. Zinciri başlatan ya da yeniden başlatan her adım iş akışını uygulama
+  token'ıyla tetikler: `GITHUB_TOKEN`'la tetiklenen koşu bitince `workflow_run` olayı üretmez, düşerse ne
+  `restart` çalışır ne bildirim gelir (27 Aralık 2026'da zincir böyle 1,5 saat durdu). İstisna
+  `pending-books.yml`, onu izleyen yok; kural `tests/test_queue_chain.py`'de. Depoyu indiren her iş akışında `GIT_HTTP_LOW_SPEED_*` durur: GitHub'ın takılan
   aktarımı bir dakikada kesilip yeniden denensin (25 Aralık 2026'da iki koşu checkout'ta 20 dk bekleyip
   iptal oldu, çeviri saatlerce durdu).
   Kitap düzeyi review (`review.py`) da anahtarlar kilitliyken 15 dk'ya kadar iş içinde bekler; daha

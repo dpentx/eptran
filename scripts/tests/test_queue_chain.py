@@ -223,6 +223,37 @@ class WorkflowRulesTest(unittest.TestCase):
         self.assertIn("startsWith(github.event.workflow_run.path, '.github/workflows/queue-worker.yml')", text)
         self.assertIn("python3 scripts/queue_nudge.py --after-run", text)
 
+    def test_zinciri_tetikleyen_adimlar_uygulama_tokeni_kullanir(self):
+        # GITHUB_TOKEN'la tetiklenen koşu bitince workflow_run olayı üretmez: düşerse notify-failures.yml ne
+        # haber verir ne de zinciri yeniden başlatır (27 Aralık 2026'da zincir böyle 1,5 saat durdu).
+        # pending-books.yml'i izleyen bir workflow_run yok; onu GITHUB_TOKEN'la tetiklemek serbest.
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("pyyaml yok")
+        dispatch = re.compile(r"gh workflow run (?!pending-books\.yml)|queue_nudge\.py|start_next_queue\.py"
+                              r"|queue_worker\.py|translate\.py|review\.py")
+        covered = set()
+        for path in sorted(glob.glob(os.path.join(WORKFLOWS, "*.yml"))):
+            name = os.path.basename(path)
+            data = yaml.safe_load(_workflow(name))
+            for job_name, job in (data.get("jobs") or {}).items():
+                ids = []
+                for step in job.get("steps") or []:
+                    code = "\n".join(line for line in (step.get("run") or "").splitlines()
+                                     if not line.lstrip().startswith("#"))
+                    if dispatch.search(code):
+                        env = {**(data.get("env") or {}), **(job.get("env") or {}), **(step.get("env") or {})}
+                        where = f"{name} / {job_name} / {step.get('name')}"
+                        self.assertIn("steps.app-token.outputs.token", str(env.get("GH_TOKEN", "")), where)
+                        self.assertIn("app-token", ids, f"{where}: token adımı bu adımdan önce gelmeli")
+                        covered.add(name)
+                    if step.get("id"):
+                        ids.append(step["id"])
+        # Güvenlik ağlarının hepsi gerçekten tarandı mı (desen bir gün hiçbir şeyi yakalamaz olmasın).
+        self.assertLessEqual({"queue-retry.yml", "queue-nudge.yml", "notify-failures.yml",
+                              "start-next-on-pr-open.yml", "delete-merged-book-branch.yml"}, covered)
+
     def test_yaml_yuklenir(self):
         try:
             import yaml
