@@ -435,7 +435,8 @@ def main():
         full_source = _reconstruct_source(originals_dir, chapter_idx, total_parts)
         try:
             memory = _late_summary(status, memory, output_dir, book_slug, clients, key_index)
-            memory, chapter_entities = mem.learn_new_names(memory, full_source, clients, key_index)
+            memory, chapter_entities = mem.learn_new_names(memory, full_source, clients, key_index,
+                                                           source_title=title)
         except gc.AllKeysLockedError as e:
             _schedule_retry(e.wait_seconds, "yeni adlar ya da önceki bölümün özeti çıkarılamadı")
             return

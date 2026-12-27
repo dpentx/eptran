@@ -151,9 +151,14 @@ def _merge_new_entries(memory: dict, raw: str):
     return memory, added
 
 
-def learn_new_names(memory: dict, source_text: str, clients: list, key_index: list):
+def learn_new_names(memory: dict, source_text: str, clients: list, key_index: list,
+                    source_title: str = None):
     """Bölümün kaynak metnindeki, sözlükte olmayan özel ad/terimleri hafızaya ekler (çeviriden
     ÖNCE). Döner: (hafıza, eklenen anahtarlar).
+
+    source_title verilirse ve bölüm telif sayfası, çevirmen notları gibi öykü dışı bir sayfaysa
+    (chapter_titles.learns_names) tarama yapılmaz, istek de atılmaz: oradaki adlar hafızayı kirletip
+    sonraki ciltlere taşınıyordu.
 
     Adaylar LLM'siz bulunur (ner.candidate_names); aday yoksa istek atılmaz, varsa modele
     yalnızca adaylar ve geçtikleri birer cümle gider. Eskiden bölüm başında NER (16 bin
@@ -161,6 +166,11 @@ def learn_new_names(memory: dict, source_text: str, clients: list, key_index: li
     karakter, ~3 bin token) olmak üzere iki çağrı vardı; ikincisi çeviriden SONRA çalıştığı için
     bölümün kendisi yeni adların kaydedilen karşılığını göremiyordu. Birleştirme setdefault'la:
     var olan kayıt asla değişmez (knh-11'de "Vice Minister Lu" üç bölümde üç karşılığa dönüşmüştü)."""
+    if source_title is not None:
+        from .chapter_titles import learns_names
+        if not learns_names(source_title):
+            print("  Öykü dışı sayfa (telif, notlar vb.) — yeni ad taraması atlandı.")
+            return memory, set()
     candidates = ner.candidate_names(source_text, memory)
     if not candidates:
         print("  Sözlükte olmayan ad adayı yok — istek atılmadı.")
