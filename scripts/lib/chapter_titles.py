@@ -119,6 +119,21 @@ def generic_title(source_title: str):
     return None
 
 
+# Öykü dünyasına ait ad taşımayan ön/arka sayfalar. Buradaki büyük harfli sözcükler (çevirmen,
+# editör ve yayınevi adları; çevirmen notlarındaki "God", "Bible", "Egypt", "European") hafızaya
+# ad diye giriyor, hafiza.json'la sonraki ciltlere de taşınıyordu (knh-7: "God" -> "Tanrı",
+# "European" -> "Avrupalı"; knh-6'dan beri "Kevin", "Sasha"). Karakter, harita ve sözlük
+# sayfaları bilerek dışarıda: oradaki adlar öykünün kendisi.
+_NO_NAME_LEARNING = {"Telif Hakkı", "Çevirmen Notları", "Editörün Notları", "İçindekiler",
+                     "Teşekkürler", "Yazar Hakkında", "Başlık Sayfası", "Emeği Geçenler", "İthaf"}
+
+
+def learns_names(source_title: str) -> bool:
+    """Bu bölümde yeni ad taraması yapılmalı mı? Hikâye bölümlerinde evet, yukarıdaki ön/arka
+    sayfalarda hayır."""
+    return generic_title(source_title) not in _NO_NAME_LEARNING
+
+
 def is_generic_title_line(tr_title: str, line: str) -> bool:
     """Modelin ilk satırı bu sayfanın başlık satırı mı? (alias ya da başlıkla başlayan kısa satır)"""
     n = _norm(line)
@@ -459,4 +474,6 @@ if __name__ == "__main__":
     out, w = enforce_title_line("Character Profiles", "Karakter Tanımları\n\nMaomao")
     assert out == "Karakter Tanımları\n\nMaomao", out
     assert generic_title("Chapter 4: The Fox") is None and generic_title("Prologue") is None
+    assert not learns_names("Bonus Translator’s Notes") and not learns_names("Copyright")
+    assert learns_names("Character Profiles") and learns_names("Chapter 4: The Fox") and learns_names("")
     print("chapter_titles: tüm testler geçti")
