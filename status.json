@@ -5,7 +5,7 @@
   "branch": "book/knh-8",
   "source_type": "epub",
   "total": 25,
-  "completed": 14,
+  "completed": 15,
   "current_chapter": "Chapter 13: The Hair Stick Thief",
   "started_at": "2026-12-27T02:49:06.505685+00:00",
   "queue_mode": true,
@@ -547,6 +547,6 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T09:57:20.803507+00:00",
+  "updated_at": "2026-12-27T09:57:26.591599+00:00",
   "library_series": "kusuriya"
 }
