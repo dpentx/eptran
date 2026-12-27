@@ -7,8 +7,8 @@ Orijinal epub'a ihtiyaç yoktur.
 
 Neden mümkün: convert.py her bölümü `Text/chapter_NNN.xhtml` adıyla ve her zaman
 `text_to_xhtml(başlık, gövde)` ile üretir; NNN, library'deki NNN.txt ile aynı sıradır.
-Burada o dosyanın <body> içeriği aynı kuralla yeniden üretilip yerine konur. <head> (başlık
-dahil) dokunulmaz; öneriler başlık satırını zaten değiştiremez.
+Burada o dosyanın <body> içeriği aynı kuralla yeniden üretilip yerine konur. <head>'ten
+yalnızca <title> değişir (bkz. _HEAD_TITLE_RE); stil bağlantıları ve geri kalan her şey kalır.
 
 Zip yeniden paketlenirken sıra ve sıkıştırma korunur (mimetype ilk dosya ve sıkıştırmasız
 kalır; aksi halde bazı okuyucular epub'ı açmaz).
@@ -22,6 +22,11 @@ import zipfile
 
 _CHAPTER_RE = re.compile(r"(?:^|/)Text/chapter_(\d{3})\.xhtml$")
 _BODY_RE = re.compile(r"(<body[^>]*>)(.*)(</body>)", re.DOTALL)
+# Bölüm başlığı <head><title>'da da durur. Okuyucu önerileri başlığa dokunamaz, ama `yeniden/*`
+# (elle düzeltme) PR'ları başlığı değiştirebilir. Gerçek üretim hatası: knh-12'de 13 bölümün
+# <h1>'i ve içindekiler yenilendi, <title> eskide kaldı (ör. "Olaylar Nasıl Gelişti" /
+# "Olup Bitenler"); <title>'ı gösteren okuyucularda bölüm iki farklı adla görünüyordu.
+_HEAD_TITLE_RE = re.compile(r"(<head\b.*?<title>)(.*?)(</title>)", re.DOTALL)
 # İçindekiler: bölüm başlığı değişince nav.xhtml ve toc.ncx'teki etiket de değişmeli (yoksa
 # okuyucunun içindekiler listesinde eski başlık kalır).
 _NAV_LINK_RE = re.compile(r'(<a\b[^>]*\bhref="[^"]*?Text/chapter_(\d{3})\.xhtml(?:#[^"]*)?"[^>]*>)(.*?)(</a>)',
@@ -153,6 +158,9 @@ def patch_epub(src_path: str, dst_path: str, chapters: dict) -> list:
                     html = _BODY_RE.sub(
                         lambda mm: mm.group(1) + _new_body_inner(title, body) + mm.group(3),
                         html, count=1)
+                    if title:
+                        html = _HEAD_TITLE_RE.sub(
+                            lambda mm: mm.group(1) + _esc(title) + mm.group(3), html, count=1)
                     data = html.encode("utf-8")
                     patched.append(n)
                 elif info.filename.endswith(("nav.xhtml", ".ncx")) and chapters:

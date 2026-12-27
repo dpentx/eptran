@@ -20,7 +20,9 @@ def _series_file(series_slug: str) -> dict:
     if not safe:
         return {}
     try:
-        with open(os.path.join(SERIES_DIR, f"{safe}.json"), encoding="utf-8") as f:
+        # EPTRAN_SERIES_DIR: kitap dalında main'deki güncel seri dosyası (bkz. lib/series.py).
+        folder = os.environ.get("EPTRAN_SERIES_DIR") or SERIES_DIR
+        with open(os.path.join(folder, f"{safe}.json"), encoding="utf-8") as f:
             data = json.load(f)
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
