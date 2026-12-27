@@ -5,7 +5,7 @@
   "branch": "book/knh-8",
   "source_type": "epub",
   "total": 25,
-  "completed": 22,
+  "completed": 23,
   "current_chapter": "Epilogue",
   "started_at": "2026-12-27T02:49:06.505685+00:00",
   "queue_mode": true,
@@ -547,6 +547,6 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T14:08:12.910132+00:00",
+  "updated_at": "2026-12-27T14:08:19.390071+00:00",
   "library_series": "kusuriya"
 }
