@@ -1,12 +1,12 @@
 {
-  "status": "running",
+  "status": "completed",
   "book": "knh-8",
   "epub_file": "knh-08.epub",
   "branch": "book/knh-8",
   "source_type": "epub",
   "total": 25,
   "completed": 25,
-  "current_chapter": "Copyright",
+  "current_chapter": "",
   "started_at": "2026-12-27T02:49:06.505685+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -547,6 +547,6 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T14:09:48.821849+00:00",
+  "updated_at": "2026-12-27T14:09:51.694526+00:00",
   "library_series": "kusuriya"
 }
