@@ -27,6 +27,7 @@ düzgünce erken çıkıyor.
 """
 import json
 import os
+import re
 import time
 
 from . import groq_client as gc
@@ -232,6 +233,77 @@ def _anchor_is_distinctive(anchor: str) -> bool:
     return False
 
 
+# --- Tutarlılık bayrağı için İngilizce kaynak kanıtı ---------------------------------------------------
+# Çapa kuralı tek başına çok yanlış alarm veriyordu (Aralık 2026). Hafıza önceki ciltlerden gelen terimleri
+# de taşıdığı için, o ciltte hiç geçmeyen bir terimin çapası her paragrafı bayraklıyordu: knh-8'in kaynağında
+# "silver/decorative hair stick", "mushroom congee", "middle physician", "face-whitening powder" hiç yok, ama
+# review öncesi metinde 52 paragraf bayraklandı. Her biri ~4,4K token'lık bir istek: kitap günlük Groq payının
+# dolduğu saatlerde review'a girdiği için 15. dosya tek başına dört run (~3,5 saat) sürdü ve model metne
+# kaynakta olmayan şeyler ekledi (dört yerde "mantarlı", altı yerde "süs", "doktor" → "orta rütbeli hekim",
+# "zehirli beyazlatıcı pudra" → "yüz beyazlatıcı pudra"). knh-7'de 33 paragraf bayraklandı, 50 istek gitti;
+# bunların yarısından fazlası birbirinin varyantı olmayan "yüksek/orta/alt rütbeli eş" içindi.
+# Artık bayrak için iki koşul var: terimin İngilizcesi bu Türkçe paragrafla HİZALANAN İngilizce paragrafta
+# geçmeli (lib/source_checks.align) ve çapayı başka bir terim paylaşmamalı. Ölçüm (eski → yeni kural):
+# knh-8 52 → 0, knh-7 33 → 0 paragraf. Gerçek terimi bozuk bir varyantla değiştirilen 18 knh-7 paragrafının
+# 18'i yine yakalanıyor. Komşu paragrafa da bakmak (±1) knh-7'de bir yanlış alarm geri getirdi; bakılmıyor.
+
+def _shared_anchors(memory: dict) -> set:
+    """Birden çok FARKLI terimin paylaştığı çapalar. "gümüş saç çubuğu" ile "süs saç çubuğu", "yüksek/orta/alt
+    rütbeli eş" birbirinin varyantı değil, ayrı terimler: çapa hangisinin kastedildiğini söyleyemez, model de
+    "orta"yı "yüksek"e çevirebilir. Aynı karşılığı taşıyan iki anahtar ("high consort", "upper consort") tek sayılır."""
+    owners = {}
+    for tr_term in memory.get("terms", {}).values():
+        words = tr_term.split()
+        if len(words) >= 3:
+            owners.setdefault(" ".join(words[-2:]).lower(), set()).add(tr_term.lower())
+    return {anchor for anchor, terms in owners.items() if len(terms) > 1}
+
+
+def _norm_en(text: str) -> str:
+    return re.sub(r"\s+", " ", text.replace("-", " ").replace("\u2011", " ")).lower()
+
+
+def _en_has(eng_term: str, window: str) -> bool:
+    """İngilizce terim (normalize edilmiş) pencerede geçiyor mu: tire/boşluk farkı ve çoğul/iyelik eki önemsiz."""
+    return re.search(r"(?<!\w)" + re.escape(_norm_en(eng_term)) + r"(?:s|es|'s|’s)?(?!\w)", window) is not None
+
+
+def source_windows(paragraphs: list, source_text: str):
+    """Her Türkçe paragraf (\\n\\n bloğu) için onunla hizalanan İngilizce paragrafların normalize metni.
+    Kaynak yoksa ya da bölüm hizalanamıyorsa None: tutarlılık denetimi o dosyada yapılmaz (kanıtsız bayrak
+    yukarıdaki ölçümde neredeyse hep yanlıştı)."""
+    if not source_text:
+        return None
+    from . import source_checks as sc
+    en = sc.paragraphs(source_text)
+    lines, owner = [], []
+    for i, para in enumerate(paragraphs):
+        for line in sc.paragraphs(para):
+            lines.append(line)
+            owner.append(i)
+    if not en or not lines:
+        return None
+    ratio = sum(map(len, lines)) / max(1, sum(map(len, en)))
+    if not 0.5 <= ratio <= 2.5:          # source_checks.check_chapter'daki eşik: bölümler eşleşmiyor
+        return None
+    groups = sc.align(en, lines)
+    if not groups:
+        return None
+    en_of = [set() for _ in paragraphs]
+    for en_idx, tr_idx in groups:
+        for j in tr_idx:
+            en_of[owner[j]].update(en_idx)
+    return [_norm_en(" ".join(en[k] for k in sorted(idx))) for idx in en_of]
+
+
+def _evidenced_issues(issues: dict, window, shared: set) -> dict:
+    """_term_consistency_issues bulgularından yalnızca kaynakta kanıtı olanlar (bkz. yukarıdaki not)."""
+    if not issues or window is None:
+        return {}
+    return {tr: eng for tr, eng in issues.items()
+            if " ".join(tr.split()[-2:]).lower() not in shared and _en_has(eng, window)}
+
+
 def fix_paragraph(paragraph: str, whitelist: set,
                   bad_words: list, clients: list, key_index: list,
                   term_map: dict = None, consistency_issues: dict = None) -> str:
@@ -294,7 +366,7 @@ def _save_checkpoint(checkpoint_path: str, done_idx: int, result: list) -> None:
 
 
 def fix_text(text: str, clients: list, key_index: list, memory: dict,
-             checkpoint_path: str = None, deadline: float = None) -> tuple:
+             checkpoint_path: str = None, deadline: float = None, source_text: str = None) -> tuple:
     """
     Review aşamasında çevrilmiş metni tara:
     1. Unicode temizle (mixed-script bozuk tokenlar)
@@ -325,6 +397,12 @@ def fix_text(text: str, clients: list, key_index: list, memory: dict,
             if len(word) > 2:
                 term_eng_words.add(word.lower())
     paragraphs = text.split("\n\n")
+    # source_text: bu dosyanın İngilizce bölümü (başlıksız). Terim tutarlılığı bayrağı ancak hizalanan İngilizce
+    # paragrafta kanıtı varsa modele gider (bkz. source_windows); İngilizce kalıntı denetimi bundan bağımsız.
+    windows = source_windows(paragraphs, source_text)
+    shared = _shared_anchors(memory)
+    if windows is None:
+        print("    Terim tutarlılığı: İngilizce kaynak yok ya da hizalanamadı, bu dosyada denetlenmiyor.")
 
     start_idx, result = _load_checkpoint(checkpoint_path)
     if start_idx > 0:
@@ -349,7 +427,8 @@ def fix_text(text: str, clients: list, key_index: list, memory: dict,
             # çevrilmiş bir terimin farklı bir varyantı kullanılmış
             # olabilir (bkz. _term_consistency_issues) — bunu da ayrıca
             # kontrol ediyoruz, çünkü english_detector bunu hiç göremez.
-            consistency_issues = _term_consistency_issues(cleaned, memory)
+            consistency_issues = _evidenced_issues(_term_consistency_issues(cleaned, memory),
+                                                   windows[idx] if windows else None, shared)
 
             if not truly_bad and not consistency_issues:
                 result.append(cleaned)
@@ -379,6 +458,12 @@ def fix_text(text: str, clients: list, key_index: list, memory: dict,
                               f"checkpoint kaydedildi.")
                     dictionary.flush()
                     raise
+                if (consistency_issues and not truly_bad
+                        and not any(t.lower() in fixed.lower() for t in consistency_issues)):
+                    # Yalnızca tutarlılık için gönderildi ama yanıtta resmi terim yok: model düzeltmemiş,
+                    # paragrafın başka bir yerini yeniden yazmış olabilir (yanıt paragrafın TAMAMI). Asıl hâl kalır.
+                    print("    tutarlılık yanıtında resmi terim yok, paragraf olduğu gibi bırakıldı.")
+                    fixed = cleaned
                 result.append(fixed)
                 fixed_count += 1
 
