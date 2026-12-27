@@ -52,9 +52,34 @@ jobs:
             eptran
             eptran-library
 
-      # Normalde ~10 sn. 25 Aralık 2026'da iki koşu burada takılıp 20 dk'lık süreyi doldurdu ve zincir koptu.
+      # Normalde ~10 sn (25-27 Aralık 2026, 398 koşu: medyan 12 sn, %99'u 33 sn'nin altında, en uzunu 111 sn).
+      # Arada bir hiç çıktı vermeden takılıyor: 25 Aralık'ta iki koşu 20 dk'lık süreyi doldurdu, 27 Aralık'ta
+      # iki koşu 6 dk'lık sınıra dayanıp düştü; GIT_HTTP_LOW_SPEED_* bu takılmayı kesmedi. Bu yüzden iki
+      # deneme: ilki 3 dk'da kesilir, artakalan git süreçleri öldürülüp klasör boşaltılır, ikincisi sıfırdan
+      # başlar. Toplam yine en çok 6 dk; ikinci deneme de düşerse koşu düşer ve notify-failures.yml'in
+      # restart işi zinciri yeniden başlatır.
       - name: Checkout
-        timeout-minutes: 6
+        id: checkout
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+
+      # Zaman aşımında yarıda kalan git süreçleri klasöre yazmayı sürdürebilir; ikinci deneme onlarla çakışmasın.
+      # Süreç ADIYLA eşlenir (-x; git-remote-https'in adı 15 harfe kısalıp git-remote-http olur). -f ile komut
+      # satırına bakmak bu betiği çalıştıran kabuğu da öldürebiliyor (denemede öyle oldu).
+      - name: Takılan checkout'u temizle
+        if: steps.checkout.outcome != 'success'
+        run: |
+          pkill -9 -x "git|git-remote-http" || true
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+
+      - name: Checkout (ikinci deneme)
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 3
         uses: actions/checkout@v4
         with:
           token: ${{ steps.app-token.outputs.token }}
