@@ -36,13 +36,24 @@ _NUMBERED = re.compile(
     rf"^\s*(?:chapter|bölüm)\s+{_NUM}\b{_SEP}(?P<sub>.*)$", re.IGNORECASE
 )
 
+# Türkçe numara biçimi: "7. Bölüm: X", "Yedinci Bölüm: X". Model başlığı Türkçe kurala göre yazınca
+# eskiden tanınmıyor, kaynaktan türetilen başlık başa ekleniyor, modelin satırı gövdede kalıyordu.
+_ORD_WORDS = {"birinci": 1, "ikinci": 2, "üçüncü": 3, "dördüncü": 4, "beşinci": 5, "altıncı": 6,
+              "yedinci": 7, "sekizinci": 8, "dokuzuncu": 9, "onuncu": 10}
+# Ayraç (":" vb.) ya da satır sonu ŞART: "İkinci bölüm başladığında..." gibi bir gövde cümlesi
+# başlık sanılmasın.
+_NUMBERED_TR = re.compile(
+    r"^\s*(?:(?P<d>\d+)\s*\.|(?P<w>" + "|".join(_ORD_WORDS) + r"))\s*bölüm\b"
+    r"(?:\s*[:：\-–—.]\s*(?P<sub>.*?)|\s*)$",
+    re.IGNORECASE)
+
 # (regex, Türkçe karşılık)
 _SPECIAL = [
     (re.compile(rf"^\s*(?:prologue|prolog)\b{_SEP}(?P<sub>.*)$", re.IGNORECASE), "Prolog"),
     (re.compile(rf"^\s*(?:epilogue|epilog)\b{_SEP}(?P<sub>.*)$", re.IGNORECASE), "Epilog"),
     (re.compile(rf"^\s*(?:interlude|ara\s+bölüm)\b{_SEP}(?P<sub>.*)$", re.IGNORECASE), "Ara Bölüm"),
-    (re.compile(rf"^\s*(?:afterword|sonsöz)\b{_SEP}(?P<sub>.*)$", re.IGNORECASE), "Sonsöz"),
-    (re.compile(rf"^\s*(?:foreword|preface|önsöz)\b{_SEP}(?P<sub>.*)$", re.IGNORECASE), "Önsöz"),
+    (re.compile(rf"^\s*(?:afterword|son\s*söz)\b{_SEP}(?P<sub>.*)$", re.IGNORECASE), "Sonsöz"),
+    (re.compile(rf"^\s*(?:foreword|preface|ön\s*söz)\b{_SEP}(?P<sub>.*)$", re.IGNORECASE), "Önsöz"),
 ]
 
 
@@ -98,6 +109,8 @@ def _norm(s: str) -> str:
 def generic_title(source_title: str):
     """Kaynak başlığı bilinen bir ön/arka sayfa başlığıysa Türkçe karşılığını, yoksa None döner."""
     line = (source_title or "").strip().lstrip("#").strip()
+    # "Bonus" öneki her ön/arka sayfada olabilir (knh-10: "Bonus Editor’s Notes" tanınmıyordu).
+    line = re.sub(r"^bonus\b[\s:–—-]*", "", line, flags=re.IGNORECASE)
     if not line:
         return None
     for rx, tr in _GENERIC:
@@ -150,6 +163,12 @@ def parse(line: str):
         n = _to_int(m.group("num"))
         if n is not None:
             return ("chapter", n, _clean_sub(m.group("sub")))
+    m = _NUMBERED_TR.match(line)
+    if m:
+        w = (m.group("w") or "").lower().replace("i̇", "i")
+        n = int(m.group("d")) if m.group("d") else _ORD_WORDS.get(w)
+        if n is not None:
+            return ("chapter", n, _clean_sub(m.group("sub") or ""))
     for rx, tr in _SPECIAL:
         m = rx.match(line)
         if m:
@@ -175,11 +194,21 @@ def normalize_title(line: str, source_title: str = "", known: dict = None) -> st
         return line.strip()
     kind, number, sub = p
     sp = parse(source_title) if source_title else None
-    if kind == "chapter" and sp and sp[0] == "chapter" and sp[1] is not None:
-        number = sp[1]
+    if sp:
+        # Tür de numara gibi KAYNAKTAN gelir (knh-6, knh-7: "Prologue" için model "Önsöz" yazdı).
+        kind, number = sp[0], sp[1]
+    if _is_kind_only(sub):
+        # "Epilog: Epilog", "Prolog: Önsöz": alt başlık yalnızca tür adını tekrarlıyor (knh-6).
+        sub = ""
     if sp and sub:
         sub = fix_part_marker(sub, sp[2], known)
     return render(kind, number, sub)
+
+
+def _is_kind_only(sub: str) -> bool:
+    """Alt başlık tek başına bir tür adı mı ("Epilog", "Önsöz", "Bölüm 3")?"""
+    q = parse(sub) if sub else None
+    return q is not None and not q[2]
 
 
 # ---------------------------------------------------------------------------
@@ -266,6 +295,27 @@ def fix_part_marker(tr_sub: str, src_sub: str, known: dict = None) -> str:
     return f"{base_tr} ({ordinal} Kısım)" if base_tr else f"{ordinal} Kısım"
 
 
+def known_subtitles(pairs) -> dict:
+    """[(kaynak_başlık, türkçe_başlık)] -> fix_part_marker'ın "known" sözlüğü.
+
+    Yayımlanmış çok parçalı bölümlerin ("(Part N)") Türkçe başlıklarından kurulur: tek bir parça
+    yeniden çevrildiğinde (retranslate.py) başlığı öteki parçalarla aynı kalır (knh-12'de aynı
+    bölümün parçaları "Haydut Köyü" / "Bantı Köyü" diye ayrışmıştı). İlk görülen parça kazanır.
+    """
+    known = {}
+    for src, tr in pairs:
+        sp, tp = parse(src or ""), parse(tr or "")
+        if not sp or not tp or not sp[2] or not tp[2]:
+            continue
+        base_en, n = split_part_en(sp[2])
+        if n is None or not base_en:
+            continue
+        base_tr, _ = split_part_tr(tp[2])
+        if base_tr:
+            known.setdefault(base_en.strip().lower(), base_tr)
+    return known
+
+
 def _safe_translate(translate_fn, subtitle: str) -> str:
     """Alt başlığı çevirir; herhangi bir hata/saçma çıktıda "" döner (güvenli)."""
     if not translate_fn or not subtitle:
@@ -327,8 +377,10 @@ def enforce_title_line(source_title: str, translation: str, translate_fn=None, k
 
     kind, number, src_sub = sp
 
-    if kind != "chapter" and _looks_like_bare_title(first):
-        return render(kind, number, first.strip()) + ("\n\n" + rest if rest else ""), None
+    # Kısa, başlık gibi ilk satır yalnızca KAYNAKTA alt başlık varsa alt başlık sayılır. Kaynak
+    # "Epilogue" iken "Bir yıl sonra" gibi bir gövde satırı başlığa taşınıp gövdeden düşüyordu.
+    if kind != "chapter" and src_sub and _looks_like_bare_title(first):
+        return render(kind, number, fix_part_marker(first.strip(), src_sub, known)) + ("\n\n" + rest if rest else ""), None
 
     tr_sub = _safe_translate(translate_fn, src_sub)
     tr_sub = fix_part_marker(tr_sub, src_sub, known) if tr_sub else tr_sub
@@ -374,8 +426,23 @@ if __name__ == "__main__":
     out, w = enforce_title_line("Chapter 4: The Fox", "Metin.", translate_fn=lambda s: "x " * 80)
     assert out == "Bölüm 4\n\nMetin.", out
     # numarasız özel bölüm: kısa başlık-gibi ilk satır alt başlık olur
-    out, w = enforce_title_line("Epilogue", "Sonbahar\n\nYapraklar döküldü.")
+    out, w = enforce_title_line("Epilogue: Autumn", "Sonbahar\n\nYapraklar döküldü.")
     assert out == "Epilog: Sonbahar\n\nYapraklar döküldü." and w is None, out
+    # kaynakta alt başlık yoksa kısa gövde satırı başlığa taşınmaz
+    out, w = enforce_title_line("Epilogue", "Bir yıl sonra\n\nMaomao uyandı.")
+    assert out == "Epilog\n\nBir yıl sonra\n\nMaomao uyandı." and w, out
+    # tür kaynaktan gelir, türü tekrarlayan alt başlık atılır (knh-6, knh-7)
+    assert enforce_title_line("Prologue", "Önsöz\n\nMetin.")[0] == "Prolog\n\nMetin."
+    assert enforce_title_line("Epilogue", "Epilog: Epilog\n\nMetin.")[0] == "Epilog\n\nMetin."
+    assert enforce_title_line("Epilogue", "Son Söz\n\nMetin.")[0] == "Epilog\n\nMetin."
+    assert enforce_title_line("Chapter 7: The Fox", "7. Bölüm: Tilki\n\nMetin.")[0] == "Bölüm 7: Tilki\n\nMetin."
+    assert enforce_title_line("Chapter 7: The Fox", "Yedinci Bölüm: Tilki\n\nMetin.")[0] == "Bölüm 7: Tilki\n\nMetin."
+    assert generic_title("Bonus Editor’s Notes") == "Editörün Notları"
+    assert parse("İkinci bölüm başladığında Maomao uyudu.") is None
+    assert parse("7. Bölüm") == ("chapter", 7, "") and parse("Onuncu Bölüm – Kış") == ("chapter", 10, "Kış")
+    k = known_subtitles([("Chapter 19: The Bandit Village (Part One)", "Bölüm 19: Haydut Köyü (Birinci Kısım)"),
+                         ("Chapter 20: The Bandit Village (Part Two)", "Bölüm 20: Bantı Köyü (İkinci Kısım)")])
+    assert k == {"the bandit village": "Haydut Köyü"}, k
     # ...ama normal bir cümle başlık sanılmaz
     out, w = enforce_title_line("Epilogue", "Yapraklar döküldü.\n\nSonra.")
     assert out.startswith("Epilog\n\nYapraklar") and w, out

@@ -60,9 +60,14 @@ def _english_looking_title(title: str) -> bool:
     title = re.sub(r'^\s*(bölüm\s+\d+|prolog|epilog|ara bölüm|sonsöz|önsöz)\s*[:：]\s*',
                    '', title, flags=re.IGNORECASE)
     has_tr_chars = bool(re.search(r'[çğıöşüÇĞİÖŞÜ]', title))
-    has_common_en_words = bool(re.search(
-        r"\b(the|and|of|to|in|with|his|her|their|before|after|during|from|for|by)\b|\w[’']s\b",
-        title, re.IGNORECASE))
+    # Kesmeden sonraki Türkçe ekler sözcük sayılmaz: "Aylin’in" içindeki "in" İngilizce "in"
+    # sanılıyordu (knh-7, "Bölüm 7: Aylin’in Niyetleri" yanlış alarm verdi). İngilizce iyelik
+    # ("Maomao’s") ayrıca aranır. "her" listede yok: Türkçede de sık ("Her Gece").
+    possessive = bool(re.search(r"\w[’']s\b", title))
+    bare = re.sub(r"[’'][^\W\d_]+", "", title)
+    has_common_en_words = possessive or bool(re.search(
+        r"\b(the|and|of|to|in|with|his|their|before|after|during|from|for|by)\b",
+        bare, re.IGNORECASE))
     return has_common_en_words and not has_tr_chars
 
 
