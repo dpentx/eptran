@@ -77,6 +77,33 @@ def _reflow_hardwrapped(text: str) -> str:
         out.append(para)
     return "\n\n".join(out)
 
+# Satır içi biçim etiketleri: paragrafı bölmemeleri gerekir.
+# ruby/rt/rp bilerek yok (okunuş ayrı satırda kalsın).
+_INLINE_TAGS = (
+    "em", "i", "b", "strong", "span", "a", "small", "big", "u", "sup",
+    "sub", "font", "cite", "q", "abbr", "mark", "s", "strike", "tt",
+    "code", "var", "dfn", "kbd", "samp", "bdi", "bdo", "time", "del", "ins",
+)
+
+
+def _merge_inline_text(soup) -> None:
+    """
+    NOT (Aralık 2026, knh-7/knh-8): get_text(separator="\\n") her metin
+    düğümünün arasına "\\n" koyuyor. <p>Önce <i>italik</i> sonra.</p>
+    bu yüzden "Önce \\nitalik\\n sonra." diye üç satıra bölünüyordu.
+    Kısa satırlar _reflow_hardwrapped eşiğinin (55) altında kalınca şiir
+    sanılıp birleştirilmiyor, model bölünmeyi aynen çeviriyor, convert
+    de her birini <br/>'a çeviriyordu: kitapta cümle ortasında satır
+    kırılıyordu (knh-8'de 254, knh-7'de 205 kırık). Satır içi etiketleri
+    açıp (unwrap) yan yana kalan metin düğümlerini birleştiriyoruz
+    (smooth); <br/> ve blok etiketler yerinde kaldığı için gerçek dize
+    ve paragraf sonları korunuyor.
+    """
+    for tag in soup.find_all(_INLINE_TAGS):
+        tag.unwrap()
+    soup.smooth()
+
+
 def extract_epub(epub_path: str) -> tuple:
     """
     NOT (Temmuz 2026): Eskiden bu fonksiyon SADECE metni çıkarıyordu
@@ -188,6 +215,9 @@ def extract_epub(epub_path: str) -> tuple:
         soup = BeautifulSoup(item.get_content(), "html.parser")
         for tag in soup(["script", "style", "nav"]):
             tag.decompose()
+        # Görseller yer tutucuya çevrilmeden ÖNCE: yer tutucu kendi
+        # paragrafında kalsın, birleşen metne karışmasın.
+        _merge_inline_text(soup)
 
         # <img> etiketlerini metin-içi yer tutucuyla değiştir — get_text()
         # çağrılmadan ÖNCE yapılmalı ki placeholder doğru paragraf
