@@ -1,0 +1,50 @@
+The 
+Apothecary Diaries
+ Diaries
+
+Vol. 9
+
+A Steady Hand
+
+Welcome to volume 9—or perhaps at this point I should say, thanks for reading volume 9! Your friendly neighborhood translator is here with another peek behind the scenes. We’ve talked a lot in these essays about the kinds of decisions that go into creating an English translation. Today I’d like to talk a bit about the actual process by which a translation gets into your hands (or the digital equivalent thereof).
+
+When I sit down to translate, I start with a blank Word document and the physical Japanese book open in front of me. Then I simply start translating. I do a chunk of pages from the book each day until I’ve hit the page specified for the end of that part (or another stopping point that seems more suitable; these things are fluid).
+
+This is, of course, a first draft. Before I let anyone see it, I read it over to look for any glaring errors and anywhere I’d like to revise the phrasing or make other improvements. I also leave a bunch of comments. They might give more literal translations, some background on a word or phrase, or a web link that shows where I got, say, the name of a particular mushroom.
+
+They might also be questions. They might say things like “I’ve used this word three times now. Can we come up with some synonyms?” or “I know I haven’t worded this very well. Let’s talk about how to phrase it clearly.”
+
+Who are all these comments and questions directed at? That would be our editor, Sasha McGlynn. When I’m done with my first revision pass, which hopefully results in a translation that’s in at least a presentable state, I hand it over to Sasha so that she can have a crack at it. In practice, what this means is that I upload it to Google Docs, where we can both see and work on it. Then I forget about the draft for a few days. (Usually I move right on to translating the next part of the book.) Sasha, meanwhile, is hard at work editing the fresh part.
+
+What does it mean to edit? In broad publishing terms, this can encompass a range of different stages of development and refinement of the text. At a traditional publishing house, there may be several editors responsible for the various stages a book goes through, but an editor in this industry is likely to wear several different hats. Some of Sasha’s corrections are mechanical; for example, when I have flagrantly ignored the house style guide by leaving commas before “too” or “either” at the end of a sentence. (“Maomao picked the other mushroom, too.” 🡪 “Maomao picked the other mushroom too.”) If there are misspelled words or if I’ve picked the wrong homonym (if I wrote council when I should have said counsel , for example), she’ll fix those as well.
+
+In many cases, though, Sasha’s contributions go beyond making sure I’ve observed style and grammar rules, and help shape the text itself. This sits on an interesting part of the editing spectrum that doesn’t quite correspond to anything in publishing an original (rather than a derivative) work. Because the original already exists (in Japanese), the translation team obviously doesn’t have the leeway or the authority to make major changes to the plot or presentation. The team does, however, want to make the text as impactful as it can be in the target language, and this is where a good editor is invaluable.
+
+Let’s take a look at a specific passage from this volume to see what an editor like Sasha does and how the back-and-forth between us helps create the final form of the text. Here’s my initial draft, after my first-pass revision but before Sasha got to look at it:
+
+When they got back to the ship, they found it awfully quiet. Maybe everyone had gone out. The sailors were making sure everything was shipshape, while the cleaners took trash out of the rooms and swept the deck. The cleaners were a group of middle-aged women dressed in men’s clothing and industriously polishing every surface on the ship. Most of them seemed to be family members of the sailors; they also made the travelers’ meals.
+
+If you have an editor’s eye, you’ll notice a few things right away. For example, the phrase “the cleaners” appears twice, and there are three sentences dealing with them for a total of four major clauses describing them. (The last one has a semicolon.) Sasha saw this as something that could be smoothed out, and she rearranged some of the material and changed the way other parts of it were connected so that it would flow better. Here’s the paragraph again, with strikeouts indicating where text was changed and brackets indicating Sasha’s changes:
+
+When they got back to the ship, they found it awfully quiet. Maybe everyone had gone out. The sailors were making sure everything was shipshape, while the cleaners[, a group of middle-aged women dressed in men’s clothing, removed] 
+took
+ trash 
+out of
+ [from] the rooms[,] 
+and
+ swept the deck
+.
+[,] 
+The cleaners were a group of middle-aged women dressed in men’s clothing
+ and industriously polish
+ing
+[
+ed] every surface on the ship. Most of 
+them
+ [the cleaners] seemed to be family members of the sailors [and]
+;
+ 
+they
+ also made the travelers’ meals.
+
+For clarity’s sake, here’s the full paragraph with Sasha’s changes:
