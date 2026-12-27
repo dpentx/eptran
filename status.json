@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 2,
-  "current_chapter": "Prologue",
+  "current_chapter": "Chapter 1: Yao’s Request",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -547,10 +547,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-27T21:18:51.777333+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 2,
-    "baslik": "Prologue"
-  }
+  "updated_at": "2026-12-27T21:20:35.000089+00:00",
+  "library_series": "kusuriya"
 }
