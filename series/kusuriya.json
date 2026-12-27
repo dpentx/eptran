@@ -113,7 +113,12 @@
     "Xiaomen": "Xiaomen",
     "Elderly Physician No. 1": "Bir Numaralı Yaşlı Hekim",
     "Elderly Physician No. 2": "İki Numaralı Yaşlı Hekim",
-    "Night Prince": "Gece Prensi"
+    "Night Prince": "Gece Prensi",
+    "Medical Officer Kan": "Tıp Memuru Kan",
+    "Yao": "Yao",
+    "Jazgul": "Jazgul",
+    "Sazen": "Sazen",
+    "Ayla": "Ayla"
   },
   "terms": {
     "Red Plum Village": "Kızıl Erik Köyü",
@@ -417,7 +422,26 @@
     "red snapper": "mercan",
     "White Immortal": "Beyaz Ölümsüz",
     "Great River": "Büyük Nehir",
-    "Golden Lake": "Altın Göl"
+    "Golden Lake": "Altın Göl",
+    "medical assistant": "hekim yardımcısı",
+    "medical assistants": "hekim yardımcıları",
+    "medical officer": "tıp memuru",
+    "medical officers": "tıp memurları",
+    "palace woman": "saray kadını",
+    "palace women": "saray kadınları",
+    "oracle": "kâhin",
+    "honored shrine maiden": "muhterem rahibe",
+    "Her Maidenship": "rahibe hazretleri",
+    "mushroom congee": "mantarlı pirinç lapası",
+    "hen-of-the-woods": "maitake",
+    "crayfish": "kerevit",
+    "pale woman": "soluk kadın",
+    "shikimi": "shikimi",
+    "Amanita virosa": "Amanita virosa",
+    "hasma": "hasma",
+    "female qi": "kadın enerjisi",
+    "dormitory": "yurt",
+    "cricket sumo": "cırcır böceği güreşi"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -464,7 +488,11 @@
     "Uzunluk ve ağırlık birimleri (shaku, sun, kin, shin) çevrilmez ve Türkçe okunuşla yazılmaz: 'şaku' değil 'shaku'.",
     "Sotei, knh-6'da zindan kulesinde Lishu'nun yan odasında kalan ve kendini bu adla tanıtan kadındır; aslında Beyaz Hanım'dır. Aylin, Shaoh'tan gelen iki elçiden biridir (öbürü Ayla); ikisi karıştırılmamalıdır.",
     "Kanan, Lishu'nun baş nedimesidir ve Lishu'ya 'siz' diye konuşur.",
-    "'Courtesan' = 'fahişe', 'procurer' = 'simsar', 'quack' = 'şarlatan doktor'; 'fortune-teller' = 'falcı' ('fal bakan' değil)."
+    "'Courtesan' = 'fahişe', 'procurer' = 'simsar', 'quack' = 'şarlatan doktor'; 'fortune-teller' = 'falcı' ('fal bakan' değil).",
+    "'shrine maiden' her zaman 'rahibe' yazılır ('tapınak rahibesi', 'tapınak kızı' yazılmaz). Saygılı hitap 'honored shrine maiden' = 'muhterem rahibe', 'Her Maidenship' = 'rahibe hazretleri'. knh-7'de rahibe, esmer tenli hizmetkârına 'kâhin' ('oracle') der; anlatıda da 'kâhin' yazılır ('kehanetçi' değil).",
+    "'medical assistant' = 'hekim yardımcısı' ('tıp asistanı', 'tıbbi asistan' yazılmaz); 'medical officer' = 'tıp memuru' ('tıp subayı' değil); 'court lady' = 'saray hanımı', 'palace woman' = 'saray kadını'. Hekimler hekim yardımcılarıyla 'sen' diye konuşur.",
+    "Kaynakta <...> ile işaretlenen yabancı dildeki konuşmalar (Shaoh dili vb.) Türkçede düz tırnakla (“…”) yazılır; köşeli ayraç kullanılmaz, hangi dil olduğu anlatıda söylenir ('Shaoh dilinde', 'Li dilinde'). Maomao'nun bozuk Shaoh dili kırık cümlelerle verilir.",
+    "En'en, knh-7'de 11. bölüme (kurabiye olayı) kadar Maomao'ya 'siz' der; ondan sonra 'sen' der. Maomao da 16. bölümden itibaren En'en'e 'sen' der. Yao, En'en'in yanında 'Yao Hanım' ya da 'hanımım' diye anılır."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -1207,6 +1235,90 @@
       "bicim": "sen",
       "kim_en": "Elderly Physician",
       "not": "Xiaomen"
+    },
+    {
+      "kim": "En'en",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "not": "knh-7 11. bölümden (kurabiye olayı) önce 'siz'"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "En'en",
+      "bicim": "sen",
+      "not": "knh-7 16. bölümden önce 'siz'"
+    },
+    {
+      "kim": "Kokuyou",
+      "kime": "Sazen",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Sazen",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Aylin",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Aylin",
+      "bicim": "siz",
+      "not": "Aylin Hanım"
+    },
+    {
+      "kim": "rahibe",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "kim_en": "shrine maiden"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "rahibe",
+      "bicim": "siz",
+      "kime_en": "shrine maiden",
+      "not": "muhterem rahibe"
+    },
+    {
+      "kim": "kâhin",
+      "kime": "rahibe",
+      "bicim": "siz",
+      "kim_en": "oracle",
+      "kime_en": "shrine maiden",
+      "not": "muhterem rahibe"
+    },
+    {
+      "kim": "rahibe",
+      "kime": "kâhin",
+      "bicim": "sen",
+      "kim_en": "shrine maiden",
+      "kime_en": "oracle"
+    },
+    {
+      "kim": "kâhin",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "kim_en": "oracle",
+      "not": "öfkeye kapıldığı anlarda 'sen'"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "rahibe",
+      "bicim": "siz",
+      "kime_en": "shrine maiden"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Suiren",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Yinghua",
+      "kime": "Maomao",
+      "bicim": "sen"
     }
   ]
 }
