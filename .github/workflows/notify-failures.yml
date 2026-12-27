@@ -77,9 +77,21 @@ jobs:
           sparse-checkout: scripts
           filter: blob:none
 
+      # GITHUB_TOKEN'la tetiklenen koşular workflow_run olayı üretmez (GitHub kuralı); onlar düşünce
+      # notify-failures.yml ne haber verir ne de zinciri yeniden başlatır. 27 Aralık 2026'da böyle bir
+      # işçi koşusu checkout'ta takılıp düştü, olay gelmediği için zincir 1,5 saat durdu. Uygulama
+      # token'ıyla tetiklenen koşu olay üretir. Token alınamazsa eski yola (GITHUB_TOKEN) düşülür.
+      - name: Generate app token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
       - name: Zinciri yeniden başlat
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
           RUN_TITLE: ${{ github.event.workflow_run.display_title }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           RUN_STARTED: ${{ github.event.workflow_run.run_started_at }}

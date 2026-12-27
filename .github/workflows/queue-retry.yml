@@ -55,9 +55,21 @@ jobs:
           echo "Groq kilidi için $((WAIT + 30)) sn bekleniyor..."
           sleep $((WAIT + 30))
 
+      # GITHUB_TOKEN'la tetiklenen koşular workflow_run olayı üretmez (GitHub kuralı); onlar düşünce
+      # notify-failures.yml ne haber verir ne de zinciri yeniden başlatır. 27 Aralık 2026'da böyle bir
+      # işçi koşusu checkout'ta takılıp düştü, olay gelmediği için zincir 1,5 saat durdu. Uygulama
+      # token'ıyla tetiklenen koşu olay üretir. Token alınamazsa eski yola (GITHUB_TOKEN) düşülür.
+      - name: Generate app token
+        id: app-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
       - name: İş akışını yeniden tetikle
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
           BRANCH: ${{ inputs.branch }}
           WORKFLOW: ${{ inputs.workflow || 'queue-worker.yml' }}
         run: |
