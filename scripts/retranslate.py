@@ -142,7 +142,8 @@ class Translator:
         known: çok parçalı bölümlerin yayımlanmış Türkçe başlıkları (chapter_titles.known_subtitles);
         verilirse yeniden çevrilen parçanın başlığı öteki parçalarla aynı kalır."""
         from translate import _chunk
-        memory, entities = self._call(mem.learn_new_names, memory, source, self.clients, self.key_index)
+        memory, entities = self._call(mem.learn_new_names, memory, source, self.clients, self.key_index,
+                                      source_title=title)
         parts, prev_tail = [], ""
         chunks = _chunk(source)
         for i, piece in enumerate(chunks):
