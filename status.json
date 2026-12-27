@@ -5,7 +5,7 @@
   "branch": "book/knh-8",
   "source_type": "epub",
   "total": 25,
-  "completed": 17,
+  "completed": 18,
   "current_chapter": "Chapter 16: The Go Contest (Part Two)",
   "started_at": "2026-12-27T02:49:06.505685+00:00",
   "queue_mode": true,
@@ -547,6 +547,6 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T11:53:19.167198+00:00",
+  "updated_at": "2026-12-27T11:53:44.844800+00:00",
   "library_series": "kusuriya"
 }
