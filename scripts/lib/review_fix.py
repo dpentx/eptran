@@ -108,9 +108,22 @@ def _build_whitelist(memory: dict) -> set:
     whitelist = set()
     whitelist |= _load_known_proper_nouns()
     for eng_name, tr_name in memory.get("characters", {}).items():
-        whitelist.add(eng_name.lower())
-        whitelist.add(tr_name.lower())
-        for word in eng_name.split() + tr_name.split():
+        tr_low = tr_name.lower()
+        tr_words = {w.lower() for w in tr_name.split()}
+        whitelist.add(tr_low)
+        # Aralık 2026: İngilizce adın kendisi ve sözcükleri yalnızca Türkçe karşılıkta da AYNEN
+        # geçiyorsa beyaz listeye girer ("Maomao" -> "Maomao", "Empress Gyokuyou" ->
+        # "İmparatoriçe Gyokuyou" kaydında yalnızca "gyokuyou"). Eskiden her sözcük giriyordu:
+        # "empress", "consort", "lady", "master", "madam", "mother", "moon" gibi ~70 sözcük
+        # (knh-5..7 hafızaları) metinde İngilizce kalsa bile kalıntı sayılmıyordu; "Mom" -> "Anne"
+        # kaydı da "mom"u görünmez kılıyordu. Ölçüm: düzeltilmiş knh-5..7'de yeni bulgu 0, ham
+        # knh-7'de 3 (üçü de "Madam", sözlükte "Sahibe").
+        if eng_name.lower() == tr_low or eng_name.lower() in tr_words:
+            whitelist.add(eng_name.lower())
+        for word in eng_name.split():
+            if len(word) > 2 and word.lower() in tr_words:
+                whitelist.add(word.lower())
+        for word in tr_name.split():
             if len(word) > 2:
                 whitelist.add(word.lower())
     for eng_term, tr_term in memory.get("terms", {}).items():
