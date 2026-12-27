@@ -6022,6 +6022,7 @@
   "konumumun": false,
   "konumun": false,
   "konumuna": false,
+  "konumunuz": false,
   "konumuza": false,
   "konusuna": false,
   "konusuydu": false,
@@ -10915,5 +10916,6 @@
   "zoruyla": false,
   "zufalle": false,
   "zulin": false,
+  "zulmediyorsunuz": false,
   "zulmetmezlerdi": false
 }
