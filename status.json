@@ -5,7 +5,7 @@
   "branch": "book/knh-8",
   "source_type": "epub",
   "total": 25,
-  "completed": 23,
+  "completed": 24,
   "current_chapter": "Bonus Translator’s Notes",
   "started_at": "2026-12-27T02:49:06.505685+00:00",
   "queue_mode": true,
@@ -547,6 +547,6 @@
   },
   "source_name": "knh-08",
   "intake": "gemini",
-  "updated_at": "2026-12-27T14:09:04.422515+00:00",
+  "updated_at": "2026-12-27T14:09:09.472228+00:00",
   "library_series": "kusuriya"
 }
