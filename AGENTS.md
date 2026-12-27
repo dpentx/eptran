@@ -196,6 +196,8 @@ yeni bir dersi bulunca buraya ekle.
   `status.json`'una `onceki_cilt` olarak girer (`lib/previous_volume.py`) ve her bölümün başında
   tazelenir: çeviri sürerken yayımlanan daha yakın cilde geçilir, düzeltilen hafıza alınır. Seri dosyası her zaman
   önceki cildi ezer. Hitap tablosu `series/<seri>.json` → `hitap` (taslak; repo sahibi gözden geçirir).
+  Parçaya en çok 12 satır girer; aşılınca iki adın aynı paragrafta geçtiği çiftler öne alınır
+  (`memory.hitap_lines`; dosya sırasıyla seçmek knh-5…8'de konuşan çiftlerin %18'ini düşürüyordu).
   Sabitlenmemiş bir terim ciltten cilde kayarsa sağlık raporu uyarır (`health_check.check_glossary_drift`:
   hafiza.json'larda farklı karşılık, seri dosyasında yok). Hangisinin sabitleneceğine yayımlanan metindeki
   BİREBİR sayımla karar ver; kök eşleşmesi yanıltır ("kayna-" → "kaynak", "kil-" → "kilit").
