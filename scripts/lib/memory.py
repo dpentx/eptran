@@ -305,19 +305,33 @@ def relevant_entries(entries: dict, source_text: str | None) -> dict:
     return {k: v for k, v in entries.items() if isinstance(k, str) and _key_in(source_cf, k)}
 
 
+def _row_in(text: str, row: dict) -> bool:
+    """Hitap satırının iki tarafı da metinde geçiyor mu (Türkçe ad ya da kim_en/kime_en)."""
+    return ((_mentions(text, row["kim"]) or _mentions(text, row.get("kim_en", "")))
+            and (_mentions(text, row["kime"]) or _mentions(text, row.get("kime_en", ""))))
+
+
 def hitap_lines(memory: dict, source_text: str | None = None) -> list:
     """Hitap tablosundan bu metne ilişkin satırlar. source_text verilirse yalnızca İKİ tarafı da
-    metinde geçen çiftler (Groq'un TPM bütçesi dar; ilgisiz çiftler bağlamı şişirmesin)."""
+    metinde geçen çiftler (Groq'un TPM bütçesi dar; ilgisiz çiftler bağlamı şişirmesin).
+
+    NOT (Aralık 2026): Tavan (MAX_HITAP_LINES) eskiden dosya sırasıyla doluyordu: tablonun başındaki
+    Maomao/Jinshi satırları, iki adın parçanın farklı yerlerinde geçmesiyle bile yer kapıyor,
+    gerçekten konuşan çiftin satırı sona kalıp düşüyordu. knh-5…8'in 356 parçasında aynı paragrafta
+    birlikte geçen çiftlerin 463'ü (%18) bu yüzden düşüyordu; knh-8'in en sık hatası da hitaptı.
+    Tavan aşılınca artık iki adın AYNI paragrafta geçtiği paragraf sayısı büyük olan satırlar
+    seçiliyor (eşitlikte dosya sırası); düşen 463 → 213. Seçilenler dosya sırasıyla yazılır."""
+    rows = [(i, row) for i, row in enumerate(memory.get("hitap") or [])
+            if source_text is None or _row_in(source_text, row)]
+    if source_text is not None and len(rows) > MAX_HITAP_LINES:
+        paras = [p for p in source_text.split("\n\n") if p.strip()]
+        score = {i: sum(1 for p in paras if _row_in(p, row)) for i, row in rows}
+        keep = {i for i, _ in sorted(rows, key=lambda ir: (-score[ir[0]], ir[0]))[:MAX_HITAP_LINES]}
+        rows = [(i, row) for i, row in rows if i in keep]
     lines = []
-    for row in memory.get("hitap") or []:
-        if source_text is not None and not (
-                (_mentions(source_text, row["kim"]) or _mentions(source_text, row.get("kim_en", "")))
-                and (_mentions(source_text, row["kime"]) or _mentions(source_text, row.get("kime_en", "")))):
-            continue
+    for _, row in rows[:MAX_HITAP_LINES]:
         note = f" ({row['not']})" if row.get("not") else ""
         lines.append(f"{row['kim']} → {row['kime']}: {row['bicim']}{note}")
-        if len(lines) >= MAX_HITAP_LINES:
-            break
     return lines
 
 
