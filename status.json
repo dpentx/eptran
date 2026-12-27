@@ -5,7 +5,7 @@
   "branch": "book/knh-9",
   "source_type": "epub",
   "total": 25,
-  "completed": 5,
+  "completed": 6,
   "current_chapter": "Chapter 4: Kada’s Book (Part 2)",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
@@ -582,6 +582,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-27T23:53:58.519952+00:00",
+  "updated_at": "2026-12-27T23:54:17.268493+00:00",
   "library_series": "kusuriya"
 }
