@@ -5,7 +5,7 @@
   "branch": "book/knh-10",
   "source_type": "epub",
   "total": 25,
-  "completed": 5,
+  "completed": 6,
   "current_chapter": "Chapter 4: Spring Comes to Basen (Part 1)",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T15:24:36.262474+00:00",
+  "updated_at": "2026-12-28T15:24:42.579699+00:00",
   "library_series": "kusuriya"
 }
