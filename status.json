@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 18,
-  "current_chapter": "Chapter 16: A Moment’s Peace",
+  "current_chapter": "Chapter 17: Disaster (Part 1)",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -616,10 +616,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T23:10:10.116186+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 18,
-    "baslik": "Chapter 16: A Moment’s Peace"
-  }
+  "updated_at": "2026-12-28T23:22:51.395688+00:00",
+  "library_series": "kusuriya"
 }
