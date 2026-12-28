@@ -401,6 +401,8 @@ def fix_text(text: str, clients: list, key_index: list, memory: dict,
     # paragrafta kanıtı varsa modele gider (bkz. source_windows); İngilizce kalıntı denetimi bundan bağımsız.
     windows = source_windows(paragraphs, source_text)
     shared = _shared_anchors(memory)
+    # Kaynakta geçen Latin dışı karakterler (kitap kodu 二—1—I gibi) unicode temizliğinde korunur (knh-9).
+    keep_letters = unicode_cleaner.non_latin_letters(source_text)
     if windows is None:
         print("    Terim tutarlılığı: İngilizce kaynak yok ya da hizalanamadı, bu dosyada denetlenmiyor.")
 
@@ -420,7 +422,7 @@ def fix_text(text: str, clients: list, key_index: list, memory: dict,
         elif boilerplate.is_boilerplate(stripped):
             print(f"    boilerplate atlandı: {stripped[:60]}...")
         else:
-            cleaned = unicode_cleaner.clean(para)
+            cleaned = unicode_cleaner.clean(para, keep=keep_letters)
             eng_words = english_detector.find(cleaned)
             truly_bad = [w for w in eng_words if w.lower() not in whitelist] if eng_words else []
             # Paragrafta İngilizce kalıntı olmasa BİLE, zaten Türkçeye
