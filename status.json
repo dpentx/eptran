@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 6,
-  "current_chapter": "Chapter 4: Spring Comes to Basen (Part 1)",
+  "current_chapter": "Chapter 5: Spring Comes to Basen (Part 2)",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T15:24:42.579699+00:00",
+  "updated_at": "2026-12-28T15:25:31.979437+00:00",
   "library_series": "kusuriya"
 }
