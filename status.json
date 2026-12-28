@@ -5,7 +5,7 @@
   "branch": "book/knh-10",
   "source_type": "epub",
   "total": 25,
-  "completed": 11,
+  "completed": 12,
   "current_chapter": "Chapter 10: Results Reported",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T20:25:25.611048+00:00",
+  "updated_at": "2026-12-28T20:25:31.915748+00:00",
   "library_series": "kusuriya"
 }
