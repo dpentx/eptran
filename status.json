@@ -5,7 +5,7 @@
   "branch": "book/knh-10",
   "source_type": "epub",
   "total": 25,
-  "completed": 4,
+  "completed": 5,
   "current_chapter": "Chapter 3: The Annex and the Forgotten Man",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T14:48:16.410347+00:00",
+  "updated_at": "2026-12-28T14:48:21.743340+00:00",
   "library_series": "kusuriya"
 }
