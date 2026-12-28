@@ -5,7 +5,7 @@
   "branch": "book/knh-9",
   "source_type": "epub",
   "total": 25,
-  "completed": 10,
+  "completed": 11,
   "current_chapter": "Chapter 9: The Message",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
@@ -581,6 +581,10 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-28T02:49:40.813033+00:00",
-  "library_series": "kusuriya"
+  "updated_at": "2026-12-28T02:50:59.674488+00:00",
+  "library_series": "kusuriya",
+  "ozeti_eksik": {
+    "no": 11,
+    "baslik": "Chapter 9: The Message"
+  }
 }
