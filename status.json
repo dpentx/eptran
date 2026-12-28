@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 9,
-  "current_chapter": "Chapter 7: Taboo",
+  "current_chapter": "Chapter 8: Secret Lessons",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-28T01:36:47.093238+00:00",
+  "updated_at": "2026-12-28T01:55:28.184102+00:00",
   "library_series": "kusuriya"
 }
