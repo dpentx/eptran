@@ -5,7 +5,7 @@
   "branch": "book/knh-10",
   "source_type": "epub",
   "total": 25,
-  "completed": 14,
+  "completed": 15,
   "current_chapter": "Chapter 13: The Windreader Tribe",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
@@ -616,6 +616,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T22:00:45.107424+00:00",
+  "updated_at": "2026-12-28T22:00:51.648200+00:00",
   "library_series": "kusuriya"
 }
