@@ -307,7 +307,7 @@
     "empress regnant": "Kadın İmparator",
     "Jade General": "Yeşim General",
     "Promoted Gold": "Terfi Altın",
-    "granduncle": "dedesinin kardeşi",
+    "granduncle": "büyük amca (hitapta: Büyük Amca; my granduncle = büyük amcam)",
     "young mistress": "Küçükhanım",
     "Master Physician": "Hekim Efendi",
     "upper physician": "kıdemli hekim",
@@ -345,7 +345,7 @@
     "VIP": "önemli konuk",
     "lookout platform": "gözcü platformu",
     "bean buns": "fasulyeli çörek",
-    "Linese": "Li dili",
+    "Linese": "Li’li (Li halkından, Li’ye ait; yalnızca dil kastediliyorsa: Li dili)",
     "Shaohnese": "Shaoh",
     "Kada's Book": "Kada’nın Kitabı",
     "royal court": "imparatorluk sarayı",
@@ -596,7 +596,9 @@
     "The Double Six Restaurant": "Çift Altı Restoranı",
     "Shihoku Province": "Shihoku Eyaleti",
     "western Li": "Batı Li",
-    "Kaou Province": "Kaou Eyaleti"
+    "Kaou Province": "Kaou Eyaleti",
+    "Niang-niang": "Niang-niang",
+    "Ananese": "Anan’lı (Anan halkından, Anan’a ait)"
   },
   "style_notes": "Üçüncü şahıs bakış açısıyla yazılmıştır; Maomao'nun pratik, mesafeli ve gözlemci zihnini yansıtan meraklı ve akıcı bir anlatım dili vardır.",
   "summaries": [
@@ -608,6 +610,7 @@
   ],
   "alt_basliklar": {
     "spring comes to basen": "Bahar Basen'e Gelir",
-    "the farm village": "Çiftlik Köyü"
+    "the farm village": "Çiftlik Köyü",
+    "the feitouman": "Feitouman"
   }
 }
