@@ -5,7 +5,7 @@
   "branch": "book/knh-10",
   "source_type": "epub",
   "total": 25,
-  "completed": 2,
+  "completed": 3,
   "current_chapter": "Chapter 1: Return to the Western Capital",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T13:54:19.057680+00:00",
+  "updated_at": "2026-12-28T13:55:17.401184+00:00",
   "library_series": "kusuriya"
 }
