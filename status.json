@@ -5,7 +5,7 @@
   "branch": "book/knh-9",
   "source_type": "epub",
   "total": 25,
-  "completed": 21,
+  "completed": 22,
   "current_chapter": "Chapter 20: Smack Up Against the Wall",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-28T10:17:22.314415+00:00",
+  "updated_at": "2026-12-28T10:17:28.281428+00:00",
   "library_series": "kusuriya"
 }
