@@ -5,7 +5,7 @@
   "branch": "book/knh-9",
   "source_type": "epub",
   "total": 25,
-  "completed": 7,
+  "completed": 8,
   "current_chapter": "Chapter 6: An Invitation to the Western Capital",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-28T00:53:42.208460+00:00",
+  "updated_at": "2026-12-28T00:53:47.682396+00:00",
   "library_series": "kusuriya"
 }
