@@ -5,7 +5,7 @@
   "branch": "book/knh-10",
   "source_type": "epub",
   "total": 25,
-  "completed": 0,
+  "completed": 1,
   "current_chapter": "Character Profiles",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T13:17:26.219010+00:00",
+  "updated_at": "2026-12-28T13:17:33.541098+00:00",
   "library_series": "kusuriya"
 }
