@@ -13,6 +13,10 @@ yaptığı türden hataları arar:
     dengesi İngilizceninkinden farklı.
   * KAYAN_DIYALOG: Türkçede İngilizceden fazla kısa diyalog satırı (bir konuşma başka paragrafa
     taşınmış ya da ikilenmiş olabilir).
+  * KARAKTER: İngilizcedeki Çince/Japonca/Korece karakterler (kitap kodu 一-2-II gibi) Türkçede yok
+    (knh-9: kodlar temizlikte silinmiş ya da "Bir-İki-İki" diye yazılmıştı).
+  * TEKRAR: aynı bölümde uzun bir paragraf (ya da yakındaki uzun bir paragrafın sonu) bir kez daha
+    yazılmış, İngilizcede böyle bir tekrar yok (knh-9, 18. bölüm: üç paragraflık blok ikilenmişti).
 
 knh-02'nin İngilizce aslıyla satır satır düzeltilmesinde (Aralık 2026) elle kullanılan denetimlerin
 hatta taşınmış hâli. Ayar knh-02 üzerinde yapıldı: aynı bölümlerin ham makine çevirisi ile elle düzeltilmiş
@@ -240,12 +244,17 @@ KINDS = {
     "UZUNLUK": "Uzunluk oranı",
     "TIRNAK": "Tırnak",
     "KAYAN_DIYALOG": "Kayan diyalog",
+    "KARAKTER": "Kaynak karakteri",
+    "TEKRAR": "Tekrarlanan paragraf",
     "HIZALANAMADI": "Hizalanamadı",
 }
 _PLACEHOLDER = re.compile(r"^\[(EPUB_)?IMAGE[:\]]")
 _MIN_MISSING_CHARS = 60
 _MERGED_MIN_RATIO = 0.6
 _RATIO_LO, _RATIO_HI, _RATIO_MIN_CHARS = 0.85, 1.6, 1500
+# Çince/Japonca/Korece karakter dizileri: kaynakta geçen kod ya da isim çeviride aynen kalmalı.
+_CJK_RUN = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]+")
+_REPEAT_MIN, _REPEAT_WINDOW = 40, 6
 
 
 def paragraphs(text: str) -> list:
@@ -262,12 +271,35 @@ def _snip(text: str, n: int = 70) -> str:
     return text if len(text) <= n else text[: n - 1].rstrip() + "…"
 
 
+def _repeats(paras: list) -> list:
+    """[(ilk, tekrar)] dizinleri: aynı bölümde ikinci kez geçen uzun paragraf ya da yakında geçen uzun
+    bir paragrafın sonunun/başının ayrı paragraf olarak yinelenmesi. Kısa satırlar (“Evet.”) sayılmaz."""
+    norms = [re.sub(r"\W+", "", p.lower()) for p in paras]
+    seen, out = {}, []
+    for i, k in enumerate(norms):
+        if len(k) < _REPEAT_MIN:
+            continue
+        if k in seen:
+            out.append((seen[k], i))
+            continue
+        seen[k] = i
+        for j in range(max(0, i - _REPEAT_WINDOW), i):
+            if len(norms[j]) > len(k) and (norms[j].endswith(k) or norms[j].startswith(k)):
+                out.append((j, i))
+                break
+    return out
+
+
 def check_chapter(no: int, en_text: str, tr_text: str) -> list:
     """[(tür, bölüm_no, ayrıntı)] — ayrıntı yalnızca Türkçe parça ve sayılar içerir."""
     en, tr = paragraphs(en_text), paragraphs(tr_text)
     if not en or not tr:
         return []
     found = []
+    tr_rep = _repeats(tr)
+    if len(tr_rep) > len(_repeats(en)):
+        for first, again in tr_rep:
+            found.append(("TEKRAR", no, f"{again - first} paragraf önceki metin yinelenmiş: “{_snip(tr[again], 50)}”"))
     en_chars, tr_chars = sum(map(len, en)), sum(map(len, tr))
     ratio = tr_chars / max(1, en_chars)
     if en_chars >= _RATIO_MIN_CHARS and not (_RATIO_LO <= ratio <= _RATIO_HI):
@@ -302,6 +334,9 @@ def check_chapter(no: int, en_text: str, tr_text: str) -> list:
                               f"{len(ei)} İngilizce paragraf tek ve kısa bir Türkçe paragrafa düşüyor "
                               f"(oran {merged_ratio:.2f}); biri atlanmış olabilir: “{_snip(tr_g, 50)}”"))
         near = " ".join(tr[k] for g in groups[max(0, gi - 1):gi + 2] for k in g[1])
+        lost = sorted({run for run in _CJK_RUN.findall(en_g) if run not in near})
+        if lost:
+            found.append(("KARAKTER", no, f"kaynaktaki {', '.join(lost)} Türkçede yok: “{_snip(tr_g)}”"))
         tr_nums = tr_numbers(near)
         # İngilizce "ten thousand, twenty" deyip "bin"i örtük bırakabiliyor; Türkçe "yirmi bin" der.
         missing = sorted(n for n in en_numbers(en_g) if n not in tr_nums and n * 1000 not in tr_nums)

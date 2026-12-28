@@ -149,8 +149,9 @@ yeni bir dersi bulunca buraya ekle.
 - Başlık kuralları KODLA çözülür (model ne yazarsa yazsın): numaralı/prolog türü başlıklar `lib/chapter_titles.py`
   şablonuyla; ÖN/ARKA SAYFALAR (Copyright, Translator's Notes, Character Profiles, ...) ise oradaki `_GENERIC`
   sözlüğünden (kaynak başlığına göre), modelin ilk satırı başlık sayılmaz. Başlık/gövde ayrıştırması tek
-  yerde: `lib/chapter_format.parse_chapter` (convert.py ve library yayın biçimi onu kullanır). Yeni bir ön/arka
-  sayfa türü İngilizce başlıkla epub'a sızarsa `pr_check.py` "epub başlığı İngilizce görünüyor" der; sözlüğe ekle.
+  yerde: `lib/chapter_format.parse_chapter` (convert.py ve library yayın biçimi onu kullanır; gövdenin
+  başında yinelenen başlık satırını da o atar). Yeni bir ön/arka sayfa türü İngilizce başlıkla epub'a
+  sızarsa `pr_check.py` "epub başlığı İngilizce görünüyor" der; sözlüğe ekle.
 - QA (Gemini denetimi) varsayılan olarak otomatik zincirde DEĞİL: `QA_AUTO` repo değişkeni `1` değilse review
   bitince doğrudan ciltleme (`convert.yml`) başlar, `qa.yml` yalnızca elle çalışır (`lib/qa_mode.py`).
   Sebep: QA bölüm başına bir Gemini isteği harcar, ücretsiz kota günde ~20/proje; açıkken kota tükenir,
@@ -170,10 +171,12 @@ yeni bir dersi bulunca buraya ekle.
   anlam kayması bulgularını PR'a DANIŞMANLIK yorumu olarak bırakır; dosya değiştirmez, merge'i
   engellemez. Raporun üç KOTASIZ bölümü de vardır: sözlük (`lib/glossary_check.py`), İngilizce
   aslıyla paragraf paragraf karşılaştırma (`lib/source_checks.py`: sayı, tırnak, kayan diyalog, eksik
-  paragraf) ve çeviri kalıpları (`lib/style_metrics.py`: "eğer", "-e sahip ol-", "tarafından",
-  "sıfat + bir şekilde", "görünüşe göre" sıklığı). İkincisinin ayarı knh-02'nin ham ve elle düzeltilmiş
-  hâliyle yapıldı (temiz metinde 0, ham metinde 69 bulgu); yeni bir sinyal eklersen aynı karşılaştırmayla
-  yanlış alarmını ölç. Üçüncüsü beş düzeltilmiş cilt ile hattın ham çıktısıyla ayarlandı (1000 kelimede
+  paragraf, kaybolan kaynak karakteri, ikilenen paragraf) ve çeviri kalıpları (`lib/style_metrics.py`:
+  "eğer", "-e sahip ol-", "tarafından", "sıfat + bir şekilde", "görünüşe göre" sıklığı). İkincisinin
+  ayarı knh-02'nin ham ve elle düzeltilmiş hâliyle yapıldı (temiz metinde 0, ham metinde 69 bulgu);
+  kaynak karakteri ve ikilenen paragraf denetimleri knh-4…9'un ham ve düzeltilmiş hâliyle ölçüldü
+  (düzeltilmişte 0, hamda yalnızca knh-9'da 12). Yeni bir sinyal eklersen aynı karşılaştırmayla yanlış
+  alarmını ölç. Üçüncüsü beş düzeltilmiş cilt ile hattın ham çıktısıyla ayarlandı (1000 kelimede
   ~0,7 / ~4,1). Aynı ölçümde yakın kelime tekrarı iki tarafı AYIRT ETMEDİ (ikisinde de 1000 kelimede ~8;
   ikilemeler düzeltilmiş metinde daha çok), tekrar dedektörü bu yüzden yok. Eşanlamlı tercihleri
   (sadece/yalnızca, tüm/bütün) de ölçüye girmez: tek kişinin zevki. Rapor herkese açık PR'a düştüğü
