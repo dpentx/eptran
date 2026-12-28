@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 20,
-  "current_chapter": "Chapter 18: Anan’s Banquet",
+  "current_chapter": "Chapter 19: The Quack Vanishes",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-28T08:09:32.459267+00:00",
+  "updated_at": "2026-12-28T08:10:21.549177+00:00",
   "library_series": "kusuriya"
 }
