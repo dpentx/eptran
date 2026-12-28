@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 16,
-  "current_chapter": "Chapter 14: The Past and the Possible",
+  "current_chapter": "Chapter 15: The Short Straw",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -616,6 +616,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T22:36:58.357907+00:00",
+  "updated_at": "2026-12-28T22:38:02.000448+00:00",
   "library_series": "kusuriya"
 }
