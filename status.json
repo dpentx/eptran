@@ -5,7 +5,7 @@
   "branch": "book/knh-9",
   "source_type": "epub",
   "total": 25,
-  "completed": 19,
+  "completed": 20,
   "current_chapter": "Chapter 18: Anan’s Banquet",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-28T08:09:27.150954+00:00",
+  "updated_at": "2026-12-28T08:09:32.459267+00:00",
   "library_series": "kusuriya"
 }
