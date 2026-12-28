@@ -4787,6 +4787,7 @@
   "imprint": true,
   "imprinting": true,
   "impulsif": false,
+  "impur": false,
   "imtiyaz": false,
   "imzalamak": false,
   "imzayla": false,
@@ -5067,6 +5068,7 @@
   "isteyebiliriz": false,
   "isteyebilirsiniz": false,
   "isteyeceklerse": false,
+  "isteyecekse": false,
   "isteyecekti": false,
   "isteyemezdi": false,
   "isteyemezdik": false,
@@ -10758,5 +10760,6 @@
   "zoruyla": false,
   "zufalle": false,
   "zulin": false,
+  "zulme": false,
   "zulmetmezlerdi": false
 }
