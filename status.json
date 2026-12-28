@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 5,
-  "current_chapter": "Chapter 3: The Annex and the Forgotten Man",
+  "current_chapter": "Chapter 4: Spring Comes to Basen (Part 1)",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T14:48:21.743340+00:00",
+  "updated_at": "2026-12-28T15:02:22.473397+00:00",
   "library_series": "kusuriya"
 }
