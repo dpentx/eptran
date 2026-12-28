@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 12,
-  "current_chapter": "Chapter 10: Results Reported",
+  "current_chapter": "Chapter 11: The Feitouman (Part 1)",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-28T20:25:31.915748+00:00",
+  "updated_at": "2026-12-28T20:26:22.600272+00:00",
   "library_series": "kusuriya"
 }
