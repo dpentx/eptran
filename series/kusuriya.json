@@ -181,7 +181,8 @@
     "empress regnant": "Kadın İmparator",
     "Jade General": "Yeşim General",
     "Promoted Gold": "Terfi Altın",
-    "granduncle": "dedesinin kardeşi",
+    "granduncle": "büyük amca (hitapta: Büyük Amca; my granduncle = büyük amcam)",
+    "Niang-niang": "Niang-niang",
     "young mistress": "Küçükhanım",
     "Master Physician": "Hekim Efendi",
     "upper physician": "kıdemli hekim",
@@ -220,7 +221,8 @@
     "VIP": "önemli konuk",
     "lookout platform": "gözcü platformu",
     "bean buns": "fasulyeli çörek",
-    "Linese": "Li dili",
+    "Linese": "Li’li (Li halkından, Li’ye ait; yalnızca dil kastediliyorsa: Li dili)",
+    "Ananese": "Anan’lı (Anan halkından, Anan’a ait)",
     "Shaohnese": "Shaoh",
     "Kada's Book": "Kada’nın Kitabı",
     "royal court": "imparatorluk sarayı",
@@ -512,7 +514,8 @@
     "'medical assistant' = 'hekim yardımcısı' ('tıp asistanı', 'tıbbi asistan' yazılmaz); 'medical officer' = 'tıp memuru' ('tıp subayı' değil); 'court lady' = 'saray hanımı', 'palace woman' = 'saray kadını'. Hekimler hekim yardımcılarıyla 'sen' diye konuşur.",
     "Kaynakta <...> ile işaretlenen yabancı dildeki konuşmalar (Shaoh dili vb.) Türkçede düz tırnakla (“…”) yazılır; köşeli ayraç kullanılmaz, hangi dil olduğu anlatıda söylenir ('Shaoh dilinde', 'Li dilinde'). Maomao'nun bozuk Shaoh dili kırık cümlelerle verilir.",
     "En'en, knh-7'de 11. bölüme (kurabiye olayı) kadar Maomao'ya 'siz' der; ondan sonra 'sen' der. Maomao da 16. bölümden itibaren En'en'e 'sen' der. Yao, En'en'in yanında 'Yao Hanım' ya da 'hanımım' diye anılır.",
-    "Shaoh bir ülkedir; 'Shaohnese' sıfat olarak 'Shaoh' diye çevrilir: 'Shaohnese shrine maiden' = 'Shaoh rahibesi', 'Shaohnese delegation' = 'Shaoh heyeti'. Yalnızca dil kastediliyorsa 'Shaoh dili' (ASLA 'Shaoh dili konuşan rahibe')."
+    "Shaoh bir ülkedir; 'Shaohnese' sıfat olarak 'Shaoh' diye çevrilir: 'Shaohnese shrine maiden' = 'Shaoh rahibesi', 'Shaohnese delegation' = 'Shaoh heyeti'. Yalnızca dil kastediliyorsa 'Shaoh dili' (ASLA 'Shaoh dili konuşan rahibe').",
+    "Chue adına ekler ince ve düz ünlüyle gelir: Chue’nin, Chue’yi, Chue’ye, Chue’ydi ('Chue’nün', 'Chue’yu' yazılmaz)."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -521,7 +524,7 @@
     "Natsu Hyuuga"
   ],
   "book_prefix": "knh",
-  "_hitap_aciklama": "Hitap tablosu knh-1, knh-8, knh-11, knh-12 ve knh-15 çevirileri İngilizce metinle karşılaştırılarak gözden geçirildikten sonra düzeltildi; öteki satırlar serinin bilinen hiyerarşisine göre yazılmış taslaktır. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz. Kaynak metinde ad farklı geçiyorsa 'kim_en' / 'kime_en' (ör. 'Emperor') o satırın hangi parçalarda gösterileceğini belirler.",
+  "_hitap_aciklama": "Hitap tablosu knh-1, knh-8, knh-9, knh-11, knh-12 ve knh-15 çevirileri İngilizce metinle karşılaştırılarak gözden geçirildikten sonra düzeltildi; öteki satırlar serinin bilinen hiyerarşisine göre yazılmış taslaktır. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz. Kaynak metinde ad farklı geçiyorsa 'kim_en' / 'kime_en' (ör. 'Emperor') o satırın hangi parçalarda gösterileceğini belirler.",
   "hitap": [
     {
       "kim": "Maomao",
@@ -1393,6 +1396,39 @@
       "kime": "Go Bilgesi",
       "bicim": "siz",
       "kime_en": "Go Sage"
+    },
+    {
+      "kim": "Taomei",
+      "kime": "Chue",
+      "bicim": "sen",
+      "not": "gelinine"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Taomei",
+      "bicim": "siz",
+      "not": "kayınvalidem"
+    },
+    {
+      "kim": "Taomei",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Taomei",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Lahan",
+      "kime": "Luomen",
+      "bicim": "siz",
+      "not": "Büyük Amca"
+    },
+    {
+      "kim": "Luomen",
+      "kime": "Lahan",
+      "bicim": "sen"
     }
   ]
 }
