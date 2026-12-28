@@ -21,7 +21,7 @@ zaten ucuz: sadece gerçek bir İngilizce kalıntı bulursa LLM çağırıyor.
 import os
 import time
 
-from lib import boilerplate, groq_client as gc, memory as mem, review_fix
+from lib import auto_fixes, boilerplate, groq_client as gc, memory as mem, review_fix, source_checks
 from lib import qa_mode
 from lib.git_utils import read_status, write_status, is_stale_running, trigger_workflow, current_branch
 from lib import dictionary
@@ -32,10 +32,15 @@ STATUS_FILE = "status.json"
 # beklemeden düzgün bir checkpoint bırakarak çıkıyoruz. Aradaki 10
 # dakikalık pay: checkout/kurulum adımları + son commit için.
 TIME_BUDGET_SECONDS = 50 * 60
+# Anahtarlar kilitliyken (Groq günlük/dakikalık pay) bu kadarına kadar iş içinde beklenir, sonra
+# kaldığı yerden sürülür. Daha uzunsa durum "paused" olur ve queue-retry.yml kilit açılınca review'u
+# yeniden tetikler. Eskiden her kilitte iş durup translate.yml'in 6 saatlik taramasını bekliyordu
+# (knh-3, 24 Aralık: 394 sn'lik kilit yüzünden; sıradaki kitap da onunla birlikte bekledi).
+INLINE_LOCK_WAIT = 15 * 60
 
 
 def review_file(filepath: str, clients: list, key_index: list, memory: dict,
-                 checkpoint_path: str, deadline: float) -> bool:
+                 checkpoint_path: str, deadline: float, source_text: str = None) -> bool:
     """Döner: bu dosyanın review'u TAMAMEN bitti mi (True/False)."""
     with open(filepath, encoding="utf-8") as f:
         raw = f.read()
@@ -68,7 +73,7 @@ def review_file(filepath: str, clients: list, key_index: list, memory: dict,
     print(f"  Paragraf taraması (sözlük destekli)...")
     fixed_body, is_complete = review_fix.fix_text(
         body, clients, key_index, memory,
-        checkpoint_path=checkpoint_path, deadline=deadline,
+        checkpoint_path=checkpoint_path, deadline=deadline, source_text=source_text,
     )
     if not is_complete:
         return False
@@ -80,6 +85,23 @@ def review_file(filepath: str, clients: list, key_index: list, memory: dict,
     return True
 
 
+def _review_waiting_for_locks(run, deadline: float, fname: str, sleep=None, now=None):
+    """run()'ı çalıştırır; anahtarlar kısa süre kilitliyse (INLINE_LOCK_WAIT ve zaman bütçesi içinde)
+    bekleyip yeniden dener (review_fix checkpoint'ten sürer). Uzun kilitte AllKeysLockedError'ı
+    çağırana bırakır."""
+    sleep = sleep or time.sleep
+    now = now or time.time
+    while True:
+        try:
+            return run()
+        except gc.AllKeysLockedError as e:
+            wait = max(int(e.wait_seconds or 0), 1)
+            if wait > INLINE_LOCK_WAIT or now() + wait + 180 > deadline:
+                raise
+            print(f"  Tüm keyler kilitli ({wait}s) — bekleniyor, sonra '{fname}' kaldığı yerden sürecek.")
+            sleep(wait + 5)
+
+
 def main():
     status = read_status()
 
@@ -88,7 +110,9 @@ def main():
         return
 
     review_status = status.get("review_status")
-    if review_status == "running":
+    if review_status == "paused":
+        print("Review anahtar kilidi yüzünden durmuştu, kaldığı yerden devam ediliyor.")
+    elif review_status == "running":
         if not is_stale_running(status):
             print("Review zaten aktif çalışıyor.")
             return
@@ -117,6 +141,14 @@ def main():
           f"{len(memory.get('terms', {}))} terim, "
           f"{len(memory.get('summaries', []))} özet")
 
+    # Terim tutarlılığı bayrağı İngilizce kaynakta kanıt ister (lib/review_fix.source_windows); kaynak
+    # okunamazsa yalnızca o denetim atlanır, İngilizce kalıntı düzeltmesi sürer.
+    try:
+        en_chapters = source_checks.source_chapters(book_slug)
+    except Exception as e:
+        print(f"Uyarı: İngilizce kaynak okunamadı ({e}); terim tutarlılığı denetlenmeyecek.")
+        en_chapters = []
+
     review_done = status.get("review_completed", 0)
     total = len(txt_files)
 
@@ -135,10 +167,14 @@ def main():
 
         filepath = os.path.join(output_dir, fname)
         checkpoint_path = f"{output_dir}/.review_checkpoint_{fname}.json"
+        no = int(fname[:3]) if fname[:3].isdigit() else 0   # n. İngilizce bölüm n numaralı dosyadır
+        source_text = source_checks._en_body(en_chapters[no - 1]) if 1 <= no <= len(en_chapters) else None
         print(f"[{i+1}/{total}] Review: {fname}")
         try:
-            completed = review_file(filepath, clients, key_index, memory,
-                                     checkpoint_path, deadline)
+            completed = _review_waiting_for_locks(
+                lambda: review_file(filepath, clients, key_index, memory, checkpoint_path, deadline,
+                                    source_text),
+                deadline, fname)
         except gc.AllKeysLockedError as e:
             # review_fix.fix_paragraph() içindeki gc.call() bunu fırlatabilir
             # (bkz. groq_client.py) — eskiden bu, review.py'yi yakalanmamış
@@ -150,8 +186,13 @@ def main():
             # "running" kalır) — bir sonraki tetiklemede bu dosyadan devam
             # edilecek. Aşağıdaki "review tamamlandı" finalizasyonuna
             # gitmemesi için doğrudan return ediyoruz.
-            print(f"  Tüm keyler kilitli ({e.wait_seconds}s) — bu run burada "
-                  f"duruyor, bir sonraki tetiklemede '{fname}'den devam edilecek.")
+            wait = max(int(e.wait_seconds or 0), 1)
+            status["review_status"] = "paused"
+            write_status(status, f"review: {i}/{total} (anahtarlar kilitli, {wait}s sonra sürecek)")
+            print(f"  Tüm keyler kilitli ({wait}s) — bu run burada duruyor; kilit açılınca "
+                  f"queue-retry.yml review'u '{fname}'den sürdürecek.")
+            trigger_workflow("queue-retry.yml", branch=current_branch(),
+                             wait_seconds=str(wait), workflow="review.yml")
             return
 
         if not completed:
@@ -165,9 +206,16 @@ def main():
             # hiçbir checkpoint olmadığı için bir sonraki run dosyayı
             # SIFIRDAN deniyordu, büyük dosyalar asla bitmiyordu (gerçek
             # bir kitapta 4 gün boyunca aynı dosyada takılı kalmıştık).
+            # Eskiden durum "running" kalıp run bitiyordu; review'u sürdüren tek şey translate.yml'in
+            # 6 saatlik taramasıydı (30 dk bayatlık eşiği, GitHub cron'u da saatlerce gecikebiliyor) ve
+            # sıradaki kitap da onu bekliyordu. Artık "paused" yazılıp review.yml aynı dal için yeniden
+            # tetikleniyor: eşzamanlılık grubu (review.yml) yüzünden bu run bitince başlar, "paused"ı
+            # görür ve checkpoint'ten sürer. Her run en az bir paragraf ilerlediği için döngü sonludur.
+            status["review_status"] = "paused"
             write_status(status, f"review: {i}/{total} (parça bazlı devam ediyor: {fname})")
             print(f"  Bu run'da zaman bitti, '{fname}' henüz tamamlanmadı — "
-                  f"bir sonraki tetiklemede kaldığı paragraftan devam edecek.")
+                  f"review.yml yeniden tetikleniyor, kaldığı paragraftan devam edecek.")
+            trigger_workflow("review.yml", branch=current_branch())
             return
 
         status["review_completed"] = i + 1
@@ -184,6 +232,14 @@ def main():
         if os.path.exists(fp) and os.path.getsize(fp) == 0:
             os.remove(fp)
             print(f"  Boş dosya silindi: {fname}")
+
+    # Kotasız düzeltmeler (lib/auto_fixes.py). Çeviri sırasında da uygulanıyor; burada bir kez daha:
+    # düzeltme eklenmeden önce çevrilmiş bölümler ve yukarıdaki LLM düzeltmelerinin yazdıkları için.
+    try:
+        fixed = auto_fixes.fix_book(book_slug, output_dir)
+        print(f"Kodla düzeltildi: {auto_fixes.describe(fixed) or 'bir şey yok'}.")
+    except Exception as e:
+        print(f"Uyarı: kotasız düzeltmeler uygulanamadı ({e}); review sürüyor.")
 
     status.update({"review_status": "completed", "review_current": ""})
     write_status(status, "review: completed")

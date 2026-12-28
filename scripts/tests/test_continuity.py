@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -41,6 +42,55 @@ class HitapTest(unittest.TestCase):
         self.assertNotIn("onceki_cilt", saved)
 
 
+class SeriesWinsTest(unittest.TestCase):
+    """Seri (ve önceki cilt) kazanırken yalnızca harfi farklı eski kayıtlar da silinmeli."""
+
+    def test_case_variants_and_cross_section_removed(self):
+        memory = {"characters": {"Empress Dowager": "İmparatoriçe Anne", "Jinshi": "Jinshi"},
+                  "terms": {"Chief lady-in-waiting": "Baş Hanımefendi",
+                            "ladies-in-waiting": "harem kadınları", "rear palace": "arka saray"}}
+        series = {"characters": {}, "terms": {"chief lady-in-waiting": "baş nedime",
+                                              "Empress Dowager": "Ana İmparatoriçe",
+                                              "ladies-in-waiting": "nedimeler"}}
+        memory = series_lib.apply_overlay(memory, series)
+        self.assertNotIn("Empress Dowager", memory["characters"])
+        self.assertEqual(memory["characters"]["Jinshi"], "Jinshi")
+        self.assertNotIn("Chief lady-in-waiting", memory["terms"])
+        self.assertEqual(memory["terms"]["chief lady-in-waiting"], "baş nedime")
+        self.assertEqual(memory["terms"]["ladies-in-waiting"], "nedimeler")
+        self.assertEqual(memory["terms"]["rear palace"], "arka saray")  # seride yok: dokunulmaz
+        ctx = mem.build_context(memory)
+        for old in ("Baş Hanımefendi", "İmparatoriçe Anne", "harem kadınları"):
+            self.assertNotIn(old, ctx)
+
+    def test_previous_volume_also_wins_over_case_variants(self):
+        memory = {"characters": {"lady lihua": "Lihua Hanımefendi"}, "terms": {}}
+        memory = series_lib.apply_previous_volume(
+            memory, {"slug": "knh-1", "characters": {"Lady Lihua": "Lihua Hanım"}})
+        self.assertEqual(memory["characters"], {"Lady Lihua": "Lihua Hanım"})
+
+    def test_series_dir_from_environment(self):
+        from lib import epub_meta, library_publish
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "deneme.json"), "w", encoding="utf-8") as f:
+            json.dump({"series": "Deneme Serisi", "kisa_ad": "Deneme",
+                       "characters": {"A": "B"}, "terms": {"x": "y"}}, f)
+        old = os.environ.get(series_lib.SERIES_DIR_ENV)
+        os.environ[series_lib.SERIES_DIR_ENV] = d
+        try:
+            self.assertEqual(series_lib.series_dir(), d)
+            self.assertIn("deneme", series_lib._list_slugs())
+            self.assertEqual(series_lib.load("deneme")["characters"], {"A": "B"})
+            self.assertEqual(epub_meta._series_file("deneme")["kisa_ad"], "Deneme")
+            self.assertEqual(library_publish._series_display_name("deneme"), "Deneme Serisi")
+        finally:
+            if old is None:
+                os.environ.pop(series_lib.SERIES_DIR_ENV, None)
+            else:
+                os.environ[series_lib.SERIES_DIR_ENV] = old
+        self.assertEqual(series_lib.series_dir(), series_lib.SERIES_DIR)
+
+
 class PreviousVolumeTest(unittest.TestCase):
     CATALOG = {"seriler": [{"klasor": "kusuriya", "ciltler": [
         {"slug": "knh-1"}, {"slug": "knh-11"}, {"slug": "knh-12"}, {"slug": "knh-15"}]},
@@ -68,6 +118,59 @@ class PreviousVolumeTest(unittest.TestCase):
         self.assertEqual(prev["characters"], {"Jade Pavilion": "Yeşim Köşkü"})
         self.assertIsNone(previous_volume.load("kusuriya", "knh-1", None, repo="o/r", fetch=fetch))
         self.assertIsNone(previous_volume.load(None, "knh-13", None, repo="o/r", fetch=fetch))
+
+    def test_names_learned_late_in_the_book_are_carried(self):
+        # Hafızanın sonundaki kayıtlar o cildin yeni öğrendikleridir; sınır onları kesmemeli.
+        chars = {f"Name{i}": f"Ad{i}" for i in range(127)} | {"Shisui": "Shisui"}
+        terms = {f"term{i}": f"terim{i}" for i in range(281)} | {"Whiteblossom": "Beyaz Çiçek"}
+
+        def fetch(url, timeout=20):
+            if url.endswith("catalog.json"):
+                return {"seriler": [{"klasor": "k", "ciltler": [{"slug": "knh-04"}]}]}
+            return {"characters": chars, "terms": terms} if url.endswith("hafiza.json") else None
+
+        prev = previous_volume.load("k", "knh-5", fetch=fetch)
+        self.assertEqual(prev["characters"].get("Shisui"), "Shisui")
+        self.assertEqual(prev["terms"].get("Whiteblossom"), "Beyaz Çiçek")
+
+    def test_refresh_while_translating(self):
+        def files(slugs, memory):
+            def fetch(url, timeout=20):
+                if url.endswith("catalog.json"):
+                    return {"seriler": [{"klasor": "k", "ciltler": [{"slug": s} for s in slugs]}]} if slugs else None
+                slug, name = url.split("/")[-2:]
+                return memory.get(slug) if name == "hafiza.json" else {"kisa": f"{slug} özeti"}
+            return fetch
+        r = previous_volume.refresh
+        k3 = {"slug": "k-3", "ozet": "k-3 özeti", "characters": {"Shin": "Şin"}, "terms": {}}
+        m3, m4 = {"characters": {"Shin": "Shin"}}, {"characters": {"Yao": "Yao"}}
+        # aynı cildin düzeltilmiş hafızası gelir
+        self.assertEqual(r(k3, "k", "k-5", fetch=files(["k-3"], {"k-3": m3}))["characters"], {"Shin": "Shin"})
+        # daha yakın cilt yayımlandı
+        self.assertEqual(r(k3, "k", "k-5", fetch=files(["k-3", "k-04"], {"k-3": m3, "k-04": m4}))["slug"], "k-04")
+        # ama hafızası alınamadı: eldeki kalır; ağ yok: eldeki kalır; katalog eksik geldi: geri gidilmez
+        self.assertIs(r(k3, "k", "k-5", fetch=files(["k-3", "k-04"], {"k-3": m3})), k3)
+        self.assertIs(r(k3, "k", "k-5", fetch=files([], {})), k3)
+        self.assertIs(r(k3, "k", "k-5", fetch=files(["k-1"], {"k-1": m4})), k3)
+        # aynı cilt, hafıza dosyası bu kez alınamadı: eski karşılıklar korunur
+        self.assertEqual(r(k3, "k", "k-5", fetch=files(["k-3"], {})), k3)
+        # başta önceki cilt yoktu, sonra yayımlandı
+        self.assertEqual(r(None, "k", "k-5", fetch=files(["k-04"], {"k-04": m4}))["slug"], "k-04")
+        self.assertIsNone(r(None, "k", "k-5", fetch=files([], {})))
+
+    def test_worker_refresh_updates_status_and_never_raises(self):
+        import queue_worker as qw
+        status = {"series": "Kusuriya", "volume": 5, "onceki_cilt": {"slug": "k-3"}}
+        with mock.patch.object(previous_volume, "refresh", return_value={"slug": "k-04"}) as f:
+            qw._refresh_previous(status, "k-5")
+        f.assert_called_once_with({"slug": "k-3"}, "kusuriya", "k-5", 5)
+        self.assertEqual(status["onceki_cilt"], {"slug": "k-04"})
+        with mock.patch.object(previous_volume, "refresh", side_effect=OSError("ağ")):
+            qw._refresh_previous(status, "k-5")
+        self.assertEqual(status["onceki_cilt"], {"slug": "k-04"})
+        seri_yok = {"onceki_cilt": None}
+        qw._refresh_previous(seri_yok, "k-5")
+        self.assertIsNone(seri_yok["onceki_cilt"])
 
     def test_precedence_series_over_previous_over_book(self):
         memory = {"characters": {"Jade Pavilion": "Yeşim Pavyonu", "A": "kitap"}, "terms": {}}
