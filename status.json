@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 14,
-  "current_chapter": "Chapter 12: The Secret of the Numbers",
+  "current_chapter": "Chapter 13: Gyoku-ou",
   "started_at": "2026-12-27T20:47:16.647094+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -581,6 +581,6 @@
   },
   "source_name": "knh-09",
   "intake": "gemini",
-  "updated_at": "2026-12-28T04:24:49.005150+00:00",
+  "updated_at": "2026-12-28T04:25:39.961133+00:00",
   "library_series": "kusuriya"
 }
