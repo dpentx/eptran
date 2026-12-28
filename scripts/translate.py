@@ -516,8 +516,11 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
         # tamamlanmış saymayıp bir sonraki run'da yeniden deneyecek.
         return None
 
-    # Çıktıda Arapça/Kiril/Yunan gibi beklenmeyen script varsa bir kez retry et
-    foreign = unicode_cleaner.find_foreign_words(result)
+    # Çıktıda Arapça/Kiril/Yunan gibi beklenmeyen script varsa bir kez retry et. Kaynakta zaten geçen
+    # karakterler (kitap kodu, isim) yabancı sayılmaz: knh-9'da "一-2" yüzünden retry'a girilmiş ve model
+    # kaynaktaki kodları da Türkçe sözcüklere çevirmişti.
+    source_letters = unicode_cleaner.non_latin_letters(chapter["text"])
+    foreign = unicode_cleaner.find_foreign_words(result, allowed=source_letters)
     if foreign:
         print(f"  Uyarı: çıktıda yabancı script tespit edildi {foreign[:5]} — yeniden deneniyor.")
         retry_msg = system_msg + (
@@ -531,7 +534,7 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
             print("  Uyarı: yabancı-kelime retry'ı boş yanıt döndürdü, ilk sonuç korunuyor.")
         else:
             result = retry_result
-            still_foreign = unicode_cleaner.find_foreign_words(result)
+            still_foreign = unicode_cleaner.find_foreign_words(result, allowed=source_letters)
             if still_foreign:
                 print(f"  Uyarı: retry sonrası hâlâ yabancı kelime var {still_foreign[:5]} — "
                       f"elle kontrol gerekebilir.")
