@@ -5,7 +5,7 @@
   "branch": "book/knh-14",
   "source_type": "epub",
   "total": 25,
-  "completed": 12,
+  "completed": 13,
   "current_chapter": "Chapter 12: Life in the Medical Office by the Training Grounds",
   "started_at": "2026-12-29T11:12:19.603016+00:00",
   "queue_mode": true,
@@ -145,6 +145,6 @@
   },
   "source_name": "knh-14",
   "intake": "gemini",
-  "updated_at": "2026-12-29T19:04:09.010940+00:00",
+  "updated_at": "2026-12-29T19:04:15.189271+00:00",
   "library_series": "kusuriya"
 }
