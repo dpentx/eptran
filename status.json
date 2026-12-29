@@ -5,7 +5,7 @@
   "branch": "book/knh-13",
   "source_type": "epub",
   "total": 19,
-  "completed": 1,
+  "completed": 2,
   "current_chapter": "Chapter 1: Lahan and Sanfan",
   "started_at": "2026-12-29T02:51:46.001430+00:00",
   "queue_mode": true,
@@ -145,6 +145,6 @@
   },
   "source_name": "knh-13",
   "intake": "gemini",
-  "updated_at": "2026-12-29T02:54:08.516872+00:00",
+  "updated_at": "2026-12-29T02:54:35.157509+00:00",
   "library_series": "kusuriya"
 }
