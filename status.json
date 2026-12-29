@@ -5,7 +5,7 @@
   "branch": "book/knh-13",
   "source_type": "epub",
   "total": 19,
-  "completed": 16,
+  "completed": 17,
   "current_chapter": "Chapter 16: Maomao and the Late Dinner",
   "started_at": "2026-12-29T02:51:46.001430+00:00",
   "queue_mode": true,
@@ -145,6 +145,6 @@
   },
   "source_name": "knh-13",
   "intake": "gemini",
-  "updated_at": "2026-12-29T10:42:29.470193+00:00",
+  "updated_at": "2026-12-29T10:42:35.397972+00:00",
   "library_series": "kusuriya"
 }
