@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 19,
   "completed": 6,
-  "current_chapter": "Chapter 5: Jinshi and the Report",
+  "current_chapter": "Chapter 6: Tianyu’s Medical-Office Diary",
   "started_at": "2026-12-29T02:51:46.001430+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -145,10 +145,6 @@
   },
   "source_name": "knh-13",
   "intake": "gemini",
-  "updated_at": "2026-12-29T05:08:53.014282+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 6,
-    "baslik": "Chapter 5: Jinshi and the Report"
-  }
+  "updated_at": "2026-12-29T05:10:38.765489+00:00",
+  "library_series": "kusuriya"
 }
