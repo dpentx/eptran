@@ -52,6 +52,25 @@ _SHARED_TR_EN_WORDS = {
     "ender",
     "ginseng",
     "mahjong",
+    # knh-10 review'u (Aralık 2026): yayımlanan Kusuriya metninde (~5,9 MB) İngilizce kalıntı diye
+    # işaretlenen ama hepsi doğru kullanılmış Türkçe sözcük ya da çekim (TDK: dobra, matara, jeton, burma,
+    # villa, amber, pampas otu, engin, ultra, zinober; ses-ti, bol-du, galip-i, yirmi-lik, tart-ar, mor-du).
+    "dobra",
+    "matara",
+    "jeton",
+    "burma",
+    "villa",
+    "amber",
+    "pampas",
+    "sesti",
+    "boldu",
+    "galibi",
+    "yirmilik",
+    "tartar",
+    "engin",
+    "ultra",
+    "zinober",
+    "mordu",
 }
 
 
@@ -140,7 +159,13 @@ def is_english_word(word: str) -> bool:
     big = _load_big_wordlist()
     result = wl in big
 
-    learned[wl] = result
+    # Büyük sözlük indirilemediyse (boş küme) her kelime "İngilizce değil" çıkar; bu sonuç mini sözlüğe
+    # YAZILMAMALI. Yazılınca kalıcı oluyor ve main'e de birleşiyordu. Bu yolla ya da review_fix'teki
+    # koşulsuz mark_known'la learned_words.json'da "modest", "evening", "sweet", "waiting" gibi yüzü aşkın
+    # gerçek İngilizce kelime False kalmış; knh-10'un ham çevirisindeki "Modest bir tuğla yapıydı" ne
+    # review'da ne kitap PR'ının denetiminde yakalanmıştı.
+    if big:
+        learned[wl] = result
     return result
 
 

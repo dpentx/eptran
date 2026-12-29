@@ -16,7 +16,9 @@ class OrtakSozcuklerTest(unittest.TestCase):
     def test_turkce_sozcukler_ingilizce_sayilmaz(self):
         # Ortak liste öğrenilmiş sözlükten ve büyük sözlükten ÖNCE bakılır: ağa çıkılmaz.
         for word in ("program", "Program", "mazur", "stabilize", "kudzu", "Kudzu", "minder", "albinos",
-                     "alibi", "feodal", "malum", "steno", "ender", "ginseng", "Ginseng", "mahjong"):
+                     "alibi", "feodal", "malum", "steno", "ender", "ginseng", "Ginseng", "mahjong",
+                     "dobra", "matara", "jeton", "burma", "villa", "amber", "pampas", "sesti", "boldu",
+                     "galibi", "yirmilik", "tartar", "engin", "ultra", "zinober", "mordu"):
             self.assertFalse(dictionary.is_english_word(word), word)
 
     def test_ortak_liste_kucuk_harfli(self):
