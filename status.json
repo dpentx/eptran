@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 19,
   "completed": 14,
-  "current_chapter": "Chapter 13: Yao and the Return of Lahan’s Brother",
+  "current_chapter": "Chapter 14: Ah-Duo’s Truth",
   "started_at": "2026-12-29T02:51:46.001430+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -145,10 +145,6 @@
   },
   "source_name": "knh-13",
   "intake": "gemini",
-  "updated_at": "2026-12-29T09:13:50.669946+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 14,
-    "baslik": "Chapter 13: Yao and the Return of Lahan’s Brother"
-  }
+  "updated_at": "2026-12-29T09:14:35.560353+00:00",
+  "library_series": "kusuriya"
 }
