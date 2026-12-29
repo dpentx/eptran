@@ -16,6 +16,11 @@ zararsızdır, değişmeyen dosyaya dokunmaz):
   3. Çok parçalı bölümler: "(Part Two)" -> "(İkinci Kısım)"; aynı cildin parçaları ilk parçanın
      Türkçe başlığını kullanır ("Haydut Köyü" / "Bantı Köyü" gibi farklar giderilir).
 
+  4. Kaynağa bakınca kesin olan hatalar (lib/auto_fixes.head_shakes): "shook her head" için yazılmış
+     "başını salladı" (evet) -> "başını iki yana salladı". Öteki kotasız düzeltmeler ("eğer", "sakin bir
+     şekilde", "görünüşe göre") yalnızca --style ile adı verilen ciltlere uygulanır: satır satır elle
+     düzeltilmiş ciltlerde kalanlar bilerek bırakılmış olabilir.
+
 Varsayılan KURU çalıştırmadır (yalnızca rapor). --apply ile library main'e tek commit atılır;
 --apply --pr ile yeniden/ dalına yazılıp PR açılır (metin değişikliği incelensin diye).
 Sonrasında site için web-reingest.yml (ALL), epub'lar için rebuild-release-epub.yml çalıştırılır.
@@ -26,23 +31,15 @@ import re
 import shutil
 import sys
 import tempfile
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from lib import chapter_titles, typography  # noqa: E402
+from lib import auto_fixes, boilerplate, chapter_titles, source_checks, typography  # noqa: E402
 from lib.library_publish import DEFAULT_LIBRARY_REPO, _clone_url, _run  # noqa: E402
 from lib.suggestions import _identity  # noqa: E402
 
 NNN = re.compile(r"^(\d{3})\.txt$")
-
-
-def source_titles(slug: str, originals_dir: str = "input/.originals"):
-    path = os.path.join(originals_dir, f"{slug}.epub")
-    if not os.path.isfile(path):
-        return None
-    from translate import extract_epub
-    chapters, _, _ = extract_epub(path)
-    return [c["title"] for c in chapters]
 
 
 def fix_title(text: str, source_title: str) -> str:
@@ -69,16 +66,25 @@ def fix_parts(text: str, source_title: str, known: dict) -> str:
     return new_first + sep + rest if new_first != first.strip() else text
 
 
-def normalize_text(text: str, source_title: str = None, known: dict = None) -> str:
+def normalize_text(text: str, source_title: str = None, known: dict = None, source_text: str = "",
+                   style: bool = False, done: Counter = None) -> str:
     out = fix_title(text, source_title) if source_title else text
     if source_title and known is not None:
         out = fix_parts(out, source_title, known)
+    if style and not boilerplate.is_boilerplate_title(source_title or ""):
+        out, fixed = auto_fixes.apply(source_text, out)
+    else:
+        out, heads = auto_fixes.head_shakes(source_text, out)
+        fixed = Counter({"baş sallama": heads} if heads else {})
+    if done is not None:
+        done.update(fixed)
     out = typography.turkish(out)
     return out if out.endswith("\n") else out + "\n"
 
 
-def normalize_library(work: str, originals_dir: str = "input/.originals"):
-    """Döner: [(yol, eski, yeni)] değişen dosyalar."""
+def normalize_library(work: str, originals_dir: str = "input/.originals", style=(), done: Counter = None):
+    """Döner: [(yol, eski, yeni)] değişen dosyalar. style: üslup kuralları da uygulanacak ciltler;
+    done: kotasız düzeltmelerin sayısı buraya eklenir."""
     changes = []
     for series in sorted(os.listdir(work)):
         sdir = os.path.join(work, series)
@@ -91,16 +97,18 @@ def normalize_library(work: str, originals_dir: str = "input/.originals"):
             files = sorted(f for f in os.listdir(bdir) if NNN.match(f))
             if not files:
                 continue
-            titles = source_titles(slug, originals_dir)
-            if titles is not None and len(titles) != len(files):
-                print(f"  {slug}: kaynak {len(titles)} / library {len(files)} bölüm; başlık adımı atlandı.")
-                titles = None
+            source = source_checks.source_chapters(slug, originals_dir)
+            if source and len(source) != len(files):
+                print(f"  {slug}: kaynak {len(source)} / library {len(files)} bölüm; kaynağa bakan adımlar atlandı.")
+                source = []
             known = {}
             for i, f in enumerate(files):
                 p = os.path.join(bdir, f)
                 with open(p, encoding="utf-8") as fh:
                     old = fh.read()
-                new = normalize_text(old, titles[i] if titles else None, known)
+                chapter = source[i] if source else {}
+                new = normalize_text(old, chapter.get("title"), known, chapter.get("text") or "",
+                                     style=slug in style, done=done)
                 if new != old:
                     changes.append((os.path.relpath(p, work), old, new))
     return changes
@@ -113,6 +121,8 @@ def main(argv=None) -> int:
     ap.add_argument("--pr", action="store_true",
                     help="main'e doğrudan yazmak yerine yeniden/ dalına yazıp PR aç (birleşince site ve "
                          "epub apply-suggestions.yml ile güncellenir)")
+    ap.add_argument("--style", default="", metavar="CİLTLER",
+                    help="kotasız üslup kuralları da uygulanacak ciltler, virgülle (örn. knh-3,knh-04)")
     ap.add_argument("--library-dir", default=None, help="klonlamak yerine bu kopyada çalış (test)")
     args = ap.parse_args(argv)
     tmp = tempfile.mkdtemp(prefix="eptran-normalize-")
@@ -120,11 +130,12 @@ def main(argv=None) -> int:
         work = args.library_dir or os.path.join(tmp, "lib")
         if not args.library_dir:
             _run(["git", "clone", "--quiet", "--depth", "1", _clone_url(args.repo), work])
-        changes = normalize_library(work)
+        style, done = {x.strip() for x in args.style.split(",") if x.strip()}, Counter()
+        changes = normalize_library(work, style=style, done=done)
         titles = [(p, o.split("\n", 1)[0], n.split("\n", 1)[0]) for p, o, n in changes
                   if o.split("\n", 1)[0].strip() != typography.turkish(n.split("\n", 1)[0]).strip()
                   and o.split("\n", 1)[0].strip() != n.split("\n", 1)[0].strip()]
-        print(f"{len(changes)} dosya değişecek.")
+        print(f"{len(changes)} dosya değişecek." + (f" Kodla düzeltilen: {auto_fixes.describe(done)}." if done else ""))
         for p, o, n in titles:
             print(f"  başlık {p}: {o!r} -> {n!r}")
         if not args.apply or not changes:
@@ -135,7 +146,12 @@ def main(argv=None) -> int:
             with open(os.path.join(work, p), "w", encoding="utf-8") as f:
                 f.write(new)
         name, mail = _identity()
-        message = f"Yayın kuralları: tipografi, ön/arka sayfa ve çok parçalı bölüm başlıkları ({len(changes)} dosya)"
+        message = f"Yayın kuralları: tipografi ve başlıklar ({len(changes)} dosya)"
+        if set(done) == {"baş sallama"}:
+            message = (f"“Başını salladı” (evet) → “başını iki yana salladı” (hayır): {done['baş sallama']} yer, "
+                       f"{len(changes)} dosya")
+        elif done:
+            message = f"{', '.join(sorted(style))}: kodla üslup düzeltmesi ({auto_fixes.describe(done)}; {len(changes)} dosya)"
         if args.pr:
             from datetime import datetime, timezone
             from lib.library_publish import _gh

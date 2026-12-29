@@ -88,11 +88,37 @@
     "Pairin": "Pairin",
     "Joka": "Joka",
     "Shishou": "Shishou",
+    "Shisui": "Shisui",
+    "Shin": "Shin",
+    "Shenlü": "Shenlü",
     "Princess Lingli": "Prenses Lingli",
     "Lingli": "Lingli",
     "Xiaolan": "Xiaolan",
     "Jofu": "Jofu",
-    "Villagers One, Two, and Three": "Köylü Bir, İki ve Üç"
+    "Villagers One, Two, and Three": "Köylü Bir, İki ve Üç",
+    "Chou-u": "Chou-u",
+    "Kyou-u": "Kyou-u",
+    "Seki-u": "Seki-u",
+    "Haku-u": "Haku-u",
+    "Koku-u": "Koku-u",
+    "Tamamo": "Tamamo",
+    "Freckles": "Çilli",
+    "Uryuu": "Uryuu",
+    "Shaoh": "Shaoh",
+    "Hokuaren": "Hokuaren",
+    "Sei-i-shuu": "Sei-i-shuu",
+    "Sotei": "Sotei",
+    "Aylin": "Aylin",
+    "Kanan": "Kanan",
+    "Xiaomen": "Xiaomen",
+    "Elderly Physician No. 1": "Bir Numaralı Yaşlı Hekim",
+    "Elderly Physician No. 2": "İki Numaralı Yaşlı Hekim",
+    "Night Prince": "Gece Prensi",
+    "Medical Officer Kan": "Tıp Memuru Kan",
+    "Yao": "Yao",
+    "Jazgul": "Jazgul",
+    "Sazen": "Sazen",
+    "Ayla": "Ayla"
   },
   "terms": {
     "Red Plum Village": "Kızıl Erik Köyü",
@@ -109,6 +135,8 @@
     "food taster": "çeşnici",
     "food tasters": "çeşniciler",
     "concubine": "cariye",
+    "wife": "eş",
+    "wives": "eşler",
     "Precious Consort": "Değerli Konsort",
     "Wise Consort": "Bilge Konsort",
     "Virtuous Consort": "Erdemli Konsort",
@@ -150,10 +178,11 @@
     "You clan": "You klanı",
     "Board of Rites": "Törenler Bakanlığı",
     "Board of Revenue": "Maliye Bakanlığı",
-    "empress regnant": "hükümdar imparatoriçe",
+    "empress regnant": "Kadın İmparator",
     "Jade General": "Yeşim General",
     "Promoted Gold": "Terfi Altın",
-    "granduncle": "dedesinin kardeşi",
+    "granduncle": "büyük amca (hitapta: Büyük Amca; my granduncle = büyük amcam)",
+    "Niang-niang": "Niang-niang",
     "young mistress": "Küçükhanım",
     "Master Physician": "Hekim Efendi",
     "upper physician": "kıdemli hekim",
@@ -192,8 +221,9 @@
     "VIP": "önemli konuk",
     "lookout platform": "gözcü platformu",
     "bean buns": "fasulyeli çörek",
-    "Linese": "Li dili",
-    "Shaohnese": "Shaoh dili",
+    "Linese": "Li’li (Li halkından, Li’ye ait; yalnızca dil kastediliyorsa: Li dili)",
+    "Ananese": "Anan’lı (Anan halkından, Anan’a ait)",
+    "Shaohnese": "Shaoh",
     "Kada's Book": "Kada’nın Kitabı",
     "royal court": "imparatorluk sarayı",
     "celestial nymph": "göksel peri",
@@ -279,6 +309,7 @@
     "sauna": "buhar banyosu",
     "Three Princesses": "Üç Prenses",
     "garden party": "bahçe şöleni",
+    "Whiteblossom": "Beyaz Çiçek",
     "goldfish bowl": "japon balığı kâsesi",
     "war club": "gürz",
     "mortuary": "morg",
@@ -304,7 +335,134 @@
     "shangqin": "shangqin (Ev Hizmetleri Dairesi)",
     "Upper First rank": "üst birinci rütbe",
     "Upper Fourth rank": "üst dördüncü rütbe",
-    "Wardrobe Service": "Giyim Dairesi"
+    "Wardrobe Service": "Giyim Dairesi",
+    "tanuki": "tanuki",
+    "feifa": "feifa",
+    "Shihoku-shu": "Shihoku-shu",
+    "old fart": "moruk",
+    "hair stick": "saç çubuğu",
+    "hair sticks": "saç çubukları",
+    "silver hair stick": "gümüş saç çubuğu",
+    "hairpin": "saç iğnesi",
+    "nail cap": "tırnak kılıfı",
+    "nail caps": "tırnak kılıfları",
+    "phoenix": "anka kuşu",
+    "cicada": "ağustos böceği",
+    "avalanche": "çığ",
+    "lantern plant": "güveyfeneri",
+    "lantern plants": "güveyfenerleri",
+    "fire powder": "barut",
+    "gunpowder": "barut",
+    "saltpeter": "güherçile",
+    "orpiment": "zırnık",
+    "praying mantis ootheca": "peygamberdevesi yumurta kesesi",
+    "praying mantis oothecae": "peygamberdevesi yumurta keseleri",
+    "breech birth": "ters doğum",
+    "moxibustion": "moksibüsyon",
+    "palanquin": "tahtırevan",
+    "pawn shop": "rehinci",
+    "water prison": "su zindanı",
+    "panacea": "her derde deva",
+    "scroll": "tomar",
+    "hot spring": "kaplıca",
+    "hot springs": "kaplıca",
+    "festival": "festival",
+    "brat": "velet",
+    "stronghold": "kale",
+    "fortress": "kale",
+    "castle": "şato",
+    "bathhouse": "hamam",
+    "razor": "ustura",
+    "adoptive father": "babalık",
+    "steamed bun": "buharda pişmiş çörek",
+    "steamed buns": "buharda pişmiş çörekler",
+    "northern quarter": "kuzey bölgesi",
+    "southern quarter": "güney bölgesi",
+    "lower consort": "alt rütbeli eş",
+    "lower consorts": "alt rütbeli eşler",
+    "Grand Commandant": "Büyük Komutan",
+    "monocle": "tek gözlük",
+    "consort": "eş",
+    "consorts": "eşler",
+    "Mr. Owner": "Sahip Bey",
+    "locust": "çekirge",
+    "locusts": "çekirgeler",
+    "grasshopper": "göçmen çekirge",
+    "grasshoppers": "göçmen çekirgeler",
+    "apothecary shop": "ilaç dükkânı",
+    "White Lady": "Beyaz Hanım",
+    "Auntie Quack": "Şarlatan Teyze",
+    "moon spirit": "Ay Ruhu",
+    "Prologue": "Prolog",
+    "Epilogue": "Epilog",
+    "Gramps": "Dede",
+    "fortune-teller": "falcı",
+    "fortune-tellers": "falcılar",
+    "morning glory": "gündüzsefası",
+    "bindweed": "tarla sarmaşığı",
+    "sweet potato": "tatlı patates",
+    "sweet potatoes": "tatlı patatesler",
+    "chapel": "şapel",
+    "heirloom": "yadigâr",
+    "village chief": "muhtar",
+    "poppy": "haşhaş",
+    "velvet antler": "kadife boynuz",
+    "cattail": "hasırotu",
+    "loach": "çamur balığı",
+    "paddy sandals": "çeltik takunyası",
+    "procurer": "simsar",
+    "mattress": "döşek",
+    "mattresses": "döşekler",
+    "censor": "denetçi",
+    "censors": "denetçiler",
+    "monocled freak": "tek gözlüklü tuhaf adam",
+    "banquet": "ziyafet",
+    "pagoda": "pagoda",
+    "fire-rat cloak": "ateş faresi pelerini",
+    "pockmarked": "yüzü çiçek bozuğu",
+    "nunnery": "manastır",
+    "red snapper": "mercan",
+    "White Immortal": "Beyaz Ölümsüz",
+    "Great River": "Büyük Nehir",
+    "Golden Lake": "Altın Göl",
+    "medical assistant": "hekim yardımcısı",
+    "medical assistants": "hekim yardımcıları",
+    "medical officer": "tıp memuru",
+    "medical officers": "tıp memurları",
+    "palace woman": "saray kadını",
+    "palace women": "saray kadınları",
+    "oracle": "kâhin",
+    "honored shrine maiden": "muhterem rahibe",
+    "Her Maidenship": "rahibe hazretleri",
+    "mushroom congee": "mantarlı pirinç lapası",
+    "hen-of-the-woods": "maitake",
+    "crayfish": "kerevit",
+    "pale woman": "soluk kadın",
+    "shikimi": "shikimi",
+    "Amanita virosa": "Amanita virosa",
+    "hasma": "hasma",
+    "female qi": "kadın enerjisi",
+    "dormitory": "yurt",
+    "cricket sumo": "cırcır böceği güreşi",
+    "civil service exam": "devlet sınavı",
+    "martial service exam": "askerî sınav",
+    "Elder Brother Ryou": "Ryou Ağabey",
+    "makeup powder": "yüz pudrası",
+    "biological father": "öz baba",
+    "old hag": "kocakarı",
+    "Mister Monocle": "Tek Gözlük Bey",
+    "Argent Theatre": "Argent Tiyatrosu",
+    "trump card": "koz",
+    "teaching game": "ders oyunu",
+    "Go Sage": "Go Bilgesi",
+    "joseki": "joseki",
+    "freak": "tuhaf adam (Lakan)",
+    "chrysanthemum": "kasımpatı",
+    "donkey-hide gelatin": "eşek derisi jelatini",
+    "bear gall": "ayı safra kesesi",
+    "meat bun": "etli çörek",
+    "milady": "hanımım (nedime/hizmetkâr hanımına; imparatoriçeye Majesteleri; Jinshi → Gyokuyou: hanımefendi)",
+    "poria": "poria"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -325,14 +483,39 @@
     "Xiaohong, Yinxing'in kızıdır; Shikyou ve Hulan onun DAYILARIdır ('dayı', 'dayım'; 'amca' değil). Gyoku-ou'nun kız kardeşleri, Gyoku-ou'nun çocuklarının HALASIdır ('hala'; 'teyze' değil).",
     "'Bandit' her zaman 'eşkıya'dır, 'haydut' kullanılmaz. Shikyou'nun gözünü oyduğu eşkıya reisinin lakabı küçük harfle 'ayı adam'dır; kendine taktığı ad 'Tek Gözlü Ejder'dir.",
     "'Laoshi' çevrilmez ('Hoca' değil). Chue, Bakan Yardımcısı Lu'ya 'Mentor' derken 'Ustam' yazılır; Lu, Mi klanında Chue'nin ustasıdır.",
-    "Hao, İmparator'un DAYIsıdır (Ana İmparatoriçe Anshi'nin üvey ağabeyi); 'amca' yazılmaz. 'Empress Dowager' = 'Ana İmparatoriçe' ('Dul İmparatoriçe' değil); 'empress regnant' = 'hükümdar imparatoriçe'.",
+    "Hao, İmparator'un DAYIsıdır (Ana İmparatoriçe Anshi'nin üvey ağabeyi); 'amca' yazılmaz. 'Empress Dowager' = 'Ana İmparatoriçe' ('Dul İmparatoriçe' değil); 'empress regnant' = 'Kadın İmparator' (önceki imparatorun annesi, şimdiki İmparator'un babaannesi; ülkeyi fiilen yönettiği için halkın taktığı lakap; 'hükümdar imparatoriçe' yazılmaz). Unvan özel ad gibi büyük harfle yazılır, ekler kesmeyle ve 'İmparator'a uyarak gelir: Kadın İmparator'un, Kadın İmparator'la, Kadın İmparator'dan.",
     "Tıp terimleri: 'typhlitis' = 'kör bağırsak iltihabı', 'appendicitis' = 'apandisit', 'appendix' = 'apandis', 'cecum' = 'kör bağırsak', 'placebo' = 'sahte ilaç'; 'tiflit', 'çekum', 'apendis', 'plasebo' yazılmaz. Çevirmen notu İngilizce terimin kendisini tartışıyorsa İngilizce ad korunur.",
     "'Auntie Liu' = 'Liu Teyze' (ad önce; 'Teyze Liu' değil) ve Dr. Liu'nun küçük kız kardeşidir. 'Tall Senior' = 'Uzun Kıdemli' (asıl adı Wang Wang), 'Short Senior' = 'Kısa Kıdemli', 'Middle-Height Peer' = 'Orta Boy Akran'.",
     "Gyokuyou'nun unvanı: kaynak 'Consort Gyokuyou' / 'Lady Gyokuyou' diyorsa 'Gyokuyou Hanım' yaz; 'İmparatoriçe Gyokuyou' yalnızca kaynak 'Empress Gyokuyou' dediğinde (knh-02'de model 'İmparatoriçe' eklemişti).",
     "'lady-in-waiting' = 'nedime' ('harem kadını', 'hanımefendi' değil); 'chief lady-in-waiting' = 'baş nedime'. 'empress dowager' = 'Ana İmparatoriçe' ('İmparatoriçe Anne' değil). 'outer court' = 'Dış Saray' ('dış mahalle', 'dış avlu', 'dış mahkeme' değil).",
     "Bitkiler: 'balsam' = 'kına çiçeği' (Fengxian'ın adının anlamı; dokununca patlayan tohum kabukları), 'woodsorrel' = 'ekşi yonca' ('karahindiba' dandelion'dır), 'mugwort' = 'pelin otu', 'thornapple' = 'tatula' ('diken elması' değil).",
     "Maomao, Yosun Yeşili Evi'nin fahişelerine (Pairin, Meimei, Joka) 'Abla' der; İngilizcedeki 'Sis' ya da 'Elder Sister' 'Abla' yazılır, 'Sis' olduğu gibi bırakılmaz. 'courtesan' = 'fahişe' ('güzel' değil); 'brothel' = 'genelev' ('fuhuş evi' değil); 'buy out a contract' = 'sözleşmesini satın almak' ('kapatmak' değil).",
-    "Seri adı her yerde 'Eczacı Günlükleri' ('The Apothecary Diaries'; 'Eczacının Günlükleri' ya da 'Zehir Ustası' yazılmaz). Telif sayfası kalıbı: 'The Apothecary Diaries: Volume N' = 'Eczacı Günlükleri: Cilt N', 'by X' = 'Yazar: X', 'Illustrations by X' = 'İllüstrasyonlar: X', 'Translated by X' = 'İngilizce çeviri: X', 'Edited by X' = 'Düzenleme: X', 'Ebook edition 1.0: May 2024' = 'E-kitap baskısı 1.0: Mayıs 2024', 'Premium E-Book for X' = 'X için Premium E-Kitap'. Çevirmen notlarının köşe adı 'The Apothecary Diaries Diaries' = 'Eczacı Günlükleri Günlükleri'. Telif sayfasındaki özgün Japonca ad satırı ('Kusuriya No Hitorigoto') çevrilmez, olduğu gibi kalır; yazar adı her ciltte 'Natsu Hyuuga' ('Hyuganatsu' değil)."
+    "Seri adı her yerde 'Eczacı Günlükleri' ('The Apothecary Diaries'; 'Eczacının Günlükleri' ya da 'Zehir Ustası' yazılmaz). Telif sayfası kalıbı: 'The Apothecary Diaries: Volume N' = 'Eczacı Günlükleri: Cilt N', 'by X' = 'Yazar: X', 'Illustrations by X' = 'İllüstrasyonlar: X', 'Translated by X' = 'İngilizce çeviri: X', 'Edited by X' = 'Düzenleme: X', 'Ebook edition 1.0: May 2024' = 'E-kitap baskısı 1.0: Mayıs 2024', 'Premium E-Book for X' = 'X için Premium E-Kitap'. Çevirmen notlarının köşe adı 'The Apothecary Diaries Diaries' = 'Eczacı Günlükleri Günlükleri'. Telif sayfasındaki özgün Japonca ad satırı ('Kusuriya No Hitorigoto') çevrilmez, olduğu gibi kalır; yazar adı her ciltte 'Natsu Hyuuga' ('Hyuganatsu' değil).",
+    "wife = eş, wives = eşler; 'karı' kullanma (karısı → eşi, karım → eşim, karılarımın → eşlerimin). 'husband and wife' gibi ikili kalıplarda 'karı koca' yerine 'eşler' ya da bağlama göre 'evli çift' yaz. Vücuttaki 'karın' (belly, abdomen) bu kuralın dışındadır.",
+    "'Freckles' = 'Çilli': Chou-u Maomao'ya böyle seslenir; İngilizce bırakılmaz.",
+    "'tanuki' çevrilmez, 'rakun' yazılmaz (Shishou'nun lakabı 'yaşlı tanuki'). Ateşli silah 'feifa' da çevrilmez; ekleri kesmesiz yazılır: feifanın, feifayı, feifalar.",
+    "Maomao, Lakan'dan söz ederken 'moruk' der ('old fart'); 'İhtiyar' ve 'ihtiyar' yalnızca Luomen içindir. Maomao, Yosun Yeşili Evi'nin yaşlı sahibesine 'nine' diye seslenir ('Granny', 'Grams').",
+    "Maomao bir eşe doğrudan seslenirken 'hanımım' der ('Hanımefendi' yazılmaz); adıyla anarken 'X Hanım' yazılır. Jinshi bir eşe 'hanımefendi' (küçük harfle) diye seslenir.",
+    "Yıkanma yerleri: ortak 'bathhouse' ya da 'baths' = 'hamam', içindeki büyük ortak havuz = 'havuz', kişiye ait yıkanma yeri = 'banyo'. Tütün içilen 'pipe' = 'pipo' ('nargile' değil).",
+    "Li ülkenin adıdır ('Li'de', 'Li'nin'); 'Li hanedanı' yazılmaz.",
+    "Suirei, Loulan'ın baba bir ablasıdır; Loulan ona 'ablacığım' der ('kız kardeşim' değil).",
+    "Akrabalık yönüne dikkat: 'half-sister' / 'half-brother' = 'baba bir abla/kardeş' (ya da 'ana bir'); 'üvey' yalnızca 'step-' için (üvey anne). 'adopted into the household' / damat olarak aileye alınan = 'içgüveysi'. 'the quack's brother-in-law' (şarlatanın kız kardeşinin kocası) anlatıda 'şarlatan doktorun eniştesi'dir; kocası ona doğrudan seslenirken 'kayınbirader' der.",
+    "'guard' / 'bodyguard' = 'muhafız' ya da 'koruma' ('gardiyan' yalnızca hapishane bekçisidir). Konakta ve sarayda yemek dağıtan 'server' = 'hizmetkâr' ('garson' yalnızca lokanta ve meyhanede).",
+    "knh-6 13. bölümdeki dağda yaşayan yaşlı hekim ('Gramps') anlatıda da konuşmalarda da 'Dede' diye anılır; Chou-u ve Kokuyou da ona 'Dede' der. Chou-u yetişkin erkeklere (Kokuyou, Jinshi) 'amca' diye seslenir ('mister' = 'amca').",
+    "Lahan, Lakan'dan 'babalığım', öz babasından 'babam', dedesinden 'dedem' diye söz eder. Lakan için 'my honored father' / 'my honored adoptive father' = 'muhterem babalığım' (asla 'saygıdeğer babam' ya da 'babalık babam').",
+    "İki yaşlı hekim ('Elderly Physician No. 1 / No. 2') = 'Bir Numaralı / İki Numaralı Yaşlı Hekim'. Luomen'e gençliğinden kalma 'Xiaomen' adıyla seslenirler; Maomao'yla 'sen' diye konuşurlar ('küçük hanım').",
+    "Su ya da hava geçen 'pipe' / 'tube' = 'boru'; 'pipo' yalnızca tütün içilen pipodur.",
+    "'Consort Lishu' = 'Lishu Hanım'; 'Eş Hanım' ya da 'Eş Lishu' yazılmaz. Jinshi ya da Maomao 'Consort!' diye seslenirse 'Lishu Hanım', Basen seslenirse 'hanımefendi' yazılır.",
+    "Uzunluk ve ağırlık birimleri (shaku, sun, kin, shin) çevrilmez ve Türkçe okunuşla yazılmaz: 'şaku' değil 'shaku'.",
+    "Sotei, knh-6'da zindan kulesinde Lishu'nun yan odasında kalan ve kendini bu adla tanıtan kadındır; aslında Beyaz Hanım'dır. Aylin, Shaoh'tan gelen iki elçiden biridir (öbürü Ayla); ikisi karıştırılmamalıdır.",
+    "Kanan, Lishu'nun baş nedimesidir ve Lishu'ya 'siz' diye konuşur.",
+    "'Courtesan' = 'fahişe', 'procurer' = 'simsar', 'quack' = 'şarlatan doktor'; 'fortune-teller' = 'falcı' ('fal bakan' değil).",
+    "'shrine maiden' her zaman 'rahibe' yazılır ('tapınak rahibesi', 'tapınak kızı' yazılmaz). Saygılı hitap 'honored shrine maiden' = 'muhterem rahibe', 'Her Maidenship' = 'rahibe hazretleri'. knh-7'de rahibe, esmer tenli hizmetkârına 'kâhin' ('oracle') der; anlatıda da 'kâhin' yazılır ('kehanetçi' değil).",
+    "'medical assistant' = 'hekim yardımcısı' ('tıp asistanı', 'tıbbi asistan' yazılmaz); 'medical officer' = 'tıp memuru' ('tıp subayı' değil); 'court lady' = 'saray hanımı', 'palace woman' = 'saray kadını'. Hekimler hekim yardımcılarıyla 'sen' diye konuşur.",
+    "Kaynakta <...> ile işaretlenen yabancı dildeki konuşmalar (Shaoh dili vb.) Türkçede düz tırnakla (“…”) yazılır; köşeli ayraç kullanılmaz, hangi dil olduğu anlatıda söylenir ('Shaoh dilinde', 'Li dilinde'). Maomao'nun bozuk Shaoh dili kırık cümlelerle verilir.",
+    "En'en, knh-7'de 11. bölüme (kurabiye olayı) kadar Maomao'ya 'siz' der; ondan sonra 'sen' der. Maomao da 16. bölümden itibaren En'en'e 'sen' der. Yao, En'en'in yanında 'Yao Hanım' ya da 'hanımım' diye anılır.",
+    "Shaoh bir ülkedir; 'Shaohnese' sıfat olarak 'Shaoh' diye çevrilir: 'Shaohnese shrine maiden' = 'Shaoh rahibesi', 'Shaohnese delegation' = 'Shaoh heyeti'. Yalnızca dil kastediliyorsa 'Shaoh dili' (ASLA 'Shaoh dili konuşan rahibe').",
+    "Chue adına ekler ince ve düz ünlüyle gelir: Chue’nin, Chue’yi, Chue’ye, Chue’ydi ('Chue’nün', 'Chue’yu' yazılmaz)."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -341,7 +524,7 @@
     "Natsu Hyuuga"
   ],
   "book_prefix": "knh",
-  "_hitap_aciklama": "Hitap tablosu knh-1, knh-11, knh-12 ve knh-15 çevirileri İngilizce metinle karşılaştırılarak gözden geçirildikten sonra düzeltildi; öteki satırlar serinin bilinen hiyerarşisine göre yazılmış taslaktır. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz. Kaynak metinde ad farklı geçiyorsa 'kim_en' / 'kime_en' (ör. 'Emperor') o satırın hangi parçalarda gösterileceğini belirler.",
+  "_hitap_aciklama": "Hitap tablosu knh-1, knh-8, knh-9, knh-11, knh-12 ve knh-15 çevirileri İngilizce metinle karşılaştırılarak gözden geçirildikten sonra düzeltildi; öteki satırlar serinin bilinen hiyerarşisine göre yazılmış taslaktır. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz. Kaynak metinde ad farklı geçiyorsa 'kim_en' / 'kime_en' (ör. 'Emperor') o satırın hangi parçalarda gösterileceğini belirler.",
   "hitap": [
     {
       "kim": "Maomao",
@@ -376,6 +559,11 @@
     },
     {
       "kim": "Jinshi",
+      "kime": "Basen",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Gaoshun",
       "kime": "Basen",
       "bicim": "sen"
     },
@@ -512,6 +700,28 @@
       "not": "ablası"
     },
     {
+      "kim": "Maamei",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Jinshi Efendi"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Maamei",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maamei",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Baryou",
+      "kime": "Maamei",
+      "bicim": "sen",
+      "not": "abla"
+    },
+    {
       "kim": "Maomao",
       "kime": "Lihaku",
       "bicim": "siz",
@@ -522,6 +732,11 @@
       "kime": "Maomao",
       "bicim": "sen",
       "not": "küçük hanım"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Lihaku",
+      "bicim": "sen"
     },
     {
       "kim": "şarlatan doktor",
@@ -878,6 +1093,11 @@
       "not": "Küçük Efendi"
     },
     {
+      "kim": "Suiren",
+      "kime": "Maamei",
+      "bicim": "siz"
+    },
+    {
       "kim": "Gaoshun",
       "kime": "Maomao",
       "bicim": "siz"
@@ -893,6 +1113,322 @@
       "kime": "Lakan",
       "bicim": "siz",
       "not": "Lakan Efendi"
+    },
+    {
+      "kim": "Loulan",
+      "kime": "Shenmei",
+      "bicim": "siz",
+      "not": "anneciğim"
+    },
+    {
+      "kim": "Shenmei",
+      "kime": "Loulan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Loulan",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "not": "Jinshi Efendi"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Loulan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Loulan",
+      "kime": "Suirei",
+      "bicim": "sen",
+      "not": "ablacığım (Suirei büyük kardeş)"
+    },
+    {
+      "kim": "Lakan",
+      "kime": "Luomen",
+      "bicim": "siz",
+      "not": "amcacığım"
+    },
+    {
+      "kim": "Luomen",
+      "kime": "Lakan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Lakan",
+      "kime": "Lahan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Lahan",
+      "kime": "Jinshi",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Lahan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Gyokuyou",
+      "kime": "Jinshi",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Gyokuyou",
+      "bicim": "siz",
+      "not": "hanımefendi (küçük harf)"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Shisui",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Shisui",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Koku-u",
+      "kime": "Haku-u",
+      "bicim": "sen",
+      "not": "abla"
+    },
+    {
+      "kim": "Haku-u",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Basen",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Rikuson",
+      "bicim": "siz",
+      "not": "Rikuson Efendi"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Lishu",
+      "bicim": "siz",
+      "not": "hanımım"
+    },
+    {
+      "kim": "Basen",
+      "kime": "Lishu",
+      "bicim": "siz",
+      "not": "hanımefendi"
+    },
+    {
+      "kim": "Uryuu",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Sahibe",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "madam"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Sahibe",
+      "bicim": "sen",
+      "kime_en": "madam"
+    },
+    {
+      "kim": "Chou-u",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "not": "Çilli"
+    },
+    {
+      "kim": "Chou-u",
+      "kime": "Jinshi",
+      "bicim": "sen",
+      "not": "amca"
+    },
+    {
+      "kim": "Chou-u",
+      "kime": "Kokuyou",
+      "bicim": "sen",
+      "not": "amca"
+    },
+    {
+      "kim": "Kokuyou",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Kokuyou",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Dede",
+      "bicim": "sen",
+      "kime_en": "Gramps",
+      "not": "knh-6 13. bölümdeki dağ hekimi"
+    },
+    {
+      "kim": "muhtar",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "kim_en": "village chief"
+    },
+    {
+      "kim": "Kanan",
+      "kime": "Lishu",
+      "bicim": "siz",
+      "not": "Lishu Hanım"
+    },
+    {
+      "kim": "Yaşlı Hekim",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "Elderly Physician",
+      "not": "küçük hanım"
+    },
+    {
+      "kim": "Yaşlı Hekim",
+      "kime": "Luomen",
+      "bicim": "sen",
+      "kim_en": "Elderly Physician",
+      "not": "Xiaomen"
+    },
+    {
+      "kim": "En'en",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "not": "knh-7 11. bölümden (kurabiye olayı) önce 'siz'"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "En'en",
+      "bicim": "sen",
+      "not": "knh-7 16. bölümden önce 'siz'"
+    },
+    {
+      "kim": "Kokuyou",
+      "kime": "Sazen",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Sazen",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Aylin",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Aylin",
+      "bicim": "siz",
+      "not": "Aylin Hanım"
+    },
+    {
+      "kim": "rahibe",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "kim_en": "shrine maiden"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "rahibe",
+      "bicim": "siz",
+      "kime_en": "shrine maiden",
+      "not": "muhterem rahibe"
+    },
+    {
+      "kim": "kâhin",
+      "kime": "rahibe",
+      "bicim": "siz",
+      "kim_en": "oracle",
+      "kime_en": "shrine maiden",
+      "not": "muhterem rahibe"
+    },
+    {
+      "kim": "rahibe",
+      "kime": "kâhin",
+      "bicim": "sen",
+      "kim_en": "shrine maiden",
+      "kime_en": "oracle"
+    },
+    {
+      "kim": "kâhin",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "kim_en": "oracle",
+      "not": "öfkeye kapıldığı anlarda 'sen'"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "rahibe",
+      "bicim": "siz",
+      "kime_en": "shrine maiden"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Suiren",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Yinghua",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Go Bilgesi",
+      "kime": "Jinshi",
+      "bicim": "siz",
+      "kim_en": "Go Sage"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Go Bilgesi",
+      "bicim": "siz",
+      "kime_en": "Go Sage"
+    },
+    {
+      "kim": "Taomei",
+      "kime": "Chue",
+      "bicim": "sen",
+      "not": "gelinine"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Taomei",
+      "bicim": "siz",
+      "not": "kayınvalidem"
+    },
+    {
+      "kim": "Taomei",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Taomei",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Lahan",
+      "kime": "Luomen",
+      "bicim": "siz",
+      "not": "Büyük Amca"
+    },
+    {
+      "kim": "Luomen",
+      "kime": "Lahan",
+      "bicim": "sen"
     }
   ]
 }
