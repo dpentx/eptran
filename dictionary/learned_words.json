@@ -3798,6 +3798,7 @@
   "gencisin": false,
   "gendarme": true,
   "genel": false,
+  "genelev": false,
   "geneli": false,
   "genellikle": false,
   "general": true,
