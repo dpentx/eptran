@@ -5,7 +5,7 @@
   "branch": "book/knh-13",
   "source_type": "epub",
   "total": 19,
-  "completed": 7,
+  "completed": 8,
   "current_chapter": "Chapter 7: Maamei and Her Inept Brothers",
   "started_at": "2026-12-29T02:51:46.001430+00:00",
   "queue_mode": true,
@@ -145,6 +145,6 @@
   },
   "source_name": "knh-13",
   "intake": "gemini",
-  "updated_at": "2026-12-29T07:04:17.491204+00:00",
+  "updated_at": "2026-12-29T07:04:23.249470+00:00",
   "library_series": "kusuriya"
 }
