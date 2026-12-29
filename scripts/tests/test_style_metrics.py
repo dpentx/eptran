@@ -3,6 +3,7 @@
 Ayar Aralık 2026'da elle düzeltilmiş ciltlerle hattın ham çıktısı karşılaştırılarak yapıldı (modülün
 belgesine bakın). Buradaki cümleler o metinlerden değil, sınama için yazılmış örneklerdir.
 """
+import json
 import os
 import sys
 import tempfile
@@ -14,7 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import consistency_report as cr  # noqa: E402
 import style_report  # noqa: E402
 import translate  # noqa: E402
-from lib import groq_client as gc  # noqa: E402
+from lib import fewshot, groq_client as gc  # noqa: E402
 from lib import style_metrics as sm  # noqa: E402
 
 FILLER = "Kadın pencereden bahçeye baktı ve uzun süre öylece bekledi. "   # 10 kelime
@@ -129,19 +130,46 @@ class ConsistencyReportTest(unittest.TestCase):
 
 
 class TranslatePromptTest(unittest.TestCase):
-    def test_istemde_kalip_kurali_var(self):
+    ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+
+    def setUp(self):
+        self._cwd = os.getcwd()
+        os.chdir(self.ROOT)      # fewshot.json göreli okunuyor
+
+    def tearDown(self):
+        os.chdir(self._cwd)
+
+    def prompts(self):
         seen = []
 
         def fake_call(clients, key_index, system_msg, user_msg, **kw):
             seen.append(system_msg)
-            return "Çeviri."
+            return "TAMAM"
         with mock.patch.object(gc, "call", side_effect=fake_call):
             translate.translate_chapter({"title": "Ch", "text": "If he had come, it was said by her."},
                                         [], [0], "", "", 0, 1)
-        system = seen[0]
-        self.assertIn("9. İngilizce kalıpları kopyalama", system)
-        self.assertIn("\"tarafından\" yerine etken cümle", system)
-        self.assertNotIn("okunabilirlikten önemli değil", system)   # eski çelişkili 8. kural
+            translate.refine_translation("If he had come.", "Gelseydi.", [], [0], "Ch")
+        return seen
+
+    def test_ornekler_yalnizca_ceviri_isteminde(self):
+        ornek = [("The lamp went out.", "Lamba söndü.")]
+        with mock.patch.object(fewshot, "pick_examples", return_value=ornek):
+            ceviri, gozden = self.prompts()
+        self.assertIn("Lamba söndü.", ceviri)
+        self.assertNotIn("Lamba söndü.", gozden, "gözden geçirme üslup aramaz, örnek orada boşuna kota yer")
+        # Ölçümde işe yaramayan 9. kural (knh-04 ham: 3,92; kuralsız knh-3: 4,00) geri gelmesin.
+        self.assertNotIn("9. İngilizce kalıpları kopyalama", ceviri)
+        self.assertNotIn("okunabilirlikten önemli değil", ceviri)      # eski çelişkili 8. kural
+
+    def test_altin_set(self):
+        with open(os.path.join("eval", "gold", "ozgun-sahneler.jsonl"), encoding="utf-8") as f:
+            gold = [json.loads(line) for line in f if line.strip()]
+        self.assertGreaterEqual(len(gold), 10)
+        for item in gold:
+            self.assertEqual(sum(sm.count(item["reference"])[1].values()), 0, item["id"])
+            self.assertEqual(item["source"].count("\n\n"), item["reference"].count("\n\n"), item["id"])
+        for source, _ in fewshot.pick_examples():
+            self.assertFalse(any(source in g["source"] for g in gold), "örnek altın sette olmamalı")
 
 
 if __name__ == "__main__":

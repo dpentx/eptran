@@ -46,6 +46,7 @@ Kurallar:
 - Ünlem, ses yansıması, sıradan sözcük, cümle başı zarf gibi özel isim olmayanları DÖNDÜRME.
 - Hiçbiri özel isim değilse: {"characters": {}, "terms": {}}"""
 
+SUMMARY_OUT = 400  # 1-2 cümle; sığmazsa gc.call payı kendisi büyütür
 _SUMMARY_SYSTEM = (
     "Sana verilen Türkçe çeviri metninin 1-2 cümlelik özetini yaz. "
     "Önemli olayları ve karakterleri belirt. "
@@ -150,9 +151,14 @@ def _merge_new_entries(memory: dict, raw: str):
     return memory, added
 
 
-def learn_new_names(memory: dict, source_text: str, clients: list, key_index: list):
+def learn_new_names(memory: dict, source_text: str, clients: list, key_index: list,
+                    source_title: str = None):
     """Bölümün kaynak metnindeki, sözlükte olmayan özel ad/terimleri hafızaya ekler (çeviriden
     ÖNCE). Döner: (hafıza, eklenen anahtarlar).
+
+    source_title verilirse ve bölüm telif sayfası, çevirmen notları gibi öykü dışı bir sayfaysa
+    (chapter_titles.learns_names) tarama yapılmaz, istek de atılmaz: oradaki adlar hafızayı kirletip
+    sonraki ciltlere taşınıyordu.
 
     Adaylar LLM'siz bulunur (ner.candidate_names); aday yoksa istek atılmaz, varsa modele
     yalnızca adaylar ve geçtikleri birer cümle gider. Eskiden bölüm başında NER (16 bin
@@ -160,13 +166,18 @@ def learn_new_names(memory: dict, source_text: str, clients: list, key_index: li
     karakter, ~3 bin token) olmak üzere iki çağrı vardı; ikincisi çeviriden SONRA çalıştığı için
     bölümün kendisi yeni adların kaydedilen karşılığını göremiyordu. Birleştirme setdefault'la:
     var olan kayıt asla değişmez (knh-11'de "Vice Minister Lu" üç bölümde üç karşılığa dönüşmüştü)."""
+    if source_title is not None:
+        from .chapter_titles import learns_names
+        if not learns_names(source_title):
+            print("  Öykü dışı sayfa (telif, notlar vb.) — yeni ad taraması atlandı.")
+            return memory, set()
     candidates = ner.candidate_names(source_text, memory)
     if not candidates:
         print("  Sözlükte olmayan ad adayı yok — istek atılmadı.")
         return memory, set()
     lines = "\n".join(f"- {word}: «{sentence}»" for word, sentence in candidates.items())
     print(f"  Sözlükte olmayan {len(candidates)} aday: {', '.join(list(candidates)[:12])}")
-    raw = gc.call(clients, key_index, _LEARN_SYSTEM, lines, temperature=0.1, max_out=1024)
+    raw = gc.call(clients, key_index, _LEARN_SYSTEM, lines, temperature=0.1, max_out=gc.SMALL_OUT)
     time.sleep(1)
     if not raw:
         print("  Yeni ad yanıtı alınamadı, hafıza olduğu gibi.")
@@ -196,7 +207,7 @@ def add_summary(memory: dict, chapter_title: str, translated_text: str,
         return memory
 
     summary = gc.call(clients, key_index, _SUMMARY_SYSTEM, cleaned_sample, temperature=0.1,
-                      max_out=1024)
+                      max_out=SUMMARY_OUT)
     time.sleep(1)
     if not summary:
         print(f"  Özet alınamadı (model boş yanıt döndürdü): {chapter_title[:60]}")
@@ -294,19 +305,33 @@ def relevant_entries(entries: dict, source_text: str | None) -> dict:
     return {k: v for k, v in entries.items() if isinstance(k, str) and _key_in(source_cf, k)}
 
 
+def _row_in(text: str, row: dict) -> bool:
+    """Hitap satırının iki tarafı da metinde geçiyor mu (Türkçe ad ya da kim_en/kime_en)."""
+    return ((_mentions(text, row["kim"]) or _mentions(text, row.get("kim_en", "")))
+            and (_mentions(text, row["kime"]) or _mentions(text, row.get("kime_en", ""))))
+
+
 def hitap_lines(memory: dict, source_text: str | None = None) -> list:
     """Hitap tablosundan bu metne ilişkin satırlar. source_text verilirse yalnızca İKİ tarafı da
-    metinde geçen çiftler (Groq'un TPM bütçesi dar; ilgisiz çiftler bağlamı şişirmesin)."""
+    metinde geçen çiftler (Groq'un TPM bütçesi dar; ilgisiz çiftler bağlamı şişirmesin).
+
+    NOT (Aralık 2026): Tavan (MAX_HITAP_LINES) eskiden dosya sırasıyla doluyordu: tablonun başındaki
+    Maomao/Jinshi satırları, iki adın parçanın farklı yerlerinde geçmesiyle bile yer kapıyor,
+    gerçekten konuşan çiftin satırı sona kalıp düşüyordu. knh-5…8'in 356 parçasında aynı paragrafta
+    birlikte geçen çiftlerin 463'ü (%18) bu yüzden düşüyordu; knh-8'in en sık hatası da hitaptı.
+    Tavan aşılınca artık iki adın AYNI paragrafta geçtiği paragraf sayısı büyük olan satırlar
+    seçiliyor (eşitlikte dosya sırası); düşen 463 → 213. Seçilenler dosya sırasıyla yazılır."""
+    rows = [(i, row) for i, row in enumerate(memory.get("hitap") or [])
+            if source_text is None or _row_in(source_text, row)]
+    if source_text is not None and len(rows) > MAX_HITAP_LINES:
+        paras = [p for p in source_text.split("\n\n") if p.strip()]
+        score = {i: sum(1 for p in paras if _row_in(p, row)) for i, row in rows}
+        keep = {i for i, _ in sorted(rows, key=lambda ir: (-score[ir[0]], ir[0]))[:MAX_HITAP_LINES]}
+        rows = [(i, row) for i, row in rows if i in keep]
     lines = []
-    for row in memory.get("hitap") or []:
-        if source_text is not None and not (
-                (_mentions(source_text, row["kim"]) or _mentions(source_text, row.get("kim_en", "")))
-                and (_mentions(source_text, row["kime"]) or _mentions(source_text, row.get("kime_en", "")))):
-            continue
+    for _, row in rows[:MAX_HITAP_LINES]:
         note = f" ({row['not']})" if row.get("not") else ""
         lines.append(f"{row['kim']} → {row['kime']}: {row['bicim']}{note}")
-        if len(lines) >= MAX_HITAP_LINES:
-            break
     return lines
 
 
