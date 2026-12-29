@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 21,
-  "current_chapter": "Chapter 20: The Still-Hidden Treasure (Part Two)",
+  "current_chapter": "Chapter 21: The Road Home",
   "started_at": "2026-12-29T11:12:19.603016+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -145,10 +145,6 @@
   },
   "source_name": "knh-14",
   "intake": "gemini",
-  "updated_at": "2026-12-29T23:09:28.871888+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 21,
-    "baslik": "Chapter 20: The Still-Hidden Treasure (Part Two)"
-  }
+  "updated_at": "2026-12-29T23:26:48.050843+00:00",
+  "library_series": "kusuriya"
 }
