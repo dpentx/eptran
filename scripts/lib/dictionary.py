@@ -33,6 +33,25 @@ _learned_cache = None
 _SHARED_TR_EN_WORDS = {
     "general",   # askeri rütbe; Shogi/satranç taşı adı olarak da kullanılıyor
     "beriberi",  # B1 vitamini eksikliği hastalığı — Türkçe tıpta da aynı ad
+    # Aralık 2026: knh-8'in kitap PR'ını ("Kitap Bütünlük Kontrolü") bu dördü kırdı; dördü de
+    # Türkçe metinde doğru kullanılmış Türkçe sözcük (TDK: program, mazur görmek, stabilize
+    # etmek; kudzu bitki adı).
+    "program",
+    "mazur",
+    "stabilize",
+    "kudzu",
+    # Yayımlanan knh-02/1 ve knh-6/7 metninde aynı sebeple işaretlenenler (TDK: minder, albinos).
+    "minder",
+    "albinos",
+    # Büyük sözlük indirilebildiğinde knh-8'in ham ve düzeltilmiş metninde işaretlenenler
+    # (TDK: alibi, feodal, malum, steno, ender; ginseng ve mahjong Türkçede de bu adla anılır).
+    "alibi",
+    "feodal",
+    "malum",
+    "steno",
+    "ender",
+    "ginseng",
+    "mahjong",
 }
 
 
