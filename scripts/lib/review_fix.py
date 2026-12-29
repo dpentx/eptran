@@ -365,6 +365,17 @@ def _save_checkpoint(checkpoint_path: str, done_idx: int, result: list) -> None:
         json.dump({"done_idx": done_idx, "result": result}, f, ensure_ascii=False)
 
 
+# Modelin bu çalışmada bilerek yerinde bıraktığı, özel ad gibi durmayan kelimeler (bkz. fix_text).
+_LEFT_IN_PLACE = set()
+
+
+def _looks_like_name(word: str, text: str) -> bool:
+    """Kelime metinde cümle ortasında büyük harfle geçiyor mu (Jupiter, Charleston gibi özel ad)?"""
+    if not word[:1].isupper():
+        return False
+    return re.search(r"[a-zçğıöşü0-9,;] " + re.escape(word) + r"(?![a-zA-Zçğıöşü])", text) is not None
+
+
 def fix_text(text: str, clients: list, key_index: list, memory: dict,
              checkpoint_path: str = None, deadline: float = None, source_text: str = None) -> tuple:
     """
@@ -424,7 +435,8 @@ def fix_text(text: str, clients: list, key_index: list, memory: dict,
         else:
             cleaned = unicode_cleaner.clean(para, keep=keep_letters)
             eng_words = english_detector.find(cleaned)
-            truly_bad = [w for w in eng_words if w.lower() not in whitelist] if eng_words else []
+            truly_bad = [w for w in eng_words if w.lower() not in whitelist
+                         and w.lower() not in _LEFT_IN_PLACE] if eng_words else []
             # Paragrafta İngilizce kalıntı olmasa BİLE, zaten Türkçeye
             # çevrilmiş bir terimin farklı bir varyantı kullanılmış
             # olabilir (bkz. _term_consistency_issues) — bunu da ayrıca
@@ -488,7 +500,16 @@ def fix_text(text: str, clients: list, key_index: list, memory: dict,
                 fixed_lower = fixed.lower()
                 for w in truly_bad:
                     if w.lower() in fixed_lower and w.lower() not in term_eng_words:
-                        dictionary.mark_known(w, is_english=False)
+                        # Kalıcı "İngilizce değil" işareti yalnızca özel ad gibi duran kelimeye (cümle
+                        # ortasında büyük harfle: Jupiter, Charleston). Cümle başındaki büyük harf ad
+                        # kanıtı değil: model "Modest bir tuğla yapıydı"daki Modest'i düzeltmeyince
+                        # kelime sözlüğe False yazılmış, sonraki kitaplarda da hiç yakalanmamıştı
+                        # (knh-10). Öteki kelimeler yalnızca bu çalışmada yeniden gönderilmez (massa
+                        # gibi), kitap PR'ının denetimi onları yine gösterir.
+                        if _looks_like_name(w, fixed):
+                            dictionary.mark_known(w, is_english=False)
+                        else:
+                            _LEFT_IN_PLACE.add(w.lower())
 
         # Periyodik flush + commit — rate limit beklerken kesinti olsa
         # bile bu ana kadar öğrenilen kelimeler git'e işlenmiş olur.
