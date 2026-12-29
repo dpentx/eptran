@@ -5,7 +5,7 @@
   "branch": "book/knh-14",
   "source_type": "epub",
   "total": 25,
-  "completed": 1,
+  "completed": 2,
   "current_chapter": "Chapter 1: The Meeting of the Named (Part One)",
   "started_at": "2026-12-29T11:12:19.603016+00:00",
   "queue_mode": true,
@@ -145,6 +145,6 @@
   },
   "source_name": "knh-14",
   "intake": "gemini",
-  "updated_at": "2026-12-29T12:06:33.392302+00:00",
+  "updated_at": "2026-12-29T12:06:41.035933+00:00",
   "library_series": "kusuriya"
 }
