@@ -5,7 +5,7 @@
   "branch": "book/knh-13",
   "source_type": "epub",
   "total": 19,
-  "completed": 13,
+  "completed": 14,
   "current_chapter": "Chapter 13: Yao and the Return of Lahan’s Brother",
   "started_at": "2026-12-29T02:51:46.001430+00:00",
   "queue_mode": true,
@@ -145,6 +145,10 @@
   },
   "source_name": "knh-13",
   "intake": "gemini",
-  "updated_at": "2026-12-29T09:12:54.786709+00:00",
-  "library_series": "kusuriya"
+  "updated_at": "2026-12-29T09:13:50.669946+00:00",
+  "library_series": "kusuriya",
+  "ozeti_eksik": {
+    "no": 14,
+    "baslik": "Chapter 13: Yao and the Return of Lahan’s Brother"
+  }
 }
