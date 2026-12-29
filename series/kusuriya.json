@@ -118,7 +118,12 @@
     "Yao": "Yao",
     "Jazgul": "Jazgul",
     "Sazen": "Sazen",
-    "Ayla": "Ayla"
+    "Ayla": "Ayla",
+    "Tousle-glasses": "Dağınık Gözlüklü",
+    "Frizzy-Glasses": "Dağınık Gözlüklü",
+    "Potato Guy": "Patatesçi",
+    "Nightingale King": "Bülbül Kral",
+    "La-something-or-other": "La-bilmem-ne"
   },
   "terms": {
     "Red Plum Village": "Kızıl Erik Köyü",
@@ -172,8 +177,8 @@
     "freak strategist": "tuhaf stratejist",
     "Grand Commandant Kan": "Büyük Komutan Kan",
     "Moon Prince": "Ay Prensi",
-    "Windreaders": "Rüzgar Okuyucuları",
-    "Windreader tribe": "Rüzgar Okuyucusu kabilesi",
+    "Windreaders": "Rüzgâr Okuyucuları",
+    "Windreader tribe": "Rüzgâr Okuyucusu kabilesi",
     "Yi clan": "Yi klanı",
     "You clan": "You klanı",
     "Board of Rites": "Törenler Bakanlığı",
@@ -231,7 +236,7 @@
     "smallpox scars": "çiçek izleri",
     "autopsy": "otopsi",
     "autopsies": "otopsi",
-    "dissection": "kadavra incelemesi",
+    "dissection": "diseksiyon",
     "hen-pecked": "kılıbık",
     "resurrection drug": "diriltme ilacı",
     "medicine storage room": "ilaç deposu",
@@ -462,7 +467,24 @@
     "bear gall": "ayı safra kesesi",
     "meat bun": "etli çörek",
     "milady": "hanımım (nedime/hizmetkâr hanımına; imparatoriçeye Majesteleri; Jinshi → Gyokuyou: hanımefendi)",
-    "poria": "poria"
+    "poria": "poria",
+    "Windreader": "Rüzgâr Okuyucusu",
+    "Niangniang": "Niang-niang",
+    "headman": "muhtar",
+    "village headman": "köy muhtarı",
+    "serf": "toprak kölesi",
+    "serfs": "toprak köleleri",
+    "former serf": "eski toprak kölesi",
+    "central region": "merkez bölge",
+    "farming village": "tarım köyü",
+    "farming villages": "tarım köyleri",
+    "pesticide": "böcek ilacı",
+    "plague of insects": "böcek afeti",
+    "insect plague": "böcek afeti",
+    "aloeswood": "ödağacı",
+    "ergot": "çavdarmahmuzu",
+    "prophet": "kâhin",
+    "flying head": "uçan kafa"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -515,7 +537,9 @@
     "Kaynakta <...> ile işaretlenen yabancı dildeki konuşmalar (Shaoh dili vb.) Türkçede düz tırnakla (“…”) yazılır; köşeli ayraç kullanılmaz, hangi dil olduğu anlatıda söylenir ('Shaoh dilinde', 'Li dilinde'). Maomao'nun bozuk Shaoh dili kırık cümlelerle verilir.",
     "En'en, knh-7'de 11. bölüme (kurabiye olayı) kadar Maomao'ya 'siz' der; ondan sonra 'sen' der. Maomao da 16. bölümden itibaren En'en'e 'sen' der. Yao, En'en'in yanında 'Yao Hanım' ya da 'hanımım' diye anılır.",
     "Shaoh bir ülkedir; 'Shaohnese' sıfat olarak 'Shaoh' diye çevrilir: 'Shaohnese shrine maiden' = 'Shaoh rahibesi', 'Shaohnese delegation' = 'Shaoh heyeti'. Yalnızca dil kastediliyorsa 'Shaoh dili' (ASLA 'Shaoh dili konuşan rahibe').",
-    "Chue adına ekler ince ve düz ünlüyle gelir: Chue’nin, Chue’yi, Chue’ye, Chue’ydi ('Chue’nün', 'Chue’yu' yazılmaz)."
+    "Chue adına ekler ince ve düz ünlüyle gelir: Chue’nin, Chue’yi, Chue’ye, Chue’ydi ('Chue’nün', 'Chue’yu' yazılmaz).",
+    "'Windreader(s)' = 'Rüzgâr Okuyucusu / Rüzgâr Okuyucuları' (şapkalı â); ek kesme işaretsiz gelir: 'Rüzgâr Okuyucularının', 'Rüzgâr Okuyucusunu' ('Okuyucuları’nın' yazılmaz). 'the Windreader tribe' her yerde 'Rüzgâr Okuyucusu kabilesi'.",
+    "knh-10'da I-sei'yi vuran böcekler için: 'grasshopper' = 'göçmen çekirge' (ilk geçişte ve vurgu gerektiğinde; aynı paragrafta yinelenince 'çekirge' yeter), 'locust' = 'çekirge', 'plague of insects' = 'böcek afeti', 'pesticide' = 'böcek ilacı' ('pestisit' değil), 'farming village' = 'tarım köyü' ('çiftlik köyü' değil)."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -1429,6 +1453,88 @@
       "kim": "Luomen",
       "kime": "Lahan",
       "bicim": "sen"
+    },
+    {
+      "kim": "Basen",
+      "kime": "Lahan'ın Kardeşi",
+      "bicim": "siz",
+      "kime_en": "Lahan's Brother"
+    },
+    {
+      "kim": "Lahan'ın Kardeşi",
+      "kime": "Basen",
+      "bicim": "siz",
+      "kim_en": "Lahan's Brother"
+    },
+    {
+      "kim": "Lishu",
+      "kime": "Basen",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Lahan'ın Kardeşi",
+      "bicim": "siz",
+      "kime_en": "Lahan's Brother"
+    },
+    {
+      "kim": "Lahan'ın Kardeşi",
+      "kime": "Chue",
+      "bicim": "siz",
+      "kim_en": "Lahan's Brother"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Basen",
+      "bicim": "sen",
+      "not": "kaynım"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Kulumu",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Taomei",
+      "kime": "Kulumu",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Gyokuyou",
+      "kime": "Yaqin",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Yaqin",
+      "kime": "Gyokuyou",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Gyokuyou",
+      "kime": "Haku-u",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Haku-u",
+      "kime": "Gyokuyou",
+      "bicim": "siz",
+      "not": "Hanımefendi"
+    },
+    {
+      "kim": "Nianzhen",
+      "kime": "Maomao",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Nianzhen",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Lahan'ın Kardeşi",
+      "kime": "Nianzhen",
+      "bicim": "siz",
+      "kim_en": "Lahan's Brother"
     }
   ]
 }
