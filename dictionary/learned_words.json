@@ -7502,6 +7502,7 @@
   "okunabilirdi": false,
   "okunamaz": false,
   "okundu": false,
+  "okunmuyordu": false,
   "okunsun": false,
   "okunur": false,
   "okurdu": false,
