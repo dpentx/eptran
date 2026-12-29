@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 25,
   "completed": 4,
-  "current_chapter": "Chapter 3: The Shin Heirloom",
+  "current_chapter": "Chapter 4: The Rabbit and the Dragon",
   "started_at": "2026-12-29T11:12:19.603016+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -145,10 +145,6 @@
   },
   "source_name": "knh-14",
   "intake": "gemini",
-  "updated_at": "2026-12-29T13:21:31.288165+00:00",
-  "library_series": "kusuriya",
-  "ozeti_eksik": {
-    "no": 4,
-    "baslik": "Chapter 3: The Shin Heirloom"
-  }
+  "updated_at": "2026-12-29T13:40:08.941315+00:00",
+  "library_series": "kusuriya"
 }
