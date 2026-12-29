@@ -5,7 +5,7 @@
   "branch": "book/knh-10",
   "source_type": "epub",
   "total": 25,
-  "completed": 21,
+  "completed": 22,
   "current_chapter": "Chapter 20: Confirmation",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
@@ -616,6 +616,10 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-29T01:00:36.162364+00:00",
-  "library_series": "kusuriya"
+  "updated_at": "2026-12-29T01:02:18.491202+00:00",
+  "library_series": "kusuriya",
+  "ozeti_eksik": {
+    "no": 22,
+    "baslik": "Chapter 20: Confirmation"
+  }
 }
