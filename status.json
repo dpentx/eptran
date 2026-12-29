@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 19,
   "completed": 18,
-  "current_chapter": "Translator’s Notes – The Apothecary Diaries vol. 13",
+  "current_chapter": "Copyright",
   "started_at": "2026-12-29T02:51:46.001430+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -145,6 +145,6 @@
   },
   "source_name": "knh-13",
   "intake": "gemini",
-  "updated_at": "2026-12-29T10:43:22.452856+00:00",
+  "updated_at": "2026-12-29T10:44:03.333636+00:00",
   "library_series": "kusuriya"
 }
