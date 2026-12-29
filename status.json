@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 19,
   "completed": 4,
-  "current_chapter": "Chapter 3: Lahan and the Dangling Corpse (Part Two)",
+  "current_chapter": "Chapter 4: Lahan and the Dangling Corpse (Part Three)",
   "started_at": "2026-12-29T02:51:46.001430+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -145,6 +145,6 @@
   },
   "source_name": "knh-13",
   "intake": "gemini",
-  "updated_at": "2026-12-29T03:53:08.062891+00:00",
+  "updated_at": "2026-12-29T04:08:14.857273+00:00",
   "library_series": "kusuriya"
 }
