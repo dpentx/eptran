@@ -5,7 +5,7 @@
   "branch": "book/knh-10",
   "source_type": "epub",
   "total": 25,
-  "completed": 23,
+  "completed": 24,
   "current_chapter": "Editor’s Notes",
   "started_at": "2026-12-28T13:08:39.558145+00:00",
   "queue_mode": true,
@@ -616,6 +616,6 @@
   },
   "source_name": "knh-10",
   "intake": "gemini",
-  "updated_at": "2026-12-29T01:32:27.899001+00:00",
+  "updated_at": "2026-12-29T01:32:32.826066+00:00",
   "library_series": "kusuriya"
 }
