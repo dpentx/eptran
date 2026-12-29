@@ -5,7 +5,7 @@
   "branch": "book/knh-14",
   "source_type": "epub",
   "total": 25,
-  "completed": 4,
+  "completed": 5,
   "current_chapter": "Chapter 4: The Rabbit and the Dragon",
   "started_at": "2026-12-29T11:12:19.603016+00:00",
   "queue_mode": true,
@@ -145,6 +145,6 @@
   },
   "source_name": "knh-14",
   "intake": "gemini",
-  "updated_at": "2026-12-29T13:47:04.256786+00:00",
+  "updated_at": "2026-12-29T13:47:10.577626+00:00",
   "library_series": "kusuriya"
 }
