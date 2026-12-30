@@ -85,6 +85,15 @@ def _parse(fname: str, content: str) -> tuple:
         raw_title = first_line
         body_raw = body_lines[1].strip() if len(body_lines) > 1 else ""
 
+    # knh-9 (Aralık 2026): model başlığı gövdenin ilk satırında bir kez daha (kalın) yazmıştı:
+    # "Bölüm 16: Deniz Yolculuğu" ardından "**Bölüm 16: Deniz Yolculuğu**". Başlıkla aynı olan ilk
+    # satır gövdeden atılır; bir paragrafın başlıkla harfi harfine aynı olması meşru değildir.
+    while body_raw:
+        head, _, rest = body_raw.partition("\n")
+        if not (_normalize(head) and _normalize(head) == _normalize(raw_title)):
+            break
+        body_raw = rest.strip()
+
     raw_title = normalize_title(raw_title, src_header)
     return raw_title, body_raw
 

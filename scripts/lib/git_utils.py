@@ -3,12 +3,18 @@ Git işlemleri ve status.json yönetimi.
 """
 import json
 import os
+import re
 import subprocess
 import time
 from datetime import datetime, timezone, timedelta
 
 STATUS_FILE = "status.json"
 STALE_RUNNING_MINUTES = 30
+
+# Zincirin bir sonraki halkası bu çağrıya bağlı: GitHub'ın anlık hatası (5xx, ikincil istek sınırı) kitabı
+# saatlerce durdurmasın diye birkaç kez denenir. 404/422 kalıcıdır (iş akışı ya da girdi yanlış).
+_TRIGGER_WAITS = (5, 20, 60)
+_PERMANENT_ERROR = re.compile(r"HTTP (?:404|422)")
 
 
 def trigger_workflow(workflow_file: str, **inputs) -> None:
@@ -17,19 +23,25 @@ def trigger_workflow(workflow_file: str, **inputs) -> None:
     GH CLI, ortam değişkeni GH_TOKEN'ı otomatik kullanır (workflow yml'de
     App token'ı bu değişkene atanmış olmalı). **inputs verilirse her biri
     `-f anahtar=değer` olarak eklenir (örn. branch=book/pg2147).
-    Tetikleme başarısız olursa (örn. gh kurulu değil, ya da izin sorunu)
-    sessizce loglayıp devam ediyoruz — bu, bir sonraki güvenlik ağı
-    tetiklemesinde (translate.yml'in periyodik nudge'ı) telafi edilir,
-    script'i çökertmeye değmez.
+    Geçici hatada birkaç kez yeniden dener (_TRIGGER_WAITS). Yine olmazsa
+    (örn. gh kurulu değil, ya da izin sorunu) loglayıp devam eder — bu, bir
+    sonraki güvenlik ağı tetiklemesinde (translate.yml'in periyodik nudge'ı)
+    telafi edilir, script'i çökertmeye değmez.
     """
     cmd = ["gh", "workflow", "run", workflow_file]
     for key, value in inputs.items():
         cmd += ["-f", f"{key}={value}"]
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        print(f"  Uyarı: '{workflow_file}' tetiklenemedi: {result.stderr.strip()}")
-    else:
-        print(f"  '{workflow_file}' tetiklendi.")
+    for wait in (*_TRIGGER_WAITS, None):
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode == 0:
+            print(f"  '{workflow_file}' tetiklendi.")
+            return
+        error = result.stderr.strip()
+        if wait is None or _PERMANENT_ERROR.search(error):
+            print(f"  Uyarı: '{workflow_file}' tetiklenemedi: {error}")
+            return
+        print(f"  Uyarı: '{workflow_file}' tetiklenemedi ({error[:160]}); {wait} sn sonra yeniden deneniyor.")
+        time.sleep(wait)
 
 
 def current_branch() -> str:

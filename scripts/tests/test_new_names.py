@@ -97,10 +97,29 @@ class LearnNewNamesTest(_OfflineDictionary):
         self.assertIn("- Lo-en: «Meanwhile Lo-en waited by the gate.»", user_msg)
         self.assertNotIn("Frankly", user_msg)
         self.assertLess(len(user_msg), 600, "bölümün tamamı ya da sözlük gönderilmez")
-        self.assertEqual(kw.get("max_out"), 1024)
+        self.assertLess(kw.get("max_out"), 1000, "OTPM sınırının altında (bkz. groq_client.SMALL_OUT)")
         self.assertEqual(added, {"Lo-en", "Amber Hall"})
         self.assertEqual(out["characters"]["Maomao"], "Maomao")
         self.assertEqual(out["terms"]["Amber Hall"], "Kehribar Salonu")
+
+    def test_oyku_disi_sayfada_istek_atilmaz(self):
+        # knh-7: çevirmen notlarından "God" -> "Tanrı", "European" -> "Avrupalı" hafızaya girip
+        # hafiza.json'la sonraki cilde taşındı; telif sayfasından da çevirmen/editör adları.
+        self.fake('{"characters": {"Lo-en": "Lo-en"}, "terms": {}}')
+        for title in ("Bonus Translator’s Notes", "Copyright", "Editor’s Notes", "Acknowledgments"):
+            memory = {"characters": dict(MEMORY["characters"]), "terms": {}}
+            out, added = mem.learn_new_names(memory, TEXT, [], [0], source_title=title)
+            self.assertEqual((self.calls, added), ([], set()), title)
+            self.assertEqual(out["characters"], MEMORY["characters"])
+
+    def test_karakter_sayfasi_ve_hikaye_bolumu_taranir(self):
+        for title in ("Character Profiles", "Chapter 3: The Fog", "Prologue"):
+            self.calls = []
+            self.fake('{"characters": {"Lo-en": "Lo-en"}, "terms": {}}')
+            memory = {"characters": dict(MEMORY["characters"]), "terms": {}}
+            out, added = mem.learn_new_names(memory, TEXT, [], [0], source_title=title)
+            self.assertEqual(len(self.calls), 1, title)
+            self.assertEqual(added, {"Lo-en"}, title)
 
     def test_bozuk_ya_da_bos_yanit_hafizayi_bozmaz(self):
         for reply in ("JSON değil", None, '{"characters": ["liste"], "terms": {"x": 3}}'):

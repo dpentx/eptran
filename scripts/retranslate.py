@@ -136,10 +136,14 @@ class Translator:
             print(f"    Uyarı: gözden geçirme atlandı ({e}).")
         return out
 
-    def chapter(self, title: str, source: str, memory: dict) -> str:
-        """Çalışma biçiminde bölüm metni: '# <kaynak başlık>\\n\\n<çeviri>'."""
+    def chapter(self, title: str, source: str, memory: dict, known: dict = None) -> str:
+        """Çalışma biçiminde bölüm metni: '# <kaynak başlık>\\n\\n<çeviri>'.
+
+        known: çok parçalı bölümlerin yayımlanmış Türkçe başlıkları (chapter_titles.known_subtitles);
+        verilirse yeniden çevrilen parçanın başlığı öteki parçalarla aynı kalır."""
         from translate import _chunk
-        memory, entities = self._call(mem.learn_new_names, memory, source, self.clients, self.key_index)
+        memory, entities = self._call(mem.learn_new_names, memory, source, self.clients, self.key_index,
+                                      source_title=title)
         parts, prev_tail = [], ""
         chunks = _chunk(source)
         for i, piece in enumerate(chunks):
@@ -157,7 +161,8 @@ class Translator:
         try:
             from queue_worker import _translate_subtitle
             full, warn = chapter_titles.enforce_title_line(
-                title, full, translate_fn=lambda sub: _translate_subtitle(self.clients, self.key_index, sub))
+                title, full, translate_fn=lambda sub: _translate_subtitle(self.clients, self.key_index, sub),
+                known=known)
             if warn:
                 print(f"    Başlık: {warn}")
         except Exception as e:
@@ -177,6 +182,18 @@ class Translator:
         fixed, done = review_fix.fix_text(body, self.clients, self.key_index, memory,
                                           deadline=self.deadline)
         return f"{header}\n\n{fixed if done and fixed else body}\n"
+
+
+def _first_line(path: str) -> str:
+    """Yayımlanmış bölüm dosyasının ilk dolu satırı (Türkçe başlık); okunamazsa ""."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    return line.strip()
+    except OSError:
+        pass
+    return ""
 
 
 def _load_memory(book_dir: str, series_slug: str, status: dict | None = None) -> dict:
@@ -257,6 +274,10 @@ def main(argv=None) -> int:
             print(f"HATA: kaynakta {len(source_chapters)}, library'de {len(lib_files)} bölüm var; "
                   "eşleme güvenilmez, durduruldu.")
             return 1
+        # "(Part N)" bölümlerinin yayımlanmış Türkçe başlıkları: yeniden çevrilen parça aynı adı alır.
+        known = chapter_titles.known_subtitles(
+            (ch["title"], _first_line(os.path.join(book_dir, name)))
+            for ch, name in zip(source_chapters, lib_files))
 
         if args.chapters.startswith("oneriler:"):
             from lib.suggestions import WebClient
@@ -294,7 +315,7 @@ def main(argv=None) -> int:
             ch = source_chapters[no - 1]
             print(f"[{no:03d}] {ch['title']}")
             try:
-                working = tr.chapter(ch["title"], ch["text"], memory)
+                working = tr.chapter(ch["title"], ch["text"], memory, known=known)
                 working = tr.review(working, memory)
             except TimeoutError as e:
                 print(f"  {e}; kalan bölümler sonraki çalıştırmaya.")
