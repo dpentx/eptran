@@ -5,7 +5,7 @@
   "branch": "book/knh-16",
   "source_type": "epub",
   "total": 29,
-  "completed": 25,
+  "completed": 26,
   "current_chapter": "Chapter 24: Penghou",
   "started_at": "2026-12-30T01:02:02.633642+00:00",
   "queue_mode": true,
@@ -192,6 +192,6 @@
   },
   "source_name": "knh-16",
   "intake": "gemini",
-  "updated_at": "2026-12-30T12:13:48.538673+00:00",
+  "updated_at": "2026-12-30T12:13:54.695464+00:00",
   "library_series": "kusuriya"
 }
