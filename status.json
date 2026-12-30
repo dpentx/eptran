@@ -5,7 +5,7 @@
   "branch": "book/knh-16",
   "source_type": "epub",
   "total": 29,
-  "completed": 16,
+  "completed": 17,
   "current_chapter": "Chapter 15: Letters",
   "started_at": "2026-12-30T01:02:02.633642+00:00",
   "queue_mode": true,
@@ -192,6 +192,10 @@
   },
   "source_name": "knh-16",
   "intake": "gemini",
-  "updated_at": "2026-12-30T07:43:26.324436+00:00",
-  "library_series": "kusuriya"
+  "updated_at": "2026-12-30T07:44:17.006727+00:00",
+  "library_series": "kusuriya",
+  "ozeti_eksik": {
+    "no": 17,
+    "baslik": "Chapter 15: Letters"
+  }
 }
