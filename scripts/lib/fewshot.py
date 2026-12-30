@@ -24,15 +24,28 @@ MAX_EXAMPLES = 3
 MAX_CHARS = 1200
 
 
+def main_file(name: str) -> str:
+    """Kök dizindeki veri dosyasının yolu. Kitap dalında çalışan iş akışları scripts/ ve series/ gibi bunu
+    da main'den alır (EPTRAN_SERIES_DIR'in yanına): kitap başladıktan sonra eklenen örnek ve tuzaklar da
+    işler. O kopya yoksa çalışma dizinindeki dosya kullanılır."""
+    series_dir = os.environ.get("EPTRAN_SERIES_DIR")
+    if series_dir:
+        path = os.path.join(os.path.dirname(os.path.abspath(series_dir)), name)
+        if os.path.exists(path):
+            return path
+    return name
+
+
 def _enabled() -> bool:
     return os.environ.get("EPTRAN_FEWSHOT", "1") != "0"
 
 
 def _load_entries() -> list:
-    if not os.path.exists(FEWSHOT_FILE):
+    path = main_file(FEWSHOT_FILE)
+    if not os.path.exists(path):
         return []
     try:
-        with open(FEWSHOT_FILE, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except (json.JSONDecodeError, OSError):
         return []

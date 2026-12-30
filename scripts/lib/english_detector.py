@@ -72,7 +72,20 @@ _TR_SUFFIX_RE = re.compile(
     r')$'
 )
 
-_WORD_RE = re.compile(r'\b[a-zA-Z]{5,}\b')
+# Kesme işaretinden hemen sonra gelen parça Türkçe ektir (Hokuaren’dense, Gyoku-ou’nunkiler); İngilizce
+# kelime sayılmaz. Açılış tırnağı ‘ ayrı karakter, ona bitişik kelime yine taranır.
+_WORD_RE = re.compile(r"(?<![’'])\b[a-zA-Z]{5,}\b")
+
+# "-ly" ile biten Latin harfli kelime Türkçede yok (Türkçe kelime "-ly" ile bitmez); sözlükte olmasa bile
+# İngilizce kalıntıdır. knh-10'un ham çevirisinde üç kez "Aparently" (yanlış yazılmış "Apparently") vardı;
+# yanlış yazıldığı için sözlükte bulunmuyor, hiçbir denetimden geçmiyordu. Yayımlanan ~5,9 MB'lık metinde
+# bu biçimde tek kelime yok (yanlış alarm 0). Özel adlar (Emily, Italy) bayrağı çağıranın hafıza
+# whitelist'inde elenir.
+_LY_RE = re.compile(r'^[a-zA-Z]{4,}ly$')
+
+# Tırnaklı bir Türkçe ifadeden hemen sonra parantez içinde verilen İngilizce özgün sözcük: bilerek
+# bırakılmış açıklamadır (knh-10 Editörün Notları: “yarıda kesmek” (interrupted)). Kalıntı sayılmaz.
+_GLOSS_RE = re.compile(r'([”"])\s*\([A-Za-z][A-Za-z \-\'’]*\)')
 
 
 def _passes_heuristic(word_lower: str) -> bool:
@@ -90,7 +103,7 @@ def find(paragraph: str) -> list:
     Heuristic + sözlük kombinasyonu kullanılır — ikisi de onaylamazsa
     kelime sonuca dahil edilmez (yanlış pozitifi azaltır).
     """
-    candidates = _WORD_RE.findall(paragraph)
+    candidates = _WORD_RE.findall(_GLOSS_RE.sub(r'\1', paragraph))
     result = []
     for w in candidates:
         wl = w.lower()
@@ -99,8 +112,8 @@ def find(paragraph: str) -> list:
         if not _passes_heuristic(wl):
             continue
 
-        # Katman 2: sözlük doğrulaması
-        if dictionary.is_english_word(wl):
+        # Katman 2: sözlük doğrulaması (ya da sözlüğe girmeyen "-ly" biçimi, yukarıdaki nota bakın)
+        if dictionary.is_english_word(wl) or _LY_RE.match(w):
             result.append(w)
 
     return result

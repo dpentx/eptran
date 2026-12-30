@@ -18,6 +18,8 @@ Metrikler (hepsi referansa göre; küçük sette GÜRÜLTÜLÜ — >=30 çift id
   chrF        : karakter n-gram benzerliği, 0-100, yüksek iyi (sacrebleu)
   repeat_gap  : çeviride yakın mesafeli kelime tekrar oranı MİNUS referansınki.
                 0'a yakın iyi, pozitif = referanstan daha tekrarcı ("var" tekrarı sorunu)
+  kalip       : İngilizceden birebir geçen kalıplar, 1000 kelimede (scripts/lib/style_metrics.py:
+                "eğer", "-e sahip ol-", "tarafından", "… bir şekilde", "görünüşe göre"; düşük iyi)
   en_residue  : çevrilmemiş İngilizce kalıntı kelime oranı (düşük iyi)
   len_ratio   : çeviri uzunluğu / referans uzunluğu (1.0 civarı iyi; çok düşük
                 = içerik atlama şüphesi)
@@ -36,6 +38,7 @@ import statistics
 import subprocess
 import sys
 import time
+from collections import Counter
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -120,6 +123,17 @@ def chrf_scores(hyps: list, refs: list):
     return corpus, per_item
 
 
+def calques(texts: list):
+    """(1000 kelimede kalıp sayısı, {tür: adet}) — bütün metinler birlikte."""
+    from lib import style_metrics as sm
+    words, found = 0, Counter()
+    for text in texts:
+        w, c = sm.count(text)
+        words += w
+        found.update(c)
+    return round(sm.density(words, found), 2), {k: found[k] for k in sm.KINDS}
+
+
 def _mean(values: list):
     values = [v for v in values if v is not None]
     return round(statistics.mean(values), 4) if values else None
@@ -146,13 +160,15 @@ def _git_sha() -> str:
         return "?"
 
 
-def make_translator():
-    """Hattın kendi translate_chapter'ını saran fonksiyon döner."""
+def make_translator(max_wait: int = 0):
+    """Hattın kendi translate_chapter'ını saran fonksiyon döner. max_wait: anahtarlar kilitliyken toplam
+    en çok bu kadar saniye beklenir."""
     import translate
     from lib import groq_client as gc, ner
 
     clients = gc.get_clients()
     key_index = [0]
+    waited = [0]
 
     def run(item: dict):
         protected = item.get("protected") or []
@@ -161,7 +177,18 @@ def make_translator():
             "title": item.get("origin") or "Değerlendirme",
             "text": item["source"],
         }
-        return translate.translate_chapter(chapter, clients, key_index, "", protected_str, 0, 1)
+        while True:
+            try:
+                return translate.translate_chapter(chapter, clients, key_index, "", protected_str, 0, 1)
+            except gc.AllKeysLockedError as e:
+                # Çeviri kuyruğu günlük payı bitirmiş olabilir: pay saat saat boşalır, toplam max_wait'e
+                # kadar beklenir. Yoksa kalan bütün çiftler saniyeler içinde "başarısız" yazılıyordu.
+                wait = int(e.wait_seconds or 60) + 5
+                if waited[0] + wait > max_wait:
+                    raise
+                waited[0] += wait
+                print(f"  Tüm keyler kilitli, {wait}s bekleniyor (toplam {waited[0]}/{max_wait}s).", flush=True)
+                time.sleep(wait)
 
     return run
 
@@ -177,10 +204,13 @@ def summarize(results: list) -> dict:
         r["repeat_gap"] = round(repeat_rate(r["hyp"] or "") - repeat_rate(r["reference"]), 4)
         r["en_residue"] = english_residue(r["hyp"] or "") if r["hyp"] else None
         r["len_ratio"] = round(len(r["hyp"] or "") / max(len(r["reference"]), 1), 3)
+    kalip, turler = calques(hyps)
     return {
         "n": len(results),
         "failed": sum(1 for r in results if not r["hyp"]),
         "chrf": round(corpus, 2),
+        "kalip": kalip,
+        "kalip_turleri": turler,
         "repeat_gap": _mean([r["repeat_gap"] for r in results]),
         "en_residue": _mean([r["en_residue"] for r in results]),
         "len_ratio": _mean([r["len_ratio"] for r in results]),
@@ -190,6 +220,7 @@ def summarize(results: list) -> dict:
 def format_report(label: str, summary: dict, baseline: dict = None) -> str:
     rows = [
         ("chrF (yüksek iyi)", "chrf", True),
+        ("kalıp / 1000 kelime (düşük iyi)", "kalip", False),
         ("repeat_gap (0'a yakın iyi)", "repeat_gap", False),
         ("en_residue (düşük iyi)", "en_residue", False),
         ("len_ratio (~1 iyi)", "len_ratio", False),
@@ -206,6 +237,8 @@ def format_report(label: str, summary: dict, baseline: dict = None) -> str:
             lines.append(f"| {title} | {value} | {base} | {'' if diff is None else f'{diff:+.3f}'} |")
         else:
             lines.append(f"| {title} | {value} |")
+    if summary.get("kalip_turleri"):
+        lines += ["", "Kalıplar: " + ", ".join(f"{k} {v}" for k, v in summary["kalip_turleri"].items())]
     if summary["n"] < MIN_RELIABLE_ITEMS:
         lines += ["", f"Uyarı: yalnızca {summary['n']} çift var; {MIN_RELIABLE_ITEMS}'un altında "
                       f"farklar gürültü olabilir."]
@@ -223,6 +256,10 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=0, help="en fazla N çift (0 = hepsi)")
     parser.add_argument("--baseline", default="", help="önceki sonuç JSON'u (karşılaştırma için)")
     parser.add_argument("--sleep", type=float, default=3.0, help="çiftler arası bekleme (sn, TPM için)")
+    parser.add_argument("--max-wait", type=int, default=35,
+                        help="anahtarlar kilitliyken toplam en çok kaç dakika beklensin")
+    parser.add_argument("--repeat", type=int, default=1,
+                        help="her çift kaç kez çevrilsin (model her seferinde biraz farklı yazar; küçük sette gürültüyü azaltır)")
     parser.add_argument("--dry-run", action="store_true",
                         help="API çağırma; referansı çeviri say (veri + puanlama testi)")
     args = parser.parse_args()
@@ -237,9 +274,10 @@ def main() -> int:
         return 1
     print(f"{len(items)} çift yüklendi.")
 
-    translate_fn = None if args.dry_run else make_translator()
+    translate_fn = None if args.dry_run else make_translator(args.max_wait * 60)
 
     results = []
+    items = items * max(1, args.repeat)
     for n, item in enumerate(items, 1):
         if args.dry_run:
             hyp = item["reference"]

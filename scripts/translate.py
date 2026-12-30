@@ -17,7 +17,7 @@ import ebooklib
 from ebooklib import epub
 from bs4 import BeautifulSoup
 
-from lib import boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state, typography
+from lib import auto_fixes, boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state, typography
 from lib.git_utils import (
     write_status, trigger_workflow, create_book_branch,
     list_active_book_branches, peek_remote_file, is_stale_running, git_push,
@@ -76,6 +76,33 @@ def _reflow_hardwrapped(text: str) -> str:
                 para = " ".join(non_empty)
         out.append(para)
     return "\n\n".join(out)
+
+# Satır içi biçim etiketleri: paragrafı bölmemeleri gerekir.
+# ruby/rt/rp bilerek yok (okunuş ayrı satırda kalsın).
+_INLINE_TAGS = (
+    "em", "i", "b", "strong", "span", "a", "small", "big", "u", "sup",
+    "sub", "font", "cite", "q", "abbr", "mark", "s", "strike", "tt",
+    "code", "var", "dfn", "kbd", "samp", "bdi", "bdo", "time", "del", "ins",
+)
+
+
+def _merge_inline_text(soup) -> None:
+    """
+    NOT (Aralık 2026, knh-7/knh-8): get_text(separator="\\n") her metin
+    düğümünün arasına "\\n" koyuyor. <p>Önce <i>italik</i> sonra.</p>
+    bu yüzden "Önce \\nitalik\\n sonra." diye üç satıra bölünüyordu.
+    Kısa satırlar _reflow_hardwrapped eşiğinin (55) altında kalınca şiir
+    sanılıp birleştirilmiyor, model bölünmeyi aynen çeviriyor, convert
+    de her birini <br/>'a çeviriyordu: kitapta cümle ortasında satır
+    kırılıyordu (knh-8'de 254, knh-7'de 205 kırık). Satır içi etiketleri
+    açıp (unwrap) yan yana kalan metin düğümlerini birleştiriyoruz
+    (smooth); <br/> ve blok etiketler yerinde kaldığı için gerçek dize
+    ve paragraf sonları korunuyor.
+    """
+    for tag in soup.find_all(_INLINE_TAGS):
+        tag.unwrap()
+    soup.smooth()
+
 
 def extract_epub(epub_path: str) -> tuple:
     """
@@ -188,6 +215,9 @@ def extract_epub(epub_path: str) -> tuple:
         soup = BeautifulSoup(item.get_content(), "html.parser")
         for tag in soup(["script", "style", "nav"]):
             tag.decompose()
+        # Görseller yer tutucuya çevrilmeden ÖNCE: yer tutucu kendi
+        # paragrafında kalsın, birleşen metne karışmasın.
+        _merge_inline_text(soup)
 
         # <img> etiketlerini metin-içi yer tutucuyla değiştir — get_text()
         # çağrılmadan ÖNCE yapılmalı ki placeholder doğru paragraf
@@ -381,7 +411,7 @@ def _expected_output_tokens(source_text: str) -> int:
     akıl yürütmeyle boş döndü) kayıp sabit 3.500 yerine bu kadar olur; tahmin tutmazsa gc.call tam
     payla bir kez daha dener."""
     approx_source_tokens = len(source_text or "") / 4.2
-    return int(min(3500, max(1024, approx_source_tokens * 2.0 + 300)))
+    return int(min(3500, approx_source_tokens * 2.0 + 300))
 
 
 def translate_chapter(chapter: dict, clients: list, key_index: list,
@@ -461,16 +491,8 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
         f"olmayan hiçbir cümle/diyalog ekleme, kaynaktaki sırayı değiştirme.\n"
         f"8. Dilbilgisi doğru olması yetmez: bir cümle \"çevrilmiş gibi\" "
         f"okunuyorsa, onu bir Türk yazarın nasıl kuracağını düşünüp yeniden yaz.\n"
-        # Aralık 2026 ölçümü (lib/style_metrics.py): bu beş kalıp hattın ham çıktısında 1000 kelimede
-        # ~4, elle düzeltilmiş ciltlerde ~0,7 kez geçiyor. Etkisi sonraki ciltlerin PR raporundaki
-        # "Çeviri kalıpları" sayısında görülür (scripts/style_report.py ile ciltler karşılaştırılır).
-        f"9. İngilizce kalıpları kopyalama: her \"if\" \"eğer\" olmasın, koşul "
-        f"eki yeter (\"gelirsen\"); \"-e sahip olmak\" yerine \"-(s)I var\"; "
-        f"\"tarafından\" yerine etken cümle; \"sessiz bir şekilde\" yerine "
-        f"\"sessizce\"; \"görünüşe göre\"yi her yerde kullanma (\"anlaşılan\", "
-        f"\"galiba\").\n"
     )
-    pitfalls_ctx = pitfalls.build_context(source_text=chapter["text"])
+    pitfalls_ctx = pitfalls.build_context(source_text=chapter["text"], examples=True)
     if pitfalls_ctx:
         system_msg += f"\n{pitfalls_ctx}\n"
     if protected_str:
@@ -494,8 +516,11 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
         # tamamlanmış saymayıp bir sonraki run'da yeniden deneyecek.
         return None
 
-    # Çıktıda Arapça/Kiril/Yunan gibi beklenmeyen script varsa bir kez retry et
-    foreign = unicode_cleaner.find_foreign_words(result)
+    # Çıktıda Arapça/Kiril/Yunan gibi beklenmeyen script varsa bir kez retry et. Kaynakta zaten geçen
+    # karakterler (kitap kodu, isim) yabancı sayılmaz: knh-9'da "一-2" yüzünden retry'a girilmiş ve model
+    # kaynaktaki kodları da Türkçe sözcüklere çevirmişti.
+    source_letters = unicode_cleaner.non_latin_letters(chapter["text"])
+    foreign = unicode_cleaner.find_foreign_words(result, allowed=source_letters)
     if foreign:
         print(f"  Uyarı: çıktıda yabancı script tespit edildi {foreign[:5]} — yeniden deneniyor.")
         retry_msg = system_msg + (
@@ -509,11 +534,14 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
             print("  Uyarı: yabancı-kelime retry'ı boş yanıt döndürdü, ilk sonuç korunuyor.")
         else:
             result = retry_result
-            still_foreign = unicode_cleaner.find_foreign_words(result)
+            still_foreign = unicode_cleaner.find_foreign_words(result, allowed=source_letters)
             if still_foreign:
                 print(f"  Uyarı: retry sonrası hâlâ yabancı kelime var {still_foreign[:5]} — "
                       f"elle kontrol gerekebilir.")
 
+    result, fixed = auto_fixes.apply(chapter["text"], result)
+    if fixed:
+        print(f"  Kodla düzeltildi: {auto_fixes.describe(fixed)}.")
     return result
 
 

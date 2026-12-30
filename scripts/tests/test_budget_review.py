@@ -169,7 +169,7 @@ class RequestShapeTest(unittest.TestCase):
             self.calls.append({"system": system_msg, "user": user_msg, **kw})
             return self.reply
         gc.call = fake_call
-        pitfalls.build_context = lambda source_text=None: f"TUZAKLAR[{(source_text or '')[:12]}]"
+        pitfalls.build_context = lambda source_text=None, examples=False: f"TUZAKLAR[{(source_text or '')[:12]}]"
 
     def tearDown(self):
         gc.call, pitfalls.build_context = self._call, self._pit
