@@ -6,7 +6,7 @@
   "source_type": "epub",
   "total": 29,
   "completed": 27,
-  "current_chapter": "Epilogue",
+  "current_chapter": "Translator’s Notes —The Apothecary Diaries vol. 16",
   "started_at": "2026-12-30T01:02:02.633642+00:00",
   "queue_mode": true,
   "series": "kusuriya",
@@ -192,6 +192,6 @@
   },
   "source_name": "knh-16",
   "intake": "gemini",
-  "updated_at": "2026-12-30T12:16:55.413571+00:00",
+  "updated_at": "2026-12-30T12:29:21.796934+00:00",
   "library_series": "kusuriya"
 }

@@ -1,0 +1,33 @@
+Kediler ve Köpekler Gibi
+
+Tekrar merhaba ve Eczacı Günlükleri Günlükleri'nin bir başka bölümüne hoş geldiniz! Konuşmamıza 16. cildten bir alıntıyla hemen başlayalım, ne dersiniz? (Vurgu için kalın yazılmış kelimeler)
+
+“Bana taze demlediği çayın içinde acımsı bir şey vardı. Bir de kediler otu.”
+
+“Kediler otu mu?”
+
+“Evet, efendim. Adı kedileri çağrıştırıyor ve kediler de onu seviyor, ama insanlarda da tıbbi etkileri var.”
+
+“Kedilerden söz etmişken...”
+
+“Öyle, efendim.”
+
+Arka Saray'da, Maomao adında, tıbbi dairesinin kediler otu stokuna sıklıkla göz diken, pek de zarif olmayan bir leopar kedi de vardı.
+
+Bu pasajda Maomao, cariyenin çayındaki malzemeleri anlatıyor ve bahsettiği maddelerden biri, çeviri ekibini en iyi İngilizce karşılığı bulmak için durup düşünmeye (pençe atıp?) sevk etti. Çayın içinde kediler otu olduğunu söylerken Japonca inu-hakka kelimesini kullanırken, kediler otu olarak çevirdiğimiz yerlerde kullanılan kelime matatabi'dir.
+
+Çeviri ekibi için bu ikisinden daha tanıdık olanı matatabi'ydi; hikâyelerde periyodik olarak karşımıza çıkar ve genellikle basitçe kediler otu olarak çevrilir. Ancak inu-hakka için internet araması yaparsanız, o da kediler otu olarak çıkar. Ve tuhaf bir şekilde, Japonca'da adı köpek nanesi anlamına gelir ki bu, İngilizce adının tam tersidir. Jinshi, Maomao'dan bu malzeme hakkında sorduğunda, o cevap verir (Japonca'nın birebir çevirisiyle), “Evet, efendim. Adı köpekleri çağrıştırıyor ama etkisi matatabi'ye benzer. Tıbbi bir ot olarak da kullanılabilir. Üstelik matatabi gibi, kediler de ondan doyamıyor.”
+
+İngilizce temsillerde görünmeyen ek bir pürüz daha var: Bu pasajda inu-hakka kelimesi için kullanılan Çin karakterleri 荊芥'dir. Çince'de jingjie olarak okunurlar ve Geleneksel Çin Tıbbı'nda kullanılan gerçek bir tıbbi bitkiyi ifade ederler, ancak inu-hakka'nın standart kanjileri (犬薄荷) değildir.
+
+Çeviri açısından, bu satırla başa çıkmak için ele alınması gereken birkaç sorun var. İlk ve en belirgin olanı, metindeki bitki adının köpekleri çağrıştırması ama kedileri uyararak küçük bir şaka barındırmasıyla ilgili. Sonra da bu otların tam olarak ne olduğu sorusu var.
+
+Çok derine inmeden, matatabi'nin aslında İngilizce'de gümüş sarmaşık (silver vine) olarak bilinen bir bitki olduğunu keşfedersiniz; gerçek kediler otu aslında farklı bir türdür. Ama jingjie de öyle. Çok uzun bir hikâyeyi kısaca özetlemek gerekirse, üçü de benzersiz bitkilerdir—karakteristiklerini bir tablo halinde derlediğimizde, birçok özelliğin iki bitki tarafından paylaşıldığını ama üçüncüsü tarafından paylaşılmadığını keşfettik. Örneğin, inu-hakka ve jingjie nane familyasının üyeleridir, ama matatabi değildir; matatabi aslında kivi meyvesiyle akrabadır. Bu arada, inu-hakka ve matatabi, kedilerde uyuşukluk hali yaratan ve “kedi çekicileri” olarak bilinen maddeler (sırasıyla nepetalactone ve nepetalactol) içerir, ama jingjie içermez.
+
+Bitkilerin kimliklerini ayırt etmeye başladığımızda bile, çeviride onlara ne diyeceğimiz sorusu kaldı. Inu-hakka kelimesi kelimesi köpek nanesi olarak çevrilse de, İngilizce'de köpek nanesi olarak bilinen bitki (biri var, Clinopodium calamintha) inu-hakka'dan (ki bu Nepeta cataria'dır) tamamen farklıdır. Bu da köpek nanesi adını kullanamamamız anlamına geliyordu, bu da pasajdaki şakayı zayıflatma riski taşıyordu. Bu arada, jingjie bazen Japon kediler otu olarak adlandırılır, ama bu seride bitki adlarının çevirisinde gerçek dünya konumlarının adlarını kullanmaktan kaçınıyoruz. (Bununla ilgili daha fazla bilgi için 7. cildin Bonus Çevirmen Notları'ndaki “Zamandan Dışarı Bir Çeviri” başlıklı bölümü inceleyin.)
+
+Sonunda, metindeki isimlerin kullanımını ele almadan önce, bitkilere ne diyeceğimiz temel sorununu çözmek zorunda kaldık. Inu-hakka için kediler otu (catmint) demeye karar verdik, çünkü bu en doğru olanıydı. (Her iki isim de Nepeta cinsine atıfta bulunur.) Sonra matatabi için kediler otu (catnip) dedik, bu geleneksel olsa da yüzde yüz doğru değil. Son olarak, inu-hakka ve jingjie arasında bir ayrım yapmadık, ama metin bunları aynı bitki olarak ele aldığı için (inu-hakka, jingjie'yi açıklar) bu bir sorun değildi.
+
+Tekrar, bu bize köpekleri çağrıştıran bir bitki adı bırakmadı, bu yüzden orijinal pasajda yazıldığı gibi şaka işe yaramayacaktı. Bunun yerine kediler ve insanlar arasında bir karşıtlık kurmaya karar verdik: “Adı kedileri çağrıştırıyor ve kediler de onu seviyor, ama insanlarda da tıbbi etkileri var.” Böylece İngilizce'de, bahsedilen iki bitkiyi ayrı varlıklar olarak korumayı, orijinaldeki kedi çekici özelliğe atıfta bulunmayı, İngilizce adlara ve kullanıma temelde sadık kalmayı ve mizah unsurunu da yakalamayı başardık. Çeviri açısından oldukça başarılı. Neyse ki, bu çeviri bulmacaları bizim için kediler otu gibi...
+
+İyi eğlenceler, bol okuyun ve tekrar görüşmek üzere!
