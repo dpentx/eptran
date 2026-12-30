@@ -5,7 +5,7 @@
   "branch": "book/knh-16",
   "source_type": "epub",
   "total": 29,
-  "completed": 6,
+  "completed": 7,
   "current_chapter": "Chapter 5: The Doctors’ Conference",
   "started_at": "2026-12-30T01:02:02.633642+00:00",
   "queue_mode": true,
@@ -192,6 +192,6 @@
   },
   "source_name": "knh-16",
   "intake": "gemini",
-  "updated_at": "2026-12-30T03:00:38.620280+00:00",
+  "updated_at": "2026-12-30T03:01:04.767081+00:00",
   "library_series": "kusuriya"
 }
