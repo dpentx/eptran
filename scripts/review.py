@@ -21,7 +21,7 @@ zaten ucuz: sadece gerçek bir İngilizce kalıntı bulursa LLM çağırıyor.
 import os
 import time
 
-from lib import boilerplate, groq_client as gc, memory as mem, review_fix
+from lib import auto_fixes, boilerplate, groq_client as gc, memory as mem, review_fix, source_checks
 from lib import qa_mode
 from lib.git_utils import read_status, write_status, is_stale_running, trigger_workflow, current_branch
 from lib import dictionary
@@ -40,7 +40,7 @@ INLINE_LOCK_WAIT = 15 * 60
 
 
 def review_file(filepath: str, clients: list, key_index: list, memory: dict,
-                 checkpoint_path: str, deadline: float) -> bool:
+                 checkpoint_path: str, deadline: float, source_text: str = None) -> bool:
     """Döner: bu dosyanın review'u TAMAMEN bitti mi (True/False)."""
     with open(filepath, encoding="utf-8") as f:
         raw = f.read()
@@ -73,7 +73,7 @@ def review_file(filepath: str, clients: list, key_index: list, memory: dict,
     print(f"  Paragraf taraması (sözlük destekli)...")
     fixed_body, is_complete = review_fix.fix_text(
         body, clients, key_index, memory,
-        checkpoint_path=checkpoint_path, deadline=deadline,
+        checkpoint_path=checkpoint_path, deadline=deadline, source_text=source_text,
     )
     if not is_complete:
         return False
@@ -141,6 +141,14 @@ def main():
           f"{len(memory.get('terms', {}))} terim, "
           f"{len(memory.get('summaries', []))} özet")
 
+    # Terim tutarlılığı bayrağı İngilizce kaynakta kanıt ister (lib/review_fix.source_windows); kaynak
+    # okunamazsa yalnızca o denetim atlanır, İngilizce kalıntı düzeltmesi sürer.
+    try:
+        en_chapters = source_checks.source_chapters(book_slug)
+    except Exception as e:
+        print(f"Uyarı: İngilizce kaynak okunamadı ({e}); terim tutarlılığı denetlenmeyecek.")
+        en_chapters = []
+
     review_done = status.get("review_completed", 0)
     total = len(txt_files)
 
@@ -159,10 +167,13 @@ def main():
 
         filepath = os.path.join(output_dir, fname)
         checkpoint_path = f"{output_dir}/.review_checkpoint_{fname}.json"
+        no = int(fname[:3]) if fname[:3].isdigit() else 0   # n. İngilizce bölüm n numaralı dosyadır
+        source_text = source_checks._en_body(en_chapters[no - 1]) if 1 <= no <= len(en_chapters) else None
         print(f"[{i+1}/{total}] Review: {fname}")
         try:
             completed = _review_waiting_for_locks(
-                lambda: review_file(filepath, clients, key_index, memory, checkpoint_path, deadline),
+                lambda: review_file(filepath, clients, key_index, memory, checkpoint_path, deadline,
+                                    source_text),
                 deadline, fname)
         except gc.AllKeysLockedError as e:
             # review_fix.fix_paragraph() içindeki gc.call() bunu fırlatabilir
@@ -221,6 +232,14 @@ def main():
         if os.path.exists(fp) and os.path.getsize(fp) == 0:
             os.remove(fp)
             print(f"  Boş dosya silindi: {fname}")
+
+    # Kotasız düzeltmeler (lib/auto_fixes.py). Çeviri sırasında da uygulanıyor; burada bir kez daha:
+    # düzeltme eklenmeden önce çevrilmiş bölümler ve yukarıdaki LLM düzeltmelerinin yazdıkları için.
+    try:
+        fixed = auto_fixes.fix_book(book_slug, output_dir)
+        print(f"Kodla düzeltildi: {auto_fixes.describe(fixed) or 'bir şey yok'}.")
+    except Exception as e:
+        print(f"Uyarı: kotasız düzeltmeler uygulanamadı ({e}); review sürüyor.")
 
     status.update({"review_status": "completed", "review_current": ""})
     write_status(status, "review: completed")
