@@ -192,11 +192,12 @@
   },
   "source_name": "knh-16",
   "intake": "gemini",
-  "updated_at": "2026-12-30T13:34:37.254163+00:00",
+  "updated_at": "2026-12-30T13:34:41.272270+00:00",
   "library_series": "kusuriya",
   "review_status": "completed",
   "review_total": 29,
   "review_completed": 29,
   "review_current": "",
-  "convert_status": "running"
+  "convert_status": "completed",
+  "epub_output": "output/knh-16/knh-16_tr.epub"
 }
