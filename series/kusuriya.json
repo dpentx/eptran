@@ -123,7 +123,12 @@
     "Frizzy-Glasses": "Dağınık Gözlüklü",
     "Potato Guy": "Patatesçi",
     "Nightingale King": "Bülbül Kral",
-    "La-something-or-other": "La-bilmem-ne"
+    "La-something-or-other": "La-bilmem-ne",
+    "Senior Wan-wan": "Wan-wan Kıdemli",
+    "Master Basen": "Basen Efendi",
+    "Jade Elder": "Yeşim Yaşlısı",
+    "Miss Chue": "Chue Hanım",
+    "Great-Uncle Luomen": "Luomen Büyük Amca"
   },
   "terms": {
     "Red Plum Village": "Kızıl Erik Köyü",
@@ -484,7 +489,23 @@
     "aloeswood": "ödağacı",
     "ergot": "çavdarmahmuzu",
     "prophet": "kâhin",
-    "flying head": "uçan kafa"
+    "flying head": "uçan kafa",
+    "catnip": "kedi nanesi",
+    "catmint": "kedi nanesi",
+    "cowpox": "inek çiçeği",
+    "safflower": "aspir",
+    "gardenia": "gardenya",
+    "patriarch": "reis",
+    "clan head": "klan reisi",
+    "legal wife": "resmî eş",
+    "squid": "kalamar",
+    "turnip": "şalgam",
+    "tiger": "kaplan",
+    "massicot": "masikot",
+    "variolation": "variolasyon",
+    "inoculation": "aşılama",
+    "pus": "irin",
+    "jade tablet": "yeşim levha"
   },
   "notes": [
     "Lakan'ın evlatlık oğlu Lahan'dır. 'Lahan'ın Kardeşi' diye anılan (adı verilmeyen) kişi Lahan'ın çiftçi kardeşidir — bu isim ASLA 'Lakan'ın Kardeşi' diye yazılmamalı, ikisi tamamen farklı kişi/bağlamlardır.",
@@ -505,9 +526,9 @@
     "Xiaohong, Yinxing'in kızıdır; Shikyou ve Hulan onun DAYILARIdır ('dayı', 'dayım'; 'amca' değil). Gyoku-ou'nun kız kardeşleri, Gyoku-ou'nun çocuklarının HALASIdır ('hala'; 'teyze' değil).",
     "'Bandit' her zaman 'eşkıya'dır, 'haydut' kullanılmaz. Shikyou'nun gözünü oyduğu eşkıya reisinin lakabı küçük harfle 'ayı adam'dır; kendine taktığı ad 'Tek Gözlü Ejder'dir.",
     "'Laoshi' çevrilmez ('Hoca' değil). Chue, Bakan Yardımcısı Lu'ya 'Mentor' derken 'Ustam' yazılır; Lu, Mi klanında Chue'nin ustasıdır.",
-    "Hao, İmparator'un DAYIsıdır (Ana İmparatoriçe Anshi'nin üvey ağabeyi); 'amca' yazılmaz. 'Empress Dowager' = 'Ana İmparatoriçe' ('Dul İmparatoriçe' değil); 'empress regnant' = 'Kadın İmparator' (önceki imparatorun annesi, şimdiki İmparator'un babaannesi; ülkeyi fiilen yönettiği için halkın taktığı lakap; 'hükümdar imparatoriçe' yazılmaz). Unvan özel ad gibi büyük harfle yazılır, ekler kesmeyle ve 'İmparator'a uyarak gelir: Kadın İmparator'un, Kadın İmparator'la, Kadın İmparator'dan.",
+    "Hao, İmparator'un DAYIsıdır (Ana İmparatoriçe Anshi'nin baba bir ağabeyi); 'amca' yazılmaz. 'Empress Dowager' = 'Ana İmparatoriçe' ('Dul İmparatoriçe' değil); 'empress regnant' = 'Kadın İmparator' (önceki imparatorun annesi, şimdiki İmparator'un babaannesi; ülkeyi fiilen yönettiği için halkın taktığı lakap; 'hükümdar imparatoriçe' yazılmaz). Unvan özel ad gibi büyük harfle yazılır, ekler kesmeyle ve 'İmparator'a uyarak gelir: Kadın İmparator'un, Kadın İmparator'la, Kadın İmparator'dan.",
     "Tıp terimleri: 'typhlitis' = 'kör bağırsak iltihabı', 'appendicitis' = 'apandisit', 'appendix' = 'apandis', 'cecum' = 'kör bağırsak', 'placebo' = 'sahte ilaç'; 'tiflit', 'çekum', 'apendis', 'plasebo' yazılmaz. Çevirmen notu İngilizce terimin kendisini tartışıyorsa İngilizce ad korunur.",
-    "'Auntie Liu' = 'Liu Teyze' (ad önce; 'Teyze Liu' değil) ve Dr. Liu'nun küçük kız kardeşidir. 'Tall Senior' = 'Uzun Kıdemli' (asıl adı Wang Wang), 'Short Senior' = 'Kısa Kıdemli', 'Middle-Height Peer' = 'Orta Boy Akran'.",
+    "'Auntie Liu' = 'Liu Teyze' (ad önce; 'Teyze Liu' değil) ve Dr. Liu'nun küçük kız kardeşidir. 'Tall Senior' = 'Uzun Kıdemli' (asıl adı Wang Wang), 'Short Senior' = 'Kısa Kıdemli', 'Middle-Height Peer' = 'Orta Boy Akran'. 'Senior Wan-wan' = 'Wan-wan Kıdemli': Uzun Kıdemli ile aynı kişidir, kaynakta hangisi geçiyorsa o yazılır ('Kıdemli Wan-wan' yazılmaz).",
     "Gyokuyou'nun unvanı: kaynak 'Consort Gyokuyou' / 'Lady Gyokuyou' diyorsa 'Gyokuyou Hanım' yaz; 'İmparatoriçe Gyokuyou' yalnızca kaynak 'Empress Gyokuyou' dediğinde (knh-02'de model 'İmparatoriçe' eklemişti).",
     "'lady-in-waiting' = 'nedime' ('harem kadını', 'hanımefendi' değil); 'chief lady-in-waiting' = 'baş nedime'. 'empress dowager' = 'Ana İmparatoriçe' ('İmparatoriçe Anne' değil). 'outer court' = 'Dış Saray' ('dış mahalle', 'dış avlu', 'dış mahkeme' değil).",
     "Bitkiler: 'balsam' = 'kına çiçeği' (Fengxian'ın adının anlamı; dokununca patlayan tohum kabukları), 'woodsorrel' = 'ekşi yonca' ('karahindiba' dandelion'dır), 'mugwort' = 'pelin otu', 'thornapple' = 'tatula' ('diken elması' değil).",
@@ -539,7 +560,14 @@
     "Shaoh bir ülkedir; 'Shaohnese' sıfat olarak 'Shaoh' diye çevrilir: 'Shaohnese shrine maiden' = 'Shaoh rahibesi', 'Shaohnese delegation' = 'Shaoh heyeti'. Yalnızca dil kastediliyorsa 'Shaoh dili' (ASLA 'Shaoh dili konuşan rahibe').",
     "Chue adına ekler ince ve düz ünlüyle gelir: Chue’nin, Chue’yi, Chue’ye, Chue’ydi ('Chue’nün', 'Chue’yu' yazılmaz).",
     "'Windreader(s)' = 'Rüzgâr Okuyucusu / Rüzgâr Okuyucuları' (şapkalı â); ek kesme işaretsiz gelir: 'Rüzgâr Okuyucularının', 'Rüzgâr Okuyucusunu' ('Okuyucuları’nın' yazılmaz). 'the Windreader tribe' her yerde 'Rüzgâr Okuyucusu kabilesi'.",
-    "knh-10'da I-sei'yi vuran böcekler için: 'grasshopper' = 'göçmen çekirge' (ilk geçişte ve vurgu gerektiğinde; aynı paragrafta yinelenince 'çekirge' yeter), 'locust' = 'çekirge', 'plague of insects' = 'böcek afeti', 'pesticide' = 'böcek ilacı' ('pestisit' değil), 'farming village' = 'tarım köyü' ('çiftlik köyü' değil)."
+    "knh-10'da I-sei'yi vuran böcekler için: 'grasshopper' = 'göçmen çekirge' (ilk geçişte ve vurgu gerektiğinde; aynı paragrafta yinelenince 'çekirge' yeter), 'locust' = 'çekirge', 'plague of insects' = 'böcek afeti', 'pesticide' = 'böcek ilacı' ('pestisit' değil), 'farming village' = 'tarım köyü' ('çiftlik köyü' değil).",
+    "'Jade Elder' = 'Yeşim Yaşlısı' (başkentin büyük tüccarı; Gyoku klanıyla ilgisi yoktur, 'Gyoku Yaşlısı' yazılmaz). 'jade tablet' = 'yeşim levha' ('tablet' ya da 'fildişi levha' değil), 'jade accessories' = 'yeşim takılar'.",
+    "'Master Basen' = 'Basen Efendi' (ASLA 'Basen Bey'). Chue, Basen'e 'kaynım' der ve ona 'sen' diye konuşur.",
+    "Chue ile Maamei: Chue'nin ağzından Maamei 'görümcem'dir, anlatıda Chue'ye göre 'görümcesi'; Maamei açısından Chue 'yengesi'dir. Chue, Hao'nun resmî eşi Suetsumuhana'ya 'Aspir Hanım' der (suetsumuhana = aspir).",
+    "Chue kendinden üçüncü şahısla 'Chue Hanım' diye söz eder ('Miss Chue'); bu yalnızca onun konuşmasında ya da kaynakta 'Miss Chue' geçen yerde yazılır. Anlatı kaynakta yalın 'Chue' ya da 'Lishu' diyorsa Türkçe de yalındır: 'Chue’nin', 'Lishu’nun' ('Chue Hanım’ın', 'Lishu Hanım’ın' değil).",
+    "Bitki ve tıp terimleri: catnip ve catmint = 'kedi nanesi' ('kediotu' valeryandır, catnip için ASLA yazılmaz); cowpox = 'inek çiçeği' ('sığır çiçeği' değil); safflower = 'aspir' ('safran' değil); gardenia = 'gardenya'; variolation = 'variolasyon'; inoculate = 'aşılamak'; smallpox pus = 'çiçek irini'.",
+    "'patriarch' / 'clan head' = 'reis' / 'klan reisi' ('klan başı' yazılmaz); köyün başındaki kişi 'village chief' = 'muhtar'. 'legal wife' = 'resmî eş'.",
+    "Hao'nun kızı Zhizi'nin öz annesi, eski bir fahişe olan cariyedir; Hao'nun resmî eşi Suetsumuhana onun üvey annesidir. Ujun, Lishu'nun baba bir ağabeyidir (ikisinin babası da Uryuu; kaynak bir yerde 'step-brother' dese de 'üvey' yazılmaz)."
   ],
   "aliases": [
     "Kusuriya no Hitorigoto",
@@ -548,7 +576,7 @@
     "Natsu Hyuuga"
   ],
   "book_prefix": "knh",
-  "_hitap_aciklama": "Hitap tablosu knh-1, knh-8, knh-9, knh-11, knh-12 ve knh-15 çevirileri İngilizce metinle karşılaştırılarak gözden geçirildikten sonra düzeltildi; öteki satırlar serinin bilinen hiyerarşisine göre yazılmış taslaktır. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz. Kaynak metinde ad farklı geçiyorsa 'kim_en' / 'kime_en' (ör. 'Emperor') o satırın hangi parçalarda gösterileceğini belirler.",
+  "_hitap_aciklama": "Hitap tablosu knh-1, knh-8, knh-9, knh-11, knh-12, knh-15 ve knh-16 çevirileri İngilizce metinle karşılaştırılarak gözden geçirildikten sonra düzeltildi; öteki satırlar serinin bilinen hiyerarşisine göre yazılmış taslaktır. Yanlış olanı düzelt; 'kim' konuşan, 'kime' dinleyen, 'bicim' sen ya da siz. Kaynak metinde ad farklı geçiyorsa 'kim_en' / 'kime_en' (ör. 'Emperor') o satırın hangi parçalarda gösterileceğini belirler.",
   "hitap": [
     {
       "kim": "Maomao",
@@ -1535,6 +1563,154 @@
       "kime": "Nianzhen",
       "bicim": "siz",
       "kim_en": "Lahan's Brother"
+    },
+    {
+      "kim": "Maamei",
+      "kime": "Chue",
+      "bicim": "sen",
+      "not": "yengesi"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Maamei",
+      "bicim": "siz",
+      "not": "görümcesi"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Maamei",
+      "bicim": "siz",
+      "not": "Maamei Hanım"
+    },
+    {
+      "kim": "Changsha",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Changsha",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Changsha",
+      "kime": "Yao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Changsha",
+      "kime": "En'en",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Yao",
+      "kime": "Changsha",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Changsha",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Chue",
+      "kime": "Yo",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Yo",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "not": "Maomao Hanım"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Yo",
+      "bicim": "sen"
+    },
+    {
+      "kim": "En'en",
+      "kime": "Yo",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Kokuyou",
+      "kime": "muhtar",
+      "bicim": "sen",
+      "kime_en": "village chief"
+    },
+    {
+      "kim": "muhtar",
+      "kime": "Kokuyou",
+      "bicim": "sen",
+      "kim_en": "village chief"
+    },
+    {
+      "kim": "Sanfan",
+      "kime": "Maomao",
+      "bicim": "siz",
+      "not": "Maomao Hanım"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Sanfan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Lahan",
+      "kime": "Sanfan",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Sanfan",
+      "kime": "Lahan",
+      "bicim": "siz",
+      "not": "Lahan Efendi"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Suetsumuhana",
+      "bicim": "siz",
+      "not": "hanımım / hanımefendi"
+    },
+    {
+      "kim": "Maamei",
+      "kime": "Suetsumuhana",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Suetsumuhana",
+      "kime": "Maomao",
+      "bicim": "siz"
+    },
+    {
+      "kim": "Lahan'ın Kardeşi",
+      "kime": "En'en",
+      "bicim": "siz",
+      "kim_en": "Lahan's Brother"
+    },
+    {
+      "kim": "Lahan'ın Kardeşi",
+      "kime": "Yao",
+      "bicim": "sen",
+      "kim_en": "Lahan's Brother"
+    },
+    {
+      "kim": "Wan-wan Kıdemli",
+      "kime": "Maomao",
+      "bicim": "sen",
+      "kim_en": "Senior Wan-wan"
+    },
+    {
+      "kim": "Maomao",
+      "kime": "Wan-wan Kıdemli",
+      "bicim": "siz",
+      "kime_en": "Senior Wan-wan"
+    },
+    {
+      "kim": "Jinshi",
+      "kime": "Hao",
+      "bicim": "siz"
     }
   ]
 }
