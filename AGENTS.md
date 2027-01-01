@@ -256,7 +256,10 @@ yeni bir dersi bulunca buraya ekle.
     (`translate.apply_review`). Varsayılan akıl yürütmesiz (`reasoning_effort="none"`): "low" ile model
     bir kez 2048 ve 3500 token'lık payın tamamını görünmez düşünmeye harcayıp yanıt yazamadı (knh-3).
     Düzey repo değişkeni `REVIEW_REASONING` (none/low/medium/high), düşünme açıkken pay
-    `translate.REVIEW_MAX_OUT_BY_EFFORT` ya da `REVIEW_MAX_OUT`; ölçüm `eval/review_bench.py`. Kapatmak için repo değişkeni
+    `translate.REVIEW_MAX_OUT_BY_EFFORT` ya da `REVIEW_MAX_OUT`; ölçüm `eval/review_bench.py`. Sonuç (2 Ocak 2027,
+    özgün test kitabı; `eval/README.md`): medium 16 tohumun 16'sını, doğal 14 hatanın 7'sini hiç yanlış öneri
+    vermeden düzeltti; none 10 ve 3, 5 kötü öneriyle. medium istek başına ~6,3K yanıt token'ı (çoğu düşünme)
+    yiyor ve OTPM'e sık çarpıyor; tam cilde açmak ciddi kota ve süre demek. Kapatmak için repo değişkeni
     `REFINE=0` (kelime başına ~5 token kazandırır, kaliteden verir); `REFINE=dry` önerileri yalnızca
     loga yazar (Türkçe cümleler; İngilizce kaynak loga girmez). `REVIEW_MODEL` (örn.
     `openai/gpt-oss-120b`) gözden geçirmeyi başka bir modele taşır: Groq'ta paylar model başına, yani

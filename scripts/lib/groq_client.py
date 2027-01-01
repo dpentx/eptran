@@ -211,7 +211,7 @@ _MIN_CALLER_OUT = 128
 
 # Akıl yürütme açık çağrılar (reasoning_effort "none" değil): düşünme token'ları yanıt payından yer, yani
 # pay düşünme + yanıt kadar olmalı. Üst sınır bu; çağıran ayarlar (bkz. translate.review_max_out).
-REASONING_MAX_COMPLETION_TOKENS = 8192
+REASONING_MAX_COMPLETION_TOKENS = 10240
 
 
 def _reasoning_kwargs(model: str, reasoning_effort: str) -> dict:
