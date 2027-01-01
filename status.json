@@ -1,16 +1,16 @@
 {
   "status": "completed",
-  "book": "knh-13",
-  "epub_file": "knh-13.epub",
-  "branch": "book/knh-13",
+  "book": "knh-14",
+  "epub_file": "knh-14.epub",
+  "branch": "book/knh-14",
   "source_type": "epub",
-  "total": 19,
-  "completed": 19,
+  "total": 25,
+  "completed": 25,
   "current_chapter": "",
-  "started_at": "2026-12-29T02:51:46.001430+00:00",
+  "started_at": "2026-12-29T11:12:19.603016+00:00",
   "queue_mode": true,
   "series": "kusuriya",
-  "volume": 13,
+  "volume": 14,
   "onceki_cilt": {
     "slug": "knh-12",
     "ozet": "Gyoku-ou’nun ölümünden sonra Batı Başkenti’nde veraset çekişmesi kızışır: ailenin yüz karası sayılan büyük oğul Shikyou, ağırbaşlı Feilong ve alçakgönüllü Hulan. Maomao, Yinxing’in kızı Xiaohong’la yakınlaşırken şaraphanedeki zehirlenme ve han kasabasındaki gizemli bir hasta gibi işlerle uğraşır. Shikyou zehirli bir okla vurulunca Maomao kendini Xiaohong’la birlikte ardı arkası kesilmeyen bir kaçışın, sonra da Tek Gözlü Ejder’in eşkıyalarının elinde bulur. Bu yolculukta Chue’nin gizli yüzü de su yüzüne çıkacaktır.",
@@ -143,14 +143,14 @@
       "J-Novel Club LLC": "J-Novel Club LLC"
     }
   },
-  "source_name": "knh-13",
+  "source_name": "knh-14",
   "intake": "gemini",
-  "updated_at": "2026-12-29T11:11:51.588184+00:00",
+  "updated_at": "2026-12-30T01:01:14.507511+00:00",
   "library_series": "kusuriya",
   "review_status": "completed",
-  "review_total": 19,
-  "review_completed": 19,
+  "review_total": 25,
+  "review_completed": 25,
   "review_current": "",
   "convert_status": "completed",
-  "epub_output": "output/knh-13/knh-13_tr.epub"
+  "epub_output": "output/knh-14/knh-14_tr.epub"
 }
