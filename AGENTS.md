@@ -228,6 +228,11 @@ yeni bir dersi bulunca buraya ekle.
     atlanır. Yazılamayan bölüm özeti (`status.json` → `ozeti_eksik`) sonraki bölüm başlarken tamamlanır.
   - Görünür yanıtsız kesilme (finish_reason=length, içerik boş): model reasoning_effort="none"a
     rağmen düşünmeye dalmış. Bir kez /no_think ile denenir, yine olursa parça bölünür.
+  - Düşünme açık çağrı (reasoning_effort "none" değil): düşünme token'ları yanıt payından yer, API
+    sayar ama çıktıya dönüşmeyebilir ("hayalet token"). Qwen'e `reasoning_format="parsed"` gider
+    (varsayılan "raw"da düşünme `<think>` ile yanıtın içine yazılıyor; kapanmamış blok yanıt
+    sanılabiliyordu, `gc.strip_reasoning`). Kesilen ya da boş yanıt yeniden GÖNDERİLMEZ: her deneme payı
+    yeniden düşünmeye yakar. Logdaki kullanım satırı düşünmeyi ve boşa giden token'ı ayrıca yazar.
   - 413 (istek büyük) ile 429 (dakikalık/günlük pay dolu: bekle) iletilerinin ikisinde de "tokens per
     minute" geçer; ayrım sayılarla yapılır (`_is_too_large_error`: Requested > Limit).
   Bütçe (knh-3, Qwen tokenizer; Groq ~%10 fazla sayar): çeviri istemi ort. ~4,6K / en çok ~5,5K,
@@ -248,8 +253,10 @@ yeni bir dersi bulunca buraya ekle.
   - Gözden geçirme (`refine_translation`) hikâyesiz ve notsuz bağlamla çalışır
     (`include_story=False, include_notes=False`) ve metni yeniden yazmaz: "TAMAM" ya da ESKİ/YENİ
     düzeltme çiftleri döner, kod her birini çeviride tek bir yerde bulursa uygular
-    (`translate.apply_review`). Akıl yürütmesiz çalışır (`reasoning_effort="none"`): "low" ile model
-    bütün payı görünmez akıl yürütmeye harcayıp yanıt yazamadı. Kapatmak için repo değişkeni
+    (`translate.apply_review`). Varsayılan akıl yürütmesiz (`reasoning_effort="none"`): "low" ile model
+    bir kez 2048 ve 3500 token'lık payın tamamını görünmez düşünmeye harcayıp yanıt yazamadı (knh-3).
+    Düzey repo değişkeni `REVIEW_REASONING` (none/low/medium/high), düşünme açıkken pay
+    `translate.REVIEW_MAX_OUT_BY_EFFORT` ya da `REVIEW_MAX_OUT`; ölçüm `eval/review_bench.py`. Kapatmak için repo değişkeni
     `REFINE=0` (kelime başına ~5 token kazandırır, kaliteden verir); `REFINE=dry` önerileri yalnızca
     loga yazar (Türkçe cümleler; İngilizce kaynak loga girmez). `REVIEW_MODEL` (örn.
     `openai/gpt-oss-120b`) gözden geçirmeyi başka bir modele taşır: Groq'ta paylar model başına, yani

@@ -131,4 +131,7 @@ jobs:
           # başka model çevirinin günlük payından yemez, örn. openai/gpt-oss-120b).
           REFINE: ${{ vars.REFINE }}
           REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
+          # Gözden geçirmede düşünme (none/low/medium/high; boş = Qwen'de none) ve düşünme açıkken yanıt payı.
+          REVIEW_REASONING: ${{ vars.REVIEW_REASONING }}
+          REVIEW_MAX_OUT: ${{ vars.REVIEW_MAX_OUT }}
         run: python "$MAIN_CODE/scripts/queue_worker.py"
