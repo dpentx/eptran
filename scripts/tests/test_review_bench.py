@@ -102,7 +102,7 @@ class StageReviewTest(unittest.TestCase):
         with open(os.path.join(out, "sonuc.jsonl"), encoding="utf-8") as f:
             rows = [json.loads(line) for line in f]
         self.assertEqual(len(rows), 6)
-        self.assertEqual([k["max_out"] for k in fake.calls[:3]], [2048, 6144, 8192])
+        self.assertEqual([k["max_out"] for k in fake.calls[:3]], [2048, 8192, 10240])
         low_t = next(r for r in rows if r["kume"] == "tohumlu" and r["duzey"] == "low")
         self.assertEqual(low_t["uygulanan"], 1)
         self.assertEqual(low_t["tohum"][0]["oneri"]["yeni"], "Kapı kapalıydı.")
@@ -110,7 +110,7 @@ class StageReviewTest(unittest.TestCase):
         self.assertEqual((low_h["uygulanan"], low_h["bulunamayan"]), (0, 1))   # hamda "Kapı açıktı." yok
         med = next(r for r in rows if r["kume"] == "ham" and r["duzey"] == "medium")
         self.assertFalse(med["yanit_var"])
-        self.assertEqual(med["token"]["bosa"], 8192)
+        self.assertEqual(med["token"]["bosa"], 10240)
         none_h = next(r for r in rows if r["kume"] == "ham" and r["duzey"] == "none")
         self.assertTrue(none_h["tamam"])
         with open(os.path.join(out, "ozet.md"), encoding="utf-8") as f:
