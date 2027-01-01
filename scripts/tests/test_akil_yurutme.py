@@ -143,8 +143,8 @@ class ReviewSettingsTest(unittest.TestCase):
 
     def test_pay(self):
         self.assertEqual(translate.review_max_out("none", env={"REVIEW_MAX_OUT": "5000"}), translate.REVIEW_MAX_OUT)
-        self.assertEqual(translate.review_max_out("low", env={}), 6144)
-        self.assertEqual(translate.review_max_out("medium", env={}), 8192)
+        self.assertEqual(translate.review_max_out("low", env={}), 8192)
+        self.assertEqual(translate.review_max_out("medium", env={}), 10240)
         self.assertEqual(translate.review_max_out("low", env={"REVIEW_MAX_OUT": "5000"}), 5000)
         self.assertEqual(translate.review_max_out("low", env={"REVIEW_MAX_OUT": "99999"}),
                          gc.REASONING_MAX_COMPLETION_TOKENS)
@@ -158,7 +158,7 @@ class ReviewSettingsTest(unittest.TestCase):
             translate.refine_translation("x", "y", [], [0], "Ch")
             translate.refine_translation("x", "y", [], [0], "Ch", model=GPT_OSS, reasoning_effort="none")
         self.assertEqual([(k["reasoning_effort"], k["max_out"]) for k in seen],
-                         [("low", 6144), ("none", translate.REVIEW_MAX_OUT), ("low", translate.REVIEW_MAX_OUT_REASONING)])
+                         [("low", 8192), ("none", translate.REVIEW_MAX_OUT), ("low", translate.REVIEW_MAX_OUT_REASONING)])
 
     def test_istem_tek_yerde_kurulur(self):
         system, user = translate.review_messages("Nobody came.", "Kimse gelmedi.", "Ch")

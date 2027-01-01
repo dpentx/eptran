@@ -734,9 +734,10 @@ def review_model(env=None) -> str:
 # hiçbir cümle kazara değişmez, bulunamayan düzeltme atlanır, çeviri hiçbir koşulda kaybolmaz.
 REVIEW_MAX_OUT = 2048  # "TAMAM" ya da birkaç düzeltme çifti; model takılırsa kayıp bununla sınırlı
 REVIEW_MAX_OUT_REASONING = 3072  # akıl yürütmesi kapatılamayan modeller (gpt-oss) için
-# Qwen'de düşünme açıkken pay = düşünme + yanıt. "low" 3500'e de sığmamıştı (knh-3). Sayılar ölçülene kadar
-# tahmin; REVIEW_MAX_OUT repo değişkeni ezer. Üst sınır gc.REASONING_MAX_COMPLETION_TOKENS.
-REVIEW_MAX_OUT_BY_EFFORT = {"low": 6144, "medium": 8192, "high": 8192}
+# Qwen'de düşünme açıkken pay = düşünme + yanıt. Ölçüm (eval/review/fenerci, Ocak 2027; 730-850 kelimelik
+# bölümler): "low" 6144'lük payı 8 çağrının 2'sinde tamamen düşünmeye harcadı, "medium" 8192'nin en çok
+# 7127'sini kullandı. Hattın parçaları 1000 kelimeye kadar çıktığı için pay ona göre; REVIEW_MAX_OUT ezer.
+REVIEW_MAX_OUT_BY_EFFORT = {"low": 8192, "medium": 10240, "high": 10240}
 REVIEW_EFFORTS = ("none", "low", "medium", "high")
 MAX_DRY_RUN_LOG = 5
 MAX_REVIEW_FIXES = 25

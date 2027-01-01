@@ -99,6 +99,28 @@ için yazılmış küçük, özgün bir kitapla yapılır: `review/fenerci/` (4 
    (yanıt, öneriler, token, düşünme, boşa giden, süre, 413) ve `ozet.md`. Önerinin doğru olup olmadığına
    insan bakar; araç yalnızca tohumlu cümleye dokunup dokunmadığını işaretler.
 
+### İlk sonuç (2 Ocak 2027, qwen3.8-27b, `review-fenerci-review-duzeyler-1`)
+
+Dört bölüm × iki küme × üç düzey = 24 istek. Önerilerin hepsi okunup kaynakla karşılaştırıldı.
+
+| düzey | tohum (16) düzgün düzeltilen | ham çevirinin doğal hataları (14) | yanlış/zararlı öneri | yanıt payı (çağrı başı) | yanıtsız kalan |
+|---|---|---|---|---|---|
+| none | 10 (4 atlanan cümlenin hiçbiri, 3 sayının 2'si kaçtı) | 3 + 2 yanlış düzeltme | 5 / 22 | ~150 token, ~1 sn | 0 |
+| low (pay 6144) | 10 (4. bölümde yanıt yok) | 4 + 1 yanlış | 1 / 20 | ~5.100 (çoğu düşünme), ~11 sn | 2 / 8 (pay düşünmeye gitti, 12.288 token boşa) |
+| medium (pay 8192) | **16** | **7** + listede olmayan 2 gerçek hata | **0 / 32** | ~6.300 (en çok 7.127), ~13 sn | 0 |
+
+- none hızlı ama hiçbir atlanan cümleyi görmedi ve beş kötü öneri getirdi (biri metne aynı cümleyi ikinci kez
+  ekliyordu, ikisi cümleyi bozuyordu). AGENTS.md'deki gpt-oss sonucuyla aynı yön: düşünmesiz ikinci göz net
+  kazanç sağlamıyor.
+- low medium'dan ucuz değil (düşünme ~3.200-5.800 token) ve payı daha sık bitiriyor; seçilecekse medium.
+- medium'un hiç yanlış önerisi yok, ama istek başına ~3 kat token yiyor (istem ~3,1K + yanıt ~6,3K; none'da
+  ~3,3K toplam) ve yanıtlar OTPM'e (1000/dk) çarpıyor: 24 istekte 18 OTPM 413, bir kez tüm anahtarlar
+  ~14 dk kilitli kaldı. Tam bir cilde (~55 parça, istem ~4,3K) açmak cilt başına ~600K ek token demek (5 hesabın
+  günlük payının ~%60'ı) ve aynı anahtarlarla çevrilen parçaları da yavaşlatır.
+- Sayı hatalarını zaten kodla yakalıyoruz: `source_checks` SAYI bulgusu dört sayı hatasının dördünü de
+  gösterdi. Gözden geçirmenin asıl katkısı olumsuzlama, atlanan cümle ve kişi karışıklığı.
+- Ölçümden sonra paylar büyütüldü (low 8192, medium 10240): parçalar burada ölçülenlerden uzun.
+
 ## Few-shot
 
 `fewshot.json` boşken hiçbir şey değişmez. İyi bir çifti eklemek için:
