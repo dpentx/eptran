@@ -1,0 +1,36 @@
+{
+  "baslik": "The Lamplighter of Saltmarsh",
+  "lisans": "CC0 — gözden geçirme ölçümü için yazılmış özgün metin (Ocak 2027)",
+  "not": "Yeni bir serinin ilk cildi gibi: yalnızca Gemini ön tanımasının vereceği türden ad ve terim hafızası var; seri dosyası, hitap tablosu ve tuzak geçmişi yok.",
+  "hafiza": {
+    "characters": {
+      "Ilse Marrow": "Ilse Marrow",
+      "Ilse": "Ilse",
+      "Master Corwin": "Corwin Usta",
+      "Tobin": "Tobin",
+      "Mister Inkpot": "Hokka Efendi",
+      "Pell": "Pell",
+      "Master Pell": "Pell Efendi",
+      "Mister Pell": "Pell Efendi",
+      "Captain Rusk": "Yüzbaşı Rusk",
+      "Lady Verena Ashcombe": "Leydi Verena Ashcombe",
+      "Lady Verena": "Leydi Verena",
+      "Fenwick": "Fenwick",
+      "Aldous": "Aldous",
+      "Dunn": "Dunn",
+      "Marta": "Marta"
+    },
+    "terms": {
+      "brightwater": "parlaksu",
+      "brightwater oil": "parlaksu yağı",
+      "lamplighter": "fenerci",
+      "guildhall": "lonca binası",
+      "harbor watch": "liman muhafızları",
+      "the Teeth": "Dişler",
+      "Saltmarsh": "Saltmarsh",
+      "Gull Street": "Martı Sokağı",
+      "seventh bell": "yedinci çan"
+    },
+    "summaries": []
+  }
+}
