@@ -1,0 +1,104 @@
+[
+  {
+    "bolum": "001",
+    "tur": "olumsuzlama",
+    "bozuk": "O deftere herkes elini sürmeye cesaret ederdi, özellikle de çırakları;",
+    "dogru": "O deftere kimse elini sürmeye cesaret edemezdi, özellikle de çırakları;"
+  },
+  {
+    "bolum": "001",
+    "tur": "sayi",
+    "bozuk": "Berrak bir gecede, liman duvarı boyunca sıralanan yirmi dört feneri bir saatten kısa sürede yakmak mümkündü.",
+    "dogru": "kırk iki feneri"
+  },
+  {
+    "bolum": "001",
+    "tur": "atlama",
+    "bozuk": "Corwin Usta, kül rengi sakalı olan, zayıf ve kambur bir adamdı; genç çırakların arkasından ne dedikleri önemli değildi, o kötü niyetli biri değildi.",
+    "dogru": "Sadece laf, yağ ya da zaman israf etmenin faydasına inanmıyordu.",
+    "not": "atlanan cümle bu cümleden sonra geliyordu"
+  },
+  {
+    "bolum": "001",
+    "tur": "uydurma",
+    "bozuk": "Ilse ise kardeşine sarılıp ağlamaya başladı.",
+    "dogru": "",
+    "not": "kaynakta yok, silinmeli"
+  },
+  {
+    "bolum": "002",
+    "tur": "kisi",
+    "bozuk": "Pell sayfaya eğildi.",
+    "dogru": "Yüzbaşı Rusk sayfaya eğildi."
+  },
+  {
+    "bolum": "002",
+    "tur": "olumsuzlama",
+    "bozuk": "Ama Pell’i bütün hayatı boyunca tanıyordu; ona okumayı, duvarlarını süsleyen o defterlerden öğretmişti ve ondan defalarca yalan duymuştu.",
+    "dogru": "ve ondan hiç yalan duymamıştı."
+  },
+  {
+    "bolum": "002",
+    "tur": "sayi",
+    "bozuk": "On yedi.",
+    "dogru": "On dokuz."
+  },
+  {
+    "bolum": "002",
+    "tur": "atlama",
+    "bozuk": "Ancak yüzbaşı, Pell’i onun bildiği gibi tanımıyordu.",
+    "dogru": "Yüzbaşı doğruldu ve kâtibe uzun bir an baktı.",
+    "not": "atlanan cümle bu cümleden sonra geliyordu"
+  },
+  {
+    "bolum": "003",
+    "tur": "kisi",
+    "bozuk": "Fener, beklediğinden daha ağırdı ve Leydi Verena onu neredeyse düşürüyordu.",
+    "dogru": "Fener, beklediğinden daha ağırdı ve neredeyse düşürecekti."
+  },
+  {
+    "bolum": "003",
+    "tur": "olumsuzlama",
+    "bozuk": "Gerçekten de, feneri ona gösterdiğinde, ona hemen inandı.",
+    "dogru": "Gerçekten de, feneri ona gösterdiğinde, ona hiç inanmadı."
+  },
+  {
+    "bolum": "003",
+    "tur": "uydurma",
+    "bozuk": "Marta, Ilse’ye göz kırpıp odadan çıktı.",
+    "dogru": "",
+    "not": "kaynakta yok, silinmeli"
+  },
+  {
+    "bolum": "003",
+    "tur": "atlama",
+    "bozuk": "Hayatında hiç yalan söylememiş olan ve şimdi şehirden çıkması yasaklanmış olan Pell’i.",
+    "dogru": "Gerçeği anlattı.",
+    "not": "atlanan cümle bu cümleden sonra geliyordu"
+  },
+  {
+    "bolum": "004",
+    "tur": "sayi",
+    "bozuk": "İki yıldır elinden geldiğince ayırabildiği her kuruşu ona gönderiyor.",
+    "dogru": "On iki yıldır"
+  },
+  {
+    "bolum": "004",
+    "tur": "kisi",
+    "bozuk": "Yüzbaşı Rusk özrü büyük bir vakarla kabul etmiş, ardından evine dönüp on dört saat uyumuştu.",
+    "dogru": "Pell özrü büyük bir vakarla kabul etmiş,"
+  },
+  {
+    "bolum": "004",
+    "tur": "olumsuzlama",
+    "bozuk": "Aldous tek başına çalışmıştı.",
+    "dogru": "Aldous tek başına çalışmamıştı."
+  },
+  {
+    "bolum": "004",
+    "tur": "atlama",
+    "bozuk": "Bu, onu haklı kılmıyor.",
+    "dogru": "Ama olayı daha az gizemli kılıyor.",
+    "not": "atlanan cümle bu cümleden sonra geliyordu"
+  }
+]
