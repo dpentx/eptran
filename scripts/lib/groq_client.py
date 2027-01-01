@@ -19,10 +19,30 @@ _JUNK_PATTERNS = [
 ]
 
 
+_THINK_BLOCK = re.compile(r'<think>.*?</think>\s*', re.DOTALL)
+_THINK_UNCLOSED = re.compile(r'<think>.*\Z', re.DOTALL)
+
+
+def strip_reasoning(text: str) -> str:
+    """Yanıta sızmış akıl yürütmeyi atar; geriye yalnızca görünür yanıt kalır.
+
+    Qwen'in "raw" biçiminde düşünme, yanıtın İÇİNE yazılır. Üç hâli var:
+      * tam blok "<think>…</think>yanıt"
+      * açılışı sohbet şablonunda kalmış blok: yalnızca "</think>" gelir, öncesi düşünmedir
+      * pay düşünürken bittiği için kapanmamış "<think>…": açılıştan sonrası düşünmedir
+    Eskiden yalnızca ilki temizleniyordu. Diğer ikisinde düşünme metni (gözden geçirmede
+    taslak ESKİ/YENİ çiftleri dahil) gerçek yanıt sanılabiliyordu.
+    """
+    text = _THINK_BLOCK.sub('', text or '')
+    if '</think>' in text:
+        text = text.rsplit('</think>', 1)[1]
+    return _THINK_UNCLOSED.sub('', text)
+
+
 def clean_output(text: str) -> str:
     """Model yorumlarını, prompt kalıntılarını ve reasoning bloklarını temizle."""
-    # <think>...</think> bloklarını temizle (reasoning modeller: gpt-oss, qwen vb.)
-    text = re.sub(r'<think>.*?</think>\s*', '', text, flags=re.DOTALL)
+    # Düşünme metni (reasoning modeller: gpt-oss, qwen vb.), bkz. strip_reasoning
+    text = strip_reasoning(text)
     for pat in _JUNK_PATTERNS:
         text = pat.sub('', text)
     text = re.sub(r'\n{3,}', '\n\n', text)
@@ -37,6 +57,22 @@ def clean_output(text: str) -> str:
 USAGE = {}
 
 
+def reasoning_tokens(response):
+    """Yanıt token'larının akıl yürütmeye (görünmez düşünmeye) giden kısmı. API bildirmiyorsa
+    (usage.completion_tokens_details.reasoning_tokens yok) düşünme metninin uzunluğundan kabaca
+    tahmin edilir (~4 karakter = 1 token). Döner: (sayı, tahmin_mi) ya da düşünme yoksa (0, False)."""
+    usage = getattr(response, "usage", None)
+    details = getattr(usage, "completion_tokens_details", None)
+    n = details.get("reasoning_tokens") if isinstance(details, dict) else getattr(details, "reasoning_tokens", None)
+    if isinstance(n, int):
+        return n, False
+    try:
+        think = getattr(response.choices[0].message, "reasoning", None) or ""
+    except (AttributeError, IndexError, TypeError):
+        think = ""
+    return (round(len(think) / 4), True) if think else (0, False)
+
+
 def _note_usage(model: str, response) -> None:
     usage = getattr(response, "usage", None)
     p = getattr(usage, "prompt_tokens", None)
@@ -47,15 +83,37 @@ def _note_usage(model: str, response) -> None:
     u["istek"] += 1
     u["istem"] += p
     u["yanit"] += c
+    r, guessed = reasoning_tokens(response)
+    if r:
+        u["akil"] = u.get("akil", 0) + r
+        if guessed:
+            u["akil_tahmini"] = True
+
+
+def _note_waste(model: str, response) -> None:
+    """Kullanılmayan (kesik/boş) yanıtın token'ları: hayalet token. Yanıt token'ı sayılır ama hiçbir
+    çıktıya dönüşmez; düşünme açıkken payın tamamı böyle gidebiliyor (knh-3, 24 Aralık 2026)."""
+    c = getattr(getattr(response, "usage", None), "completion_tokens", None)
+    if isinstance(c, int) and model in USAGE:
+        USAGE[model]["bosa"] = USAGE[model].get("bosa", 0) + c
 
 
 def usage_summary() -> str:
-    """'Groq kullanımı: qwen/qwen3.8-27b 2 istek, 9.212 istem + 1.854 yanıt token' (yoksa '')."""
+    """'Groq kullanımı: qwen/qwen3.8-27b 2 istek, 9.212 istem + 1.854 yanıt token' (yoksa ''). Akıl
+    yürütme ya da boşa giden yanıt varsa parantez içinde: '(1.200'ü akıl yürütme, 900'ü boşa)'."""
     if not USAGE:
         return ""
     def n(x):
         return f"{x:,}".replace(",", ".")
-    parts = [f"{m} {u['istek']} istek, {n(u['istem'])} istem + {n(u['yanit'])} yanıt token"
+
+    def extra(u):
+        bits = []
+        if u.get("akil"):
+            bits.append(f"{'~' if u.get('akil_tahmini') else ''}{n(u['akil'])} akıl yürütme")
+        if u.get("bosa"):
+            bits.append(f"{n(u['bosa'])} boşa giden")
+        return f" ({', '.join(bits)})" if bits else ""
+    parts = [f"{m} {u['istek']} istek, {n(u['istem'])} istem + {n(u['yanit'])} yanıt token{extra(u)}"
              for m, u in sorted(USAGE.items())]
     return "Groq kullanımı (bu koşu): " + "; ".join(parts)
 
@@ -150,6 +208,21 @@ _MIN_MAX_COMPLETION_TOKENS = 1024  # 413'ten sonra küçültmenin tabanı (çevi
 # koşunun dördünde bu ret vardı.
 SMALL_OUT = 960
 _MIN_CALLER_OUT = 128
+
+# Akıl yürütme açık çağrılar (reasoning_effort "none" değil): düşünme token'ları yanıt payından yer, yani
+# pay düşünme + yanıt kadar olmalı. Üst sınır bu; çağıran ayarlar (bkz. translate.review_max_out).
+REASONING_MAX_COMPLETION_TOKENS = 8192
+
+
+def _reasoning_kwargs(model: str, reasoning_effort: str) -> dict:
+    """Düşünme açıkken Qwen'e reasoning_format="parsed" gider: düşünme message.reasoning'e ayrılır, yanıt
+    yalnızca cevaptır. Varsayılan "raw"da düşünme <think> etiketleriyle yanıtın içine yazılıyor; pay
+    düşünürken biterse kapanmamış etiket gerçek yanıt sanılabiliyordu (bkz. strip_reasoning). gpt-oss bu
+    parametreyi desteklemiyor (düşünmeyi zaten ayrı verir); "none"da hiçbir şey değişmez. extra_body: eski
+    groq paketinde de çalışsın diye (bilinmeyen anahtar TypeError olurdu)."""
+    if reasoning_effort != "none" and model.startswith("qwen/"):
+        return {"extra_body": {"reasoning_format": "parsed"}}
+    return {}
 
 
 # Groq'un iki ayrı token hatası var ve ikisinin iletisinde de "tokens per minute" geçiyor:
@@ -320,8 +393,12 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
     # max_out: çağıranın beklediği yanıt boyutuna göre başlangıç payı (yoksa varsayılan). Model
     # takılıp (görünmez akıl yürütme döngüsü gibi) boşa token ürettiğinde kayıp bu payla sınırlı kalır;
     # yanıt sığmazsa bir kez tam payla yeniden denenir. shrunk: pay 413 yüzünden küçültüldü mü.
-    max_out = min(int(max_out), _DEFAULT_MAX_COMPLETION_TOKENS) if max_out else _DEFAULT_MAX_COMPLETION_TOKENS
+    # Düşünme açıkken pay düşünme + yanıttır: üst sınır daha yüksek (bkz. REASONING_MAX_COMPLETION_TOKENS).
+    thinking = reasoning_effort != "none"
+    cap = REASONING_MAX_COMPLETION_TOKENS if thinking else _DEFAULT_MAX_COMPLETION_TOKENS
+    max_out = min(int(max_out), cap) if max_out else _DEFAULT_MAX_COMPLETION_TOKENS
     max_out = max(max_out, _MIN_CALLER_OUT)
+    extra_kwargs = _reasoning_kwargs(model, reasoning_effort)
     shrunk = False
     transient_errors = 0
     # no_think: model görünür hiçbir şey yazmadan payı bitirdiyse sonraki istek Qwen'in düşünmeyi
@@ -358,6 +435,7 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                 temperature=temperature,
                 max_completion_tokens=max_out,
                 reasoning_effort=reasoning_effort,
+                **extra_kwargs,
             )
             key_index[0] = (idx + 1) % len(clients)
             info.pop("otpm_strikes", None)
@@ -377,13 +455,26 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
                          (f", {spent} yanıt token'ı" if isinstance(spent, int) else "")
                 print(f"  Uyarı: model yanıtı yarıda kesildi (finish_reason=length, "
                       f"key {info['id']}, ham uzunluk: {len(raw or '')}{detail})")
+                _note_waste(model, response)
+                visible = strip_reasoning(raw or "").strip()
+                if thinking:
+                    # Düşünme açıkken kesilen yanıt yeniden GÖNDERİLMEZ: her deneme payın tamamını yeniden
+                    # görünmez düşünmeye yakar (knh-3, 24 Aralık 2026: "low" 2048 ve 3500 token'ı düşünüp
+                    # tek satır yazamadı, pay büyütülünce kayıp ikiye katlandı). Kayıp tek payla sınırlı
+                    # kalır; çağıran vazgeçer ya da düşünmeden dener.
+                    why = ("düşünme payın tamamını yedi, görünür yanıt yok" if not visible
+                           else "yanıt düşünmeden sonra yarıda kesildi")
+                    print(f"  Hata: {why} (reasoning_effort={reasoning_effort}, pay {max_out}) — "
+                          f"yeniden denenmiyor, bu çağrı ATLANIYOR.")
+                    return None
                 if shrunk:
                     # Pay TPM yüzünden küçültülmüştü: aynı payla yeniden denemek aynı yerde keser,
                     # yalnızca dakikalık payı tüketir. Parça atlanır, çağıran böler.
                     print(f"  Hata: yanıt küçültülmüş paya ({max_out} token) sığmadı — "
                           f"bu parça ATLANACAK (üzerine yazılmayacak).")
                     return None
-                if not (raw or "").strip() and reasoning_effort == "none":
+                # Görünür kısım boşsa (yalnızca kapanmamış <think> geldiyse de) düşünmeye dalmış demektir.
+                if not visible:
                     # Görünür tek kelime yazmadan payı bitirdi: model reasoning_effort="none"a rağmen
                     # düşünmeye dalmış. knh-3'te (Aralık 2026) aynı parça art arda 2-4 hesapta
                     # 3.500 token boş döndü; payı büyütmek ya da aynısını tekrarlamak işe yaramıyor,
@@ -416,6 +507,11 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
 
             if not raw or not raw.strip():
                 print(f"  Uyarı: model boş yanıt döndürdü (key {info['id']})")
+                _note_waste(model, response)
+                if thinking:
+                    # Düşünüp boş yanıt: yeniden göndermek düşünmeyi yeniden öder (bkz. kesilme dalı).
+                    print("  Hata: düşünmeden sonra yanıt boş — yeniden denenmiyor, bu çağrı ATLANIYOR.")
+                    return None
                 empty_retries += 1
                 if empty_retries <= retries:
                     wait = 5 * empty_retries
@@ -430,6 +526,10 @@ def call(clients: list, key_index: list, system_msg: str, user_msg: str,
             if not result:
                 print(f"  Uyarı: clean_output sonrası boş — ham uzunluk: {len(raw)}")
                 print(f"  Ham başlangıç: {raw[:200]!r}")
+                _note_waste(model, response)
+                if thinking:
+                    print("  Hata: yanıtta düşünmeden başka bir şey yok — yeniden denenmiyor, bu çağrı ATLANIYOR.")
+                    return None
                 empty_retries += 1
                 if empty_retries <= retries:
                     wait = 5 * empty_retries
