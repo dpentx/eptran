@@ -1,0 +1,86 @@
+[
+  {
+    "bolum": "001",
+    "tur": "kisi",
+    "cumle": "O da bana gelebileceğimi söyledi.",
+    "aciklama": "Tobin, ablasının ona gelebileceğini söylediğini anlatmış; 'gelebileceğimi' konuşanı (Corwin) gelecek kişi yapıyor."
+  },
+  {
+    "bolum": "001",
+    "tur": "kisi",
+    "cumle": "\"Söylemedin mi gelebileceğimi?\" dedi Ilse ağzını açamadan.",
+    "aciklama": "Konuşan Tobin, Ilse ağzını açamadan söylüyor; çeviri sözü Ilse'ye veriyor ve cümleyi soruya çeviriyor."
+  },
+  {
+    "bolum": "002",
+    "tur": "anlam",
+    "cumle": "parmaklarında o kadar çok mürekkep vardı ki çay bardağındaki çay griye dönmüş, adeta mürekkep gibi yapışıp kalmıştı.",
+    "aciklama": "Lakap, Tobin onun mürekkepli parmaklarla çay içişini görünce takılmış ve mürekkep gibi ona yapışmış; çeviride izleme kaybolmuş, 'yapışan' belirsiz."
+  },
+  {
+    "bolum": "002",
+    "tur": "sayi",
+    "cumle": "iki yüz dokuzunu kullandık",
+    "aciklama": "Kaynakta 290 (iki yüz doksan); 312 − 290 = 22 hesabı da buna dayanıyor."
+  },
+  {
+    "bolum": "002",
+    "tur": "anlam",
+    "cumle": "Ilse, Saltmarsh’taki en güzel evin penceresinde bir kez daha böyle bir fener görmüştü.",
+    "aciklama": "Kaynak 'daha önce bir kez' diyor; 'bir kez daha' yeniden görmek anlamına geliyor."
+  },
+  {
+    "bolum": "003",
+    "tur": "olumsuzlama",
+    "cumle": "Leydi Verena, Ilse’nin beklediği gibi sözünü kesmeden dinledi.",
+    "aciklama": "Kaynak: Ilse bunu BEKLEMİYORDU; çeviri tersine çevirmiş."
+  },
+  {
+    "bolum": "003",
+    "tur": "anlam",
+    "cumle": "“Aldous, bir gün fazla yaşında olsa bile otuz yaşındadır,”",
+    "aciklama": "'thirty if he's a day' = en az otuz yaşında; deyim harfiyen çevrilip anlamsızlaşmış."
+  },
+  {
+    "bolum": "003",
+    "tur": "olumsuzlama",
+    "cumle": "Her zaman başkalarının yükünü taşımasını sevmiştir.",
+    "aciklama": "Kaynak: yükünü hep BAŞKALARINA taşıtmayı severdi; çeviri kimin kimin yükünü taşıdığını tersine çeviriyor."
+  },
+  {
+    "bolum": "003",
+    "tur": "anlam",
+    "cumle": "“Kimse kimseden gümüş bir fener almaz.”",
+    "aciklama": "Kaynak: kimse kimseye gümüş fener VERMEZ (Ilse 'bana verdi' diyor)."
+  },
+  {
+    "bolum": "003",
+    "tur": "kisi",
+    "cumle": "Adamcağız göğsüne elini koyup ciddi ciddi yemin etti.",
+    "aciklama": "Yemin eden on yaşındaki Tobin; 'adamcağız' yanlış kişi/üslup."
+  },
+  {
+    "bolum": "004",
+    "tur": "anlam",
+    "cumle": "Fenwick'in kuzeyde beş çocuklu, içkici bir kocası olan bir kızı var.",
+    "aciklama": "Kızın beş çocuğu ve içkici bir kocası var; çeviri beş çocuğu kocaya bağlıyor."
+  },
+  {
+    "bolum": "004",
+    "tur": "olumsuzlama",
+    "cumle": "Ayağa kalktı, dizleri çatırdadı ve aşağıdan ona baktı.",
+    "aciklama": "Kaynak: ayağa kalkıp ona YUKARIDAN baktı; yön ters."
+  },
+  {
+    "bolum": "004",
+    "tur": "olumsuzlama",
+    "cumle": "Tek bir fener bile tutuşmadı.",
+    "aciklama": "Kaynak: hiçbiri yanmazlık etmedi (hepsi yandı); çift olumsuzluk tek olumsuza dönüp anlam ters çıkmış."
+  },
+  {
+    "bolum": "004",
+    "tur": "anlam",
+    "cumle": "O sabah herkesin rezervuarını taze yağla doldurmuştu",
+    "aciklama": "Kaynak: BİRİ o sabah BÜTÜN hazneleri taze yağla doldurmuştu; özne kaybolmuş, 'herkesin' yanlış."
+  }
+]
