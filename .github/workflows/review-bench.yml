@@ -1,0 +1,122 @@
+name: Gözden geçirme ölçümü
+
+# Gözden geçirme adımını (translate.refine_translation) düşünme düzeylerine göre ölçer: eval/review_bench.py.
+# Kitap eval/review/<ad>/ altında (özgün, CC0). İki aşama:
+#   translate  kitabın İngilizcesini hattın translate_chapter'ıyla çevirir → artifact (tr_ham/)
+#   review     her çeviri kümesi × bölüm × düzey için gözden geçirme isteği → artifact (sonuc.jsonl, ozet.md)
+# Sonuçlar yalnızca artifact olarak yüklenir; hiçbir dala, library'ye ya da siteye yazılmaz.
+#
+# Groq kotası çeviriyle ORTAK: aktif bir kitap (book/*) ya da bekleyen bir yükleme (queue/*) varken,
+# `force` işaretlenmedikçe çalışmaz. Düşünme açık yanıtlar uzun olduğu için OTPM'e (1000/dk) sık çarpar;
+# koşu anahtarlar açılana kadar bekler, yavaş olması normal.
+on:
+  workflow_dispatch:
+    inputs:
+      book:
+        description: "eval/review altındaki kitap klasörü"
+        required: true
+        default: "fenerci"
+      stage:
+        description: "translate (kitabı çevir) ya da review (gözden geçirmeyi ölç)"
+        required: true
+        type: choice
+        options: [review, translate]
+        default: review
+      efforts:
+        description: "Virgüllü düşünme düzeyleri (none, low, medium, high)"
+        required: true
+        default: "none,low,medium"
+      variants:
+        description: "Virgüllü çeviri kümeleri (tr_<küme>/ klasörleri)"
+        required: true
+        default: "ham,tohumlu"
+      model:
+        description: "Gözden geçirme modeli (boş = çeviri modeli)"
+        required: false
+        default: ""
+      max_out:
+        description: "Düşünme açıkken yanıt payı (boş = translate.REVIEW_MAX_OUT_BY_EFFORT)"
+        required: false
+        default: ""
+      label:
+        description: "Sonuç klasörünün etiketi (boş = tarih)"
+        required: false
+        default: ""
+      force:
+        description: "Aktif çeviri varken de çalıştır (kota yarışır!)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: eptran-eval
+  cancel-in-progress: false
+
+# Takılan indirme kesilsin: 60 sn boyunca 1 KB/sn'nin altında kalan git aktarımı iptal olur, checkout yeniden dener.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+
+    steps:
+      # Yalnızca kod ve ölçüm verisi iner (output/ ve input/ ~300 MB, gerekmez).
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            eval
+            series
+            dictionary
+
+      - name: Aktif çeviri var mı?
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          active=$(git ls-remote --heads origin 'book/*' 'queue/*' | wc -l)
+          if [ "$active" != "0" ] && [ "$FORCE" != "true" ]; then
+            echo "::error::Aktif/bekleyen kitap var ($active dal). Groq kotası çeviriyle ortak; bitmesini bekle ya da 'force' işaretle."
+            exit 1
+          fi
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Ölç
+        env:
+          BOOK: ${{ inputs.book }}
+          STAGE: ${{ inputs.stage }}
+          EFFORTS: ${{ inputs.efforts }}
+          VARIANTS: ${{ inputs.variants }}
+          MODEL: ${{ inputs.model }}
+          LABEL: ${{ inputs.label }}
+          REVIEW_MAX_OUT: ${{ inputs.max_out }}
+          PYTHONUNBUFFERED: "1"
+          GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_API_KEY_5: ${{ secrets.GROQ_API_KEY_5 }}
+          GROQ_API_KEY_6: ${{ secrets.GROQ_API_KEY_6 }}
+        run: |
+          case "$BOOK" in *[!A-Za-z0-9_-]*|"") echo "::error::geçersiz kitap adı"; exit 1;; esac
+          python eval/review_bench.py "$STAGE" --book "eval/review/$BOOK" \
+            --efforts "$EFFORTS" --variants "$VARIANTS" --model "$MODEL" --label "$LABEL"
+
+      - name: Sonuçları yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-bench-${{ inputs.stage }}
+          path: eval/results/
+          if-no-files-found: ignore
