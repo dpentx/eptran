@@ -85,6 +85,20 @@ düzeltme), gerçek ciltte ise öneriler ya aynı cümleydi ya da denetimden ge�
 olmayan zarflar, kaybolan nesne, değişen zaman); geçenler de metni elle düzeltilmiş hâline yaklaştırmadı. Hatta
 alınmadı. "… tarafından" ve "-e sahip" için hâlâ iyi bir yol yok.
 
+## Gözden geçirme ölçümü (Ocak 2027)
+
+`review_bench.py` + `review-bench.yml`: gözden geçirme adımının (`translate.refine_translation`) düşünme
+düzeylerine (none/low/medium) göre kaç hata yakaladığını ve kaça mal olduğunu ölçer. Eczacı serisi bunun
+için uygun değil: sözlük, tuzaklar ve hitap tablosu o ciltlerin düzeltilmiş hâlinden çıktı. Ölçüm bu iş
+için yazılmış küçük, özgün bir kitapla yapılır: `review/fenerci/` (4 bölüm, ~3.200 kelime, CC0).
+
+1. `translate` aşaması kitabı hattın `translate_chapter`'ıyla çevirir (artifact). Çıktı `tr_ham/` olarak eklenir.
+2. Aynı çevirinin bir kopyasına bilinen hatalar konur (`tr_tohumlu/`; anahtar `tohum.json`): ters dönmüş
+   olumsuzlama, atlanmış ve uydurma cümle, karışan kişi, değişen sayı.
+3. `review` aşaması her küme × bölüm × düzey için üretimdekiyle aynı istemi gönderir. Sonuç `sonuc.jsonl`
+   (yanıt, öneriler, token, düşünme, boşa giden, süre, 413) ve `ozet.md`. Önerinin doğru olup olmadığına
+   insan bakar; araç yalnızca tohumlu cümleye dokunup dokunmadığını işaretler.
+
 ## Few-shot
 
 `fewshot.json` boşken hiçbir şey değişmez. İyi bir çifti eklemek için:
