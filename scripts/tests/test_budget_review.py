@@ -434,10 +434,12 @@ class HiddenThinkingTest(unittest.TestCase):
         self.assertEqual(self.log, [(1, 1500), (2, 3500)])
         self.assertNotIn("/no_think", self.users[1])
 
-    def test_gozden_gecirme_bir_tam_payli_denemeden_sonra_vazgecer(self):
+    def test_dusunme_acikken_kesilen_yanit_yeniden_gonderilmez(self):
+        # Eskiden pay 3500'e büyütülüp bir kez daha gönderiliyordu: düşünme aynı payı yine yiyor, kayıp
+        # ikiye katlanıyordu (knh-3, 24 Aralık 2026). Bkz. test_akil_yurutme.py.
         cl = self.clients([ok("", finish="length")], [ok("", finish="length")], [ok()])
         self.assertIsNone(gc.call(cl, [0], "s", "u", reasoning_effort="low", max_out=2048, retries=0))
-        self.assertEqual(self.log, [(1, 2048), (2, 3500)])
+        self.assertEqual(self.log, [(1, 2048)])
 
     def test_anahtar_yansirsa_temizlenir(self):
         self.assertEqual(gc.clean_output("Merhaba.\n\n/no_think"), "Merhaba.")

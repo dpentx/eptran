@@ -545,41 +545,10 @@ def translate_chapter(chapter: dict, clients: list, key_index: list,
     return result
 
 
-def refine_translation(source_text: str, translation: str, clients: list,
-                       key_index: list, chapter_title: str,
-                       memory_ctx: str = "", protected_str: str = "",
-                       model: str | None = None, dry_run: bool = False) -> str:
-    """
-    İlk çeviriyi kaynakla KARŞILAŞTIRIP gözden geçiren, AYRI ve ODAKLI
-    bir ikinci geçiş. translate_chapter()'ın hemen ardından çağrılır.
-
-    NEDEN AYRI BİR GEÇİŞ (tek seferde değil): Bir model aynı anda hem
-    akıcı/yaratıcı metin ÜRETMEK hem de o metni SIKI şekilde DENETLEMEK
-    arasında geçiş yapmakta zorlanır — bunlar farklı bilişsel modlar.
-    Gerçek üretim kanıtı (knh-11'in Gemini denetimi, bkz. qa_audit.py)
-    bunu doğruluyor: review.py'nin İngilizce-kalıntı denetimi hiçbirini
-    YAKALAYAMADIĞI 84 anlam kayması bulundu — çünkü hepsi YÜZEYDE akıcı,
-    "doğru görünen" Türkçe cümlelerdi (olumsuzlamanın tersine dönmesi,
-    atlanmış cümleler, karakter adının belirsiz zamire dönüşmesi, hatta
-    bazı yerlerde kaynakta OLMAYAN uydurma diyalog satırları). Bunların
-    HİÇBİRİ kelime bazlı bir kontrolle yakalanamaz — sadece kaynakla
-    KARŞILAŞTIRMALI bir okuma yakalayabilir. Bu fonksiyon tam olarak
-    bunu yapıyor: modele üretmek değil, SADECE karşılaştırıp gerekirse
-    düzeltmek görevi veriyor.
-
-    reasoning_effort="low" kullanılıyor (varsayılan "none" değil) —
-    bu, gc.call()'ın kendi belgelediği "nadiren daha derin akıl
-    yürütme gerektiren çağrılar" durumu; karşılaştırma/analiz görevi
-    ham üretimden farklı, gerçek adım-adım muhakeme faydalı olabilir.
-
-    GÜVENLİK (bu geçiş ASLA çeviriyi kötüleştirmemeli):
-    - API başarısız olursa (None, ya da tüm key'ler kilitliyse) ORİJİNAL
-      çeviri hiç dokunulmadan döner — bu adım tamamen OPSİYONEL bir
-      iyileştirme, ana çeviriyi ASLA riske atmaz.
-    - Model metni yeniden yazmaz, yalnızca düzeltme çiftleri (ESKİ/YENİ) bildirir; kod her birini
-      çeviride TEK bir yerde bulursa uygular, bulamazsa atlar (bkz. apply_review). Yanıt biçim
-      dışıysa, çok fazla düzeltme varsa ya da metnin çoğu silinecekse ORİJİNAL çeviri korunur.
-    """
+def review_messages(source_text: str, translation: str, chapter_title: str,
+                    memory_ctx: str = "", protected_str: str = "") -> tuple:
+    """Gözden geçirme isteminin (system, user) mesajları. refine_translation ve ölçüm aracı
+    (eval/review_bench.py) aynı istemi kullansın diye ayrı."""
     system_msg = (
         f"Sen titiz bir çeviri editörüsün. \"{chapter_title}\" bölümünün "
         f"İngilizce kaynağı ile ilk Türkçe çevirisi verilecek. Görevin "
@@ -618,17 +587,58 @@ def refine_translation(source_text: str, translation: str, clients: list,
         system_msg += f"\n\n{memory_ctx}"
 
     user_msg = f"KAYNAK:\n{source_text}\n\nİLK ÇEVİRİ:\n{translation}"
+    return system_msg, user_msg
+
+
+def refine_translation(source_text: str, translation: str, clients: list,
+                       key_index: list, chapter_title: str,
+                       memory_ctx: str = "", protected_str: str = "",
+                       model: str | None = None, dry_run: bool = False,
+                       reasoning_effort: str | None = None) -> str:
+    """
+    İlk çeviriyi kaynakla KARŞILAŞTIRIP gözden geçiren, AYRI ve ODAKLI
+    bir ikinci geçiş. translate_chapter()'ın hemen ardından çağrılır.
+
+    NEDEN AYRI BİR GEÇİŞ (tek seferde değil): Bir model aynı anda hem
+    akıcı/yaratıcı metin ÜRETMEK hem de o metni SIKI şekilde DENETLEMEK
+    arasında geçiş yapmakta zorlanır — bunlar farklı bilişsel modlar.
+    Gerçek üretim kanıtı (knh-11'in Gemini denetimi, bkz. qa_audit.py)
+    bunu doğruluyor: review.py'nin İngilizce-kalıntı denetimi hiçbirini
+    YAKALAYAMADIĞI 84 anlam kayması bulundu — çünkü hepsi YÜZEYDE akıcı,
+    "doğru görünen" Türkçe cümlelerdi (olumsuzlamanın tersine dönmesi,
+    atlanmış cümleler, karakter adının belirsiz zamire dönüşmesi, hatta
+    bazı yerlerde kaynakta OLMAYAN uydurma diyalog satırları). Bunların
+    HİÇBİRİ kelime bazlı bir kontrolle yakalanamaz — sadece kaynakla
+    KARŞILAŞTIRMALI bir okuma yakalayabilir. Bu fonksiyon tam olarak
+    bunu yapıyor: modele üretmek değil, SADECE karşılaştırıp gerekirse
+    düzeltmek görevi veriyor.
+
+    AKIL YÜRÜTME: repo değişkeni REVIEW_REASONING (none/low/medium/high; bkz. review_reasoning).
+    Varsayılan Qwen'de "none": 24 Aralık 2026'da (knh-3) "low" 2048 ve 3500 token'lık payı görünmez
+    düşünmeye harcayıp yanıt yazamamıştı. Düşünme açıkken pay düşünme + yanıt kadar olmalı
+    (review_max_out); ölçüm aracı eval/review_bench.py. reasoning_effort verilirse değişkeni ezer.
+
+    GÜVENLİK (bu geçiş ASLA çeviriyi kötüleştirmemeli):
+    - API başarısız olursa (None, ya da tüm key'ler kilitliyse) ORİJİNAL
+      çeviri hiç dokunulmadan döner — bu adım tamamen OPSİYONEL bir
+      iyileştirme, ana çeviriyi ASLA riske atmaz.
+    - Model metni yeniden yazmaz, yalnızca düzeltme çiftleri (ESKİ/YENİ) bildirir; kod her birini
+      çeviride TEK bir yerde bulursa uygular, bulamazsa atlar (bkz. apply_review). Yanıt biçim
+      dışıysa, çok fazla düzeltme varsa ya da metnin çoğu silinecekse ORİJİNAL çeviri korunur.
+    """
+    system_msg, user_msg = review_messages(source_text, translation, chapter_title,
+                                           memory_ctx=memory_ctx, protected_str=protected_str)
 
     model = model or gc.MODEL
-    # Qwen'de reasoning_effort="none": "low" ile model ilk canlı denemede (knh-3, 24 Aralık 10:17) 2048
-    # ve 3500 token'ı görünmez akıl yürütmeye harcayıp tek satır yanıt yazamadı (~14 bin token boşa).
+    # Qwen'de varsayılan reasoning_effort="none": "low" ile model ilk canlı denemede (knh-3, 24 Aralık 10:17)
+    # 2048 ve 3500 token'ı görünmez akıl yürütmeye harcayıp tek satır yanıt yazamadı (~14 bin token boşa).
     # gpt-oss ailesi akıl yürütmeyi kapatamıyor: en düşük ayar ve ona yer bırakan pay.
-    qwen = model.startswith("qwen/")
+    # Verilen düzey de aynı denetimden geçer (gpt-oss'ta "none" yok, tanınmayan değer "none" olur).
+    effort = review_reasoning(model, {"REVIEW_REASONING": reasoning_effort} if reasoning_effort else None)
     try:
         # retries=0: opsiyonel adım; bir kez daha da olmazsa vazgeçilir, çeviri zaten hazır.
         reply = gc.call(clients, key_index, system_msg, user_msg, temperature=0.1,
-                        reasoning_effort="none" if qwen else "low",
-                        max_out=REVIEW_MAX_OUT if qwen else REVIEW_MAX_OUT_REASONING,
+                        reasoning_effort=effort, max_out=review_max_out(effort, model),
                         retries=0, model=model)
     except gc.AllKeysLockedError:
         # Bu adım opsiyonel bir İYİLEŞTİRME — ana çeviri zaten başarıyla
@@ -682,6 +692,34 @@ def refine_enabled(env=None) -> bool:
     return refine_mode(env) != "off"
 
 
+def review_reasoning(model: str | None = None, env=None) -> str:
+    """Gözden geçirmenin akıl yürütme düzeyi: repo değişkeni REVIEW_REASONING (none/low/medium/high).
+    Boş ya da tanınmayan değerde Qwen'de "none"; akıl yürütmeyi kapatamayan modellerde (gpt-oss) "low"
+    (onlarda "none" yok)."""
+    env = os.environ if env is None else env
+    qwen = (model or gc.MODEL).startswith("qwen/")
+    value = str(env.get("REVIEW_REASONING", "")).strip().lower()
+    if value not in REVIEW_EFFORTS:
+        value = "none"
+    if value == "none" and not qwen:
+        value = "low"
+    return value
+
+
+def review_max_out(effort: str, model: str | None = None, env=None) -> int:
+    """Gözden geçirme çağrısının yanıt payı. Düşünme açıkken düşünme de bu paydan yer. Repo değişkeni
+    REVIEW_MAX_OUT (en az 256) düşünme açık çağrılarda ezer; "none"da pay hep REVIEW_MAX_OUT sabitidir."""
+    env = os.environ if env is None else env
+    if effort == "none":
+        return REVIEW_MAX_OUT
+    raw = str(env.get("REVIEW_MAX_OUT", "")).strip()
+    if raw.isdigit() and int(raw) >= 256:
+        return min(int(raw), gc.REASONING_MAX_COMPLETION_TOKENS)
+    if not (model or gc.MODEL).startswith("qwen/") and effort == "low":
+        return REVIEW_MAX_OUT_REASONING
+    return REVIEW_MAX_OUT_BY_EFFORT.get(effort, REVIEW_MAX_OUT_REASONING)
+
+
 def review_model(env=None) -> str:
     """Gözden geçirme modeli: repo değişkeni REVIEW_MODEL (örn. openai/gpt-oss-120b), yoksa çeviri
     modeli. Groq'ta paylar model başına olduğu için başka bir model çevirinin günlük payından yemez;
@@ -696,6 +734,10 @@ def review_model(env=None) -> str:
 # hiçbir cümle kazara değişmez, bulunamayan düzeltme atlanır, çeviri hiçbir koşulda kaybolmaz.
 REVIEW_MAX_OUT = 2048  # "TAMAM" ya da birkaç düzeltme çifti; model takılırsa kayıp bununla sınırlı
 REVIEW_MAX_OUT_REASONING = 3072  # akıl yürütmesi kapatılamayan modeller (gpt-oss) için
+# Qwen'de düşünme açıkken pay = düşünme + yanıt. "low" 3500'e de sığmamıştı (knh-3). Sayılar ölçülene kadar
+# tahmin; REVIEW_MAX_OUT repo değişkeni ezer. Üst sınır gc.REASONING_MAX_COMPLETION_TOKENS.
+REVIEW_MAX_OUT_BY_EFFORT = {"low": 6144, "medium": 8192, "high": 8192}
+REVIEW_EFFORTS = ("none", "low", "medium", "high")
 MAX_DRY_RUN_LOG = 5
 MAX_REVIEW_FIXES = 25
 # Satır başında "1." / "-" ya da **kalın** yazılmış etiketler de kabul edilir (model bazen öyle yazıyor).
