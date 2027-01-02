@@ -42,7 +42,9 @@
     "Mister Kaiki": "Kaiki-san",
     "Missus Hanekawa": "Hanekawa-san",
     "Cat": "Kedi",
-    "Tiger": "Kaplan"
+    "Tiger": "Kaplan",
+    "Miss H": "H-san",
+    "Miss T": "T-san"
   },
   "terms": {
     "vampire": "vampir",
@@ -54,7 +56,7 @@
   },
   "notes": [
     "'aberration' (Japonca kaii) serinin temel terimi: her yerde 'tuhaflık', çoğulu 'tuhaflıklar'. 'tuhaf' sözcüğü ona ayrılsın: 'strange', 'weird', 'odd' için 'garip', 'acayip', 'alışılmadık' gibi karşılıklar seç.",
-    "İngilizce baskı Japoncadaki '-san' hitabını 'Miss X', 'Mister X', 'Missus X' diye çevirmiş: Türkçede 'X-san' yaz (Miss Senjogahara → Senjogahara-san, Mister Oshino → Oshino-san). 'Bayan/Bay', 'Hanım/Bey' kullanma; İngilizcede hitap yoksa ekleme.",
+    "İngilizce baskı Japon adlarındaki '-san' hitabını 'Miss X', 'Mister X', 'Missus X' diye çevirmiş: Türkçede 'X-san' yaz (Miss Senjogahara → Senjogahara-san, Mister Oshino → Oshino-san, Miss H → H-san). Japon adlarında 'Bayan/Bay', 'Hanım/Bey' kullanma; İngilizcede hitap yoksa ekleme. Batılı adlar ve 'Mr.' kısaltması bu kurala girmez ('Mr. Samsa' → 'Bay Samsa').",
     "Büyük harfle geçen 'Cat' ve 'Tiger' tuhaflıkların adıdır: 'Kedi' ve 'Kaplan' diye büyük harfle yaz. Küçük harfli 'cat' ve 'tiger' sıradan kedi ve kaplandır."
   ],
   "aliases": [
