@@ -6,13 +6,13 @@
   "source_type": "epub",
   "total": 14,
   "completed": 0,
-  "current_chapter": "",
+  "current_chapter": "001",
   "started_at": "2027-01-02T10:32:31.239484+00:00",
   "queue_mode": true,
   "series": "monogatari",
   "volume": 7,
   "source_name": "Monogatari_Series_v07_-_NEKOMONOGATARI__BLACK___Vertical___LuCaZ_",
   "intake": "gemini",
-  "updated_at": "2027-01-02T10:32:31.439309+00:00",
+  "updated_at": "2027-01-02T10:33:30.531984+00:00",
   "library_series": "monogatari"
 }
