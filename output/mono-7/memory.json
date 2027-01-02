@@ -13,7 +13,44 @@
     "Shinji": "Shinji",
     "Gregor Samsa": "Gregor Samsa",
     "Jesus Christ": "İsa Mesih",
-    "Saint Valentine": "Aziz Valentine"
+    "Saint Valentine": "Aziz Valentine",
+    "Araragi": "Araragi",
+    "Koyomi": "Koyomi",
+    "Hanekawa": "Hanekawa",
+    "Tsubasa": "Tsubasa",
+    "Black Hanekawa": "Black Hanekawa",
+    "Senjogahara": "Senjogahara",
+    "Hitagi": "Hitagi",
+    "Karen": "Karen",
+    "Tsukihi": "Tsukihi",
+    "Kanbaru": "Kanbaru",
+    "Suruga": "Suruga",
+    "Nadeko Sengoku": "Nadeko Sengoku",
+    "Sengoku": "Sengoku",
+    "Mayoi Hachikuji": "Mayoi Hachikuji",
+    "Hachikuji": "Hachikuji",
+    "Meme Oshino": "Meme Oshino",
+    "Oshino": "Oshino",
+    "Shinobu Oshino": "Shinobu Oshino",
+    "Shinobu": "Shinobu",
+    "Kissshot Acerolaorion Heartunderblade": "Kissshot Acerolaorion Heartunderblade",
+    "Izuko Gaen": "Izuko Gaen",
+    "Gaen": "Gaen",
+    "Deishu Kaiki": "Deishu Kaiki",
+    "Kaiki": "Kaiki",
+    "Miss Senjogahara": "Senjogahara-san",
+    "Miss Hanekawa": "Hanekawa-san",
+    "Miss Kanbaru": "Kanbaru-san",
+    "Mister Oshino": "Oshino-san",
+    "Miss Gaen": "Gaen-san",
+    "Mister Araragi": "Araragi-san",
+    "Mister Senjogahara": "Senjogahara-san",
+    "Mister Kaiki": "Kaiki-san",
+    "Missus Hanekawa": "Hanekawa-san",
+    "Cat": "Kedi",
+    "Tiger": "Kaplan",
+    "Miss H": "H-san",
+    "Miss T": "T-san"
   },
   "terms": {
     "Golden Week": "Altın Hafta",
@@ -28,11 +65,14 @@
     "Nuuk": "Nuuk",
     "Showa Day": "Şova Günü",
     "Boogiepop": "Boogiepop",
-    "King of Distortion": "Bozulma Kralı"
+    "King of Distortion": "Bozulma Kralı",
+    "energy drain": "enerji emme",
+    "aberration": "tuhaflık"
   },
   "style_notes": "Koyomi Araragi'nin mizahi, dördüncü duvarı yıkan ve özgün iç konuşmalarıyla şekillenen birinci şahıs anlatımı.",
   "summaries": [
-    "001: Koyomi Araragi, Tsubasa Hanekawa ile yaşadığı \"Altın Hafta\" deneyiminin ardından onunla kendisi arasındaki derin benzerliği kabul ederken, Hanekawa'nın bir kediye olan ilgisinden duyduğu korkuyu ve bu durumun günlük hayatına etkisini anlatır."
+    "001: Koyomi Araragi, Tsubasa Hanekawa ile yaşadığı \"Altın Hafta\" deneyiminin ardından onunla kendisi arasındaki derin benzerliği kabul ederken, Hanekawa'nın bir kediye olan ilgisinden duyduğu korkuyu ve bu durumun günlük hayatına etkisini anlatır.",
+    "002: Koyomi, küçük kardeşleri Karen ve Tsukihi tarafından uyandırıldıktan sonra, romantik konularda deneyimsiz olduğunu fark edip Karen'dan aşkı nasıl tanıyacağına dair tavsiye ister. Karen, Koyomi'nin geçmişteki sosyal ilişkilerine atıfta bulunarak, birini beğenmenin \"onun çocuklarını istemek\" gibi dürtülerle anlaşıldığını söyler."
   ],
   "alt_basliklar": {}
 }
