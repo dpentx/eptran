@@ -149,7 +149,9 @@ yeni bir dersi bulunca buraya ekle.
   Tetikleyiciler: yükleme (`queue/**` push), çevirinin başlaması (`translate.py`), PR kapanınca
   (`delete-merged-book-branch.yml`; dal silme GITHUB_TOKEN'la olduğu için olay kendiliğinden tetiklemez),
   3 saatlik cron ve elle. Her çalıştırma listeyi baştan kurar, kapak kitap başına bir kez çıkar, yayımlanan
-  kitabın klasörü silinir. Bu dala başka hiçbir şey yazmaz.
+  kitabın klasörü silinir. Bu dala başka hiçbir şey yazmaz. Kuyruk dalının adı dosya adından gelir ve büyük
+  harf içerebilir; KOReader eklentisi ve site listede yalnızca küçük harfli ad ve kapak yolu kabul ettiği için
+  listeye küçük harfli karşılığı girer, dalın asıl adı `kuyruk` alanındadır (`api/status.js` onunla eşler).
 - Merge sonrası TEK workflow, iki SIRALI iş: `library-promote.yml` → `promote` (`staging/<slug>` →
   library `main`, **yayın biçimine** çevirir, Release'i yayımlar, staging'i siler; staging yoksa ve
   kitap ana dalda zaten varsa yalnızca Release'i yayımlar, yani tekrar çalıştırmak zararsız) ve
