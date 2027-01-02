@@ -3432,6 +3432,7 @@
   "doldurmak": false,
   "doldurmakla": false,
   "doldurulabilir": false,
+  "doldurulamaz": false,
   "dolduruldu": false,
   "doldurulursa": false,
   "doldurun": false,
