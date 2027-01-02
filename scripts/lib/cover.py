@@ -89,8 +89,9 @@ def load_cover(book_slug: str, originals_dir: str = "input/.originals"):
 
     Fail-soft: kapak çıkarılamaması çeviri/PR/ingest akışını asla etkilemez.
     """
-    path = os.path.join(originals_dir, f"{book_slug}.epub")
-    if not os.path.exists(path):
+    from . import source_store   # yerelde yoksa private eptran-source'tan
+    path = source_store.find(book_slug, originals_dir, exts=(".epub",))
+    if not path:
         return None
 
     try:
