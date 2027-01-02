@@ -48,6 +48,11 @@ COVER_CLOCK = "kapak-saat.jpg"
 INFO = "bilgi.json"
 SOURCE_EXTS = (".epub", ".pdf")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
+# Kuyruk dalının adı yüklenen dosyanın adından gelir (api/upload.js'in slugify'ı [^\w-] karakterlerini "_" yapar):
+# büyük harf ve baştaki "_" olabilir ("Monogatari_Series_v08_-_NEKOMONOGATARI__WHITE___Vertical___LuCaZ_"). KOReader
+# eklentisi ve yükleme sitesi listede yalnızca küçük harfli adları kabul ediyor; böyle bir kitap eskiden listeye
+# hiç girmiyordu (Ocak 2027, Nekomonogatari Beyaz). Listeye küçük harfli karşılığı girer, dalın asıl adı "kuyruk"ta.
+QUEUE_SLUG_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 # Durumlar (eklenti ve site bunları gösterir)
 SIRADA = "sirada"              # queue/<slug>: yüklendi, sırasını bekliyor
@@ -118,7 +123,17 @@ def _volume_of(slug: str, status: dict | None = None):
     if isinstance(vol, int) and vol > 0:
         return vol
     m = re.search(r"(\d+)$", slug or "")
+    if m:
+        return int(m.group(1))
+    # Dosya adından gelen kuyruk adları: "..._v08_-_...", "Vol_12_...", "Volume-3".
+    m = re.search(r"(?:^|[_\W])(?:v|vol|volume|cilt)[_ .-]*(\d{1,3})(?=$|[_\W])", slug or "", re.IGNORECASE)
     return int(m.group(1)) if m else None
+
+
+def _queue_key(raw: str):
+    """Kuyruk dalı adının listede kullanılan küçük harfli karşılığı (klasör adı da bu); uymuyorsa None."""
+    key = re.sub(r"^[^a-z0-9]+", "", (raw or "").lower())
+    return key if SLUG_RE.match(key) else None
 
 
 def _book_state(status: dict | None) -> str:
@@ -154,14 +169,19 @@ def collect(api) -> list:
     books.sort(key=lambda b: (_BOOK_ORDER[b["durum"]], b["eklendi"], b["slug"]))
 
     queue = []
+    taken = {b["slug"] for b in books}
     for name in names:
         if not name.startswith("queue/"):
             continue
-        slug = name[len("queue/"):]
+        raw = name[len("queue/"):]
         # Çevirisi yeni başlayan kitabın eski queue/ dalı translate.yml silene kadar birkaç saniye
         # durur; aynı kitap iki kez görünmesin (kısa adı değişmiş olabilir: knh-04 -> knh-4).
-        if not SLUG_RE.match(slug) or slug in started_from or f"book/{slug}" in names:
+        if not QUEUE_SLUG_RE.match(raw) or raw in started_from or f"book/{raw}" in names:
             continue
+        slug = _queue_key(raw)
+        if not slug or slug in taken:
+            continue
+        taken.add(slug)
         try:
             ready, date = api.upload_info(name)
         except Exception as e:
@@ -169,8 +189,11 @@ def collect(api) -> list:
             continue
         if not ready:
             continue   # yarım kalmış yükleme (yetim dal)
-        queue.append({"slug": slug, "dal": name, "durum": SIRADA, "seri": None,
-                      "cilt": _volume_of(slug), "eklendi": date, "_source": None})
+        entry = {"slug": slug, "dal": name, "durum": SIRADA, "seri": None,
+                 "cilt": _volume_of(raw), "eklendi": date, "_source": None}
+        if slug != raw:
+            entry["kuyruk"] = raw   # api/status.js sıradaki kitabı dal adıyla eşler
+        queue.append(entry)
     queue.sort(key=lambda q: (q["eklendi"], q["slug"]))
     for i, q in enumerate(queue, 1):
         q["sira"] = i
@@ -337,13 +360,16 @@ def manifest(entries: list, work: str) -> dict:
 
         def has(name, folder=folder):
             return os.path.exists(os.path.join(folder, name))
-        out.append({
+        row = {
             "slug": e["slug"], "durum": e["durum"], "sira": e["sira"],
             "baslik": info.get("baslik") or e["slug"], "yazar": info.get("yazar"),
             "seri": e["seri"], "cilt": e["cilt"], "eklendi": e["eklendi"] or None,
             "kapak": f"{e['slug']}/{COVER}" if has(COVER) else None,
             "kapak_saat": f"{e['slug']}/{COVER_CLOCK}" if has(COVER_CLOCK) else None,
-        })
+        }
+        if e.get("kuyruk"):
+            row["kuyruk"] = e["kuyruk"]
+        out.append(row)
     return {"surum": 1, "kitaplar": out}
 
 

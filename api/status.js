@@ -60,6 +60,9 @@ export default async function handler(req, res) {
       const out = {};
       for (const k of Array.isArray(d.kitaplar) ? d.kitaplar : []) {
         if (k && typeof k.slug === "string") out[k.slug] = k;
+        // Kuyruk dalının adı büyük harf içeriyorsa listede küçük harfli karşılığı durur, asıl adı "kuyruk"ta
+        // (scripts/pending_books.py). Sıradaki kitaplar aşağıda dal adıyla aranıyor.
+        if (k && typeof k.kuyruk === "string") out[k.kuyruk] = k;
       }
       return out;
     } catch {
