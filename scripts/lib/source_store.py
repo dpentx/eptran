@@ -10,6 +10,7 @@ eptran'da kalmaz. Kaynağı okuyan her yer buradan geçer:
   put(path, data, msg)  -> eptran-source'a yaz (varsa üstüne)
   delete(path, msg)     -> eptran-source'tan sil (sha verilirse yalnızca o sürümü)
   available()           -> token var mı (yazma denenebilir mi)
+  offload_local(slug)   -> kitap dalında kalmış yerel kopyayı eptran-source'a taşı (PR'dan önce, convert.py)
   blob_sha(data)        -> git blob sha'sı (GitHub'ın verdiği "sha" ile karşılaştırmak için)
 
 Önce çalışma klasörüne bakılır: geçiş döneminde ve eski kitap dallarında dosya hâlâ orada olabilir.
@@ -203,3 +204,36 @@ def delete(path: str, message: str, sha: str | None = None) -> bool:
     if os.path.isfile(cached):
         os.remove(cached)
     return True
+
+
+def offload_local(slug: str, originals_dir: str = ORIGINALS_DIR) -> list:
+    """Kitap dalında duran yerel kaynak kopyasını eptran-source'a taşır ve yerelden siler: kitap PR'ıyla public
+    main'e girmesin. Böyle bir kopya iki durumda kalır: eski yükleme yolu (dosya kuyruk dalına elle bırakıldı) ve
+    translate.py'nin yedeği eptran-source'a yazamadığı an. Orada zaten aynı içerik varsa yeniden yüklenmez;
+    sonraki okumalar önbellekten. Taşınan yerel yolları döner. Token yoksa ya da yazılamazsa dosyaya dokunulmaz
+    (pr_check "kaynak dosya kitap dalında" der)."""
+    moved = []
+    if not available():
+        return moved
+    for ext in SOURCE_EXTS:
+        local = os.path.join(originals_dir, f"{slug}{ext}")
+        if not os.path.isfile(local):
+            continue
+        rel = f"{ORIGINALS_DIR}/{slug}{ext}"
+        with open(local, "rb") as f:
+            data = f.read()
+        try:
+            if _meta(rel) != blob_sha(data):
+                put(rel, data, f"yedek: {slug}{ext} (kitap dalından taşındı)")
+            else:
+                cached = os.path.join(cache_dir(), rel)
+                os.makedirs(os.path.dirname(cached), exist_ok=True)
+                with open(cached, "wb") as f:
+                    f.write(data)
+        except Exception as e:
+            print(f"  Uyarı: {rel} eptran-source'a taşınamadı ({type(e).__name__}: {e}); kitap dalında kalıyor.")
+            continue
+        os.remove(local)
+        moved.append(local)
+        print(f"  Kaynak eptran-source'a taşındı, kitap dalından silindi: {rel}")
+    return moved

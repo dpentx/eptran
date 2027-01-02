@@ -3,15 +3,17 @@
 Bu dosya, repoda araçla (GitHub MCP, sandbox) çalışan ajanlar içindir. Kısa tut,
 yeni bir dersi bulunca buraya ekle.
 
-## 1. ÖNCE BUNU OKU: repo şişkin, timeout buradan çıkıyor
+## 1. ÖNCE BUNU OKU: geçmiş şişkin, timeout buradan çıkıyor
 
-- `output/` (~206 MB) ve `input/` (~101 MB) git'te duruyor: 20-30 MB'lık epub'lar,
-  yüzlerce görsel. `.git` ~228 MB. Tam (sığ) klon ~20 sn ve ~300 MB; sandbox'ta
-  ve araç çağrılarında zaman aşımına yol açıyor.
+- `main`'in ağacı Ocak 2027'den beri küçük: kitap metinleri library'de (Aralık 2026'da `output/`'tan
+  taşındı, yalnızca birkaç `memory.json` kaldı), kaynak epub'lar private eptran-source'ta (§3). Ama GEÇMİŞ
+  şişkin: eski commit'lerde 20-30 MB'lık epub'lar ve yüzlerce görsel duruyor, `.git` ~470 MB. Tam klon
+  dakikalar sürer; sandbox'ta ve araç çağrılarında zaman aşımına yol açar. Eski kitap dallarının ağacı da
+  büyük olabilir.
 - YAPMA:
-  - `get_file_contents` ile `output/`, `input/` ya da `output/<kitap>/`
-    klasörlerini listeleme (yüzlerce kayıt), epub/jpg okuma.
-  - Düz `git clone` (tam içerik).
+  - `get_file_contents` ile epub/jpg okuma ya da eski bir kitap dalında `output/<kitap>/` gibi büyük
+    klasörleri listeleme (yüzlerce kayıt).
+  - Düz `git clone` (tam geçmiş).
   - Büyük araç çıktılarını bağlama dökme. `| head`, `cut -c1-200`, `max_chars` kullan.
 - YAP: sparse + partial klon (≈1 sn, <1 MB):
   ```
@@ -21,13 +23,10 @@ yeni bir dersi bulunca buraya ekle.
   Kitap verisinden tek dosya lazımsa `git show origin/main:output/<slug>/001_x.txt`
   (yalnızca o blob inen) ya da `get_file_contents` ile TEK dosya yolu. Bir kitabın
   klasörünü `sparse-checkout add` ile açma: epub ve görseller de iner.
-- Kalıcı çözüm yarım: `LIBRARY_SYNC=1` ile YENİ kitapların bölümleri library'ye,
-  epub'ı library Release'ine gidiyor (aşağıda §3). Eski kitaplar (`output/`,
-  `input/`) hâlâ git'te; onları library'ye aktarmak (backfill), sonra `main`'den
-  kaldırmak ve geçmişi temizlemek (`git filter-repo` TÜM dalların geçmişini yeniden
-  yazar → yalnızca repo sahibi açıkça isterse) yapılmadı. `backfill_ingest.py`
-  `output/` içinden okur; `output/` kaldırılırsa library'den okuyacak şekilde
-  uyarlanmalı.
+- `LIBRARY_SYNC=1` ile kitapların bölümleri library'ye, epub'ı library Release'ine gidiyor (aşağıda §3);
+  kaynak epub'lar eptran-source'ta. Geçmişi temizlemek (`git filter-repo` TÜM dalların geçmişini yeniden
+  yazar) yapılmadı: yalnızca repo sahibi açıkça isterse. `backfill_ingest.py` hâlâ `output/` içinden okur;
+  orada artık kitap yok, yeniden gerekirse library'den okuyacak şekilde uyarlanmalı.
 
 ## 2. Çalışma biçimi
 
@@ -83,7 +82,11 @@ yeni bir dersi bulunca buraya ekle.
   `translate.py` işareti görünce dosyayı indirir, yedeği eptran-source'a yazar (yazamazsa kuyruk dalına
   dokunmadan durur) ve kuyruk kopyasını siler. Tanımsızsa eski yol (dosya eptran'ın kuyruk dalına).
   Uygulamanın eptran-source'a da kurulu olması gerekir; değilse token adımı düşer, her şey eski yoldan
-  sürer. Testler: `tests/test_kaynak_yazma.py`, `tests/js/upload_api_test.mjs`.
+  sürer. Kitap dalında yerel kopya kaldıysa (eski yol ya da o an yazılamayan yedek) `convert.py` PR'dan önce
+  eptran-source'a taşır (`source_store.offload_local`); taşıyamazsa `pr_check` kırmızıdır, merge edilirse
+  epub public main'e girerdi. Erişimi ve okuma/yazma yolunu gerçek API ile denemek için `source-migrate.yml`'i
+  çalıştır (kopyalanacak dosya yoksa yalnızca dener). Testler: `tests/test_kaynak_yazma.py`,
+  `tests/test_kaynak_tasima.py`, `tests/js/upload_api_test.mjs`.
 - Kuyruk: sistem doluyken yüklenen kitaplar `queue/<slug>` dalında bekler;
   `scripts/start_next_queue.py` HÂLÂ ÇEVRİLEN kitap yoksa en eskisini başlatır.
   "Çevriliyor" = `status.json`'da `status` veya `review_status` "completed" olmayan
