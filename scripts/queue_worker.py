@@ -32,7 +32,7 @@ import subprocess
 from datetime import datetime, timezone
 
 from lib import groq_client as gc, memory as mem, ner, series as series_lib
-from lib import chapter_titles, notify, previous_volume, queue_state
+from lib import chapter_titles, notify, previous_volume, queue_state, repetition
 from lib.library_publish import _slug as _library_slug
 from lib.git_utils import write_status, trigger_workflow, current_branch
 from translate import (translate_chapter, refine_translation, refine_mode, review_model, _chunk,
@@ -423,6 +423,13 @@ def main():
         total_parts = meta["total_parts"]
         with open(part_path, encoding="utf-8") as f:
             chunk_text = f.read()
+    # Uzun tekrar (Nekomonogatari'de 573 kez "just die"): model sayıyı tutturamayıp yanıt payı bitene
+    # dek yazıyor, parça hiç çevrilemiyordu. Çeviri ve gözden geçirme tekrarın 3 kopyasını görür,
+    # yazmadan önce asıl sayısına açılır (lib/repetition). Taslak anahtarı asıl parçadan kalır.
+    model_text, repeat_runs = repetition.collapse(chunk_text)
+    if repeat_runs:
+        print("  Uzun tekrar modele kısaltılarak gidiyor: "
+              + ", ".join(f"{r['sayi']} kopya → {repetition.KEEP}" for r in repeat_runs))
 
     clients = gc.get_clients()
     key_index = [0]
@@ -536,7 +543,7 @@ def main():
               f"— parça {part_idx+1}/{total_parts}")
         try:
             translated = translate_chapter(
-                {"title": title, "text": chunk_text}, clients, key_index,
+                {"title": title, "text": model_text}, clients, key_index,
                 memory_ctx, protected_str, part_idx, total_parts,
                 prev_tail=prev_tail,
             )
@@ -577,7 +584,7 @@ def main():
             if mode == "apply" and deferrals >= MAX_REVIEW_DEFERRALS:
                 print(f"    Gözden geçirme {deferrals} kez ertelendi; anahtarlar yine kilitliyse atlanacak.")
             translated = refine_translation(
-                chunk_text, translated, rclients, rkey, title,
+                model_text, translated, rclients, rkey, title,
                 memory_ctx=review_ctx, protected_str=protected_str,
                 model=rmodel, dry_run=(mode == "dry"),
                 defer_on_lock=(mode == "apply" and deferrals < MAX_REVIEW_DEFERRALS),
@@ -593,6 +600,18 @@ def main():
         print(f"    Uyarı: gözden geçirme adımında beklenmeyen hata ({e}), "
               f"orijinal çeviri korunuyor.")
 
+    if repeat_runs:
+        expanded = repetition.expand(translated, repeat_runs)
+        if expanded is None:
+            # Model kopyaları birleştirmiş ya da başka biçimde yazmış: kısaltılmış çeviri yazılır
+            # (kitap durmasın), parça kitap sonu incelemesi için not edilir.
+            part_key = f"{chapter_idx:03d}_{part_idx:02d}"
+            print(f"  Uyarı: tekrar çeviride bulunamadı, {part_key} kısaltılmış hâliyle yazılıyor.")
+            notes = status.setdefault("tekrar_acilamadi", [])
+            if part_key not in notes:
+                notes.append(part_key)
+        else:
+            translated = expanded
     with open(translated_path, "w", encoding="utf-8") as f:
         f.write(translated)
     subprocess.run(["git", "add", translated_path])

@@ -255,6 +255,12 @@ yeni bir dersi bulunca buraya ekle.
     atlanır. Yazılamayan bölüm özeti (`status.json` → `ozeti_eksik`) sonraki bölüm başlarken tamamlanır.
   - Görünür yanıtsız kesilme (finish_reason=length, içerik boş): model reasoning_effort="none"a
     rağmen düşünmeye dalmış. Bir kez /no_think ile denenir, yine olursa parça bölünür.
+  - Uzun tekrar (aynı kısa öbek aynı ayraçla art arda en az 10 kez): model sayıyı tutturamayıp yanıt
+    payı bitene dek yazıyor. Nekomonogatari (Kara) 12. bölümde 573 "just die"lık tek cümlede beş
+    anahtarda beş kez kesildi; cümle sınırı olmadığı için bölünemedi, her deneme ~33 bin token yaktı.
+    `lib/repetition` tekrarı çeviriye ve gözden geçirmeye 3 kopya gönderir, yazmadan önce asıl sayısına
+    açar. Açamazsa kısaltılmış çeviri yazılır, parça `status.json` → `tekrar_acilamadi`'ya girer.
+    Eski 1963 kaynak parçasında yalnızca bu ve knh-8'deki 10 "Hee" yakalanıyor (`tests/test_repetition.py`).
   - Düşünme açık çağrı (reasoning_effort "none" değil): düşünme token'ları yanıt payından yer, API
     sayar ama çıktıya dönüşmeyebilir ("hayalet token"). Qwen'e `reasoning_format="parsed"` gider
     (varsayılan "raw"da düşünme `<think>` ile yanıtın içine yazılıyor; kapanmamış blok yanıt
