@@ -188,6 +188,38 @@ class PendingBooksTest(unittest.TestCase):
         self.assertRegex(row["slug"], r"^[a-z0-9][a-z0-9._-]*$")
         self.assertRegex(row["kapak_saat"], r"^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*\.jpe?g$")
 
+    def test_siradaki_kitabin_serisi_ve_seri_adlari(self):
+        # KOReader eklentisi katalogda henüz olmayan seriyi (ilk cildi yayımlanmamış) listedeki "seriler"den
+        # alınan adla kendi klasöründe toplar; sıradaki kitap serisini dosya adından (seri dosyasının takma adı).
+        series_dir = os.path.join(self.tmp, "series")
+        os.makedirs(series_dir)
+        for slug, data in (("monogatari", {"series": "Monogatari", "kisa_ad": "Monogatari", "aliases": ["Monogatari"]}),
+                           ("kusuriya", {"series": "Kusuriya no Hitorigoto (Eczacı Günlükleri)",
+                                         "kisa_ad": "Kusuriya no Hitorigoto", "aliases": ["Apothecary"]}),
+                           ("bos", {"aliases": ["Hiçbiryerde"]})):
+            with open(os.path.join(series_dir, f"{slug}.json"), "w", encoding="utf-8") as f:
+                json.dump(data, f)
+        raw = "Monogatari_Series_v08_-_NEKOMONOGATARI__WHITE___Vertical___LuCaZ_"
+        white = os.path.join(self.tmp, "white.epub")
+        make_epub(white, "NEKOMONOKATARI WHITE", "Nisioisin")   # epub'daki yazım hatası aynen
+        api = self.api(**{
+            "book/mono-7": {"status": {"status": "running", "book": "mono-7", "series": "monogatari",
+                                       "library_series": "monogatari", "volume": 7,
+                                       "started_at": "2027-01-02T10:32:31Z"}},
+            f"queue/{raw}": {"date": "2027-01-02T10:23:10Z", "files": {
+                "input/Monogatari Series v08 - NEKOMONOGATARI (WHITE) [Vertical] [LuCaZ].epub": white}}})
+        with mock.patch.dict(os.environ, {"EPTRAN_SERIES_DIR": series_dir}):
+            self.assertTrue(pb.run(api, os.path.join(self.tmp, "w1")))
+        _, data = self.read_branch()
+        rows = {b["slug"]: b for b in data["kitaplar"]}
+        self.assertEqual(rows[raw.lower()]["seri"], "monogatari", "sıradaki kitabın serisi dosya adından")
+        self.assertEqual(rows["mono-7"]["seri"], "monogatari")
+        self.assertEqual(rows["knh-05"]["seri"], "kusuriya", "epub başlığındaki takma addan")
+        self.assertIsNone(rows["belge"]["seri"], "takma adı tutmayan dosya serisiz kalır")
+        self.assertEqual(data["seriler"], {
+            "kusuriya": {"ad": "Kusuriya no Hitorigoto (Eczacı Günlükleri)", "kisa_ad": "Kusuriya no Hitorigoto"},
+            "monogatari": {"ad": "Monogatari", "kisa_ad": "Monogatari"}})
+
     def test_kuyruk_adindan_cilt_numarasi(self):
         for raw, vol in (("knh-04", 4), ("Monogatari_Series_v08_-_NEKOMONOGATARI__WHITE___Vertical___LuCaZ_", 8),
                          ("Kusuriya_no_Hitorigoto_Vol_12_", 12), ("Seri-Volume-3-Son", 3), ("v2ray_rehber", None),

@@ -63,12 +63,14 @@ jobs:
             eptran-library
 
       # Kod her zaman main'den gelir (push tetiklemesinde iş akışı queue/ dalındaki kopyadan çalışır).
-      # Yalnızca scripts/ iner: output/ ve input/ yüzlerce MB.
-      - name: Checkout main (scripts)
+      # Yalnızca scripts/ ve series/ iner (seri dosyaları: sıradaki kitabın serisi ve seri adları).
+      - name: Checkout main (scripts, series)
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            series
 
       - name: Setup Python
         uses: actions/setup-python@v5
