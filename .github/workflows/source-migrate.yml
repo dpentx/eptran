@@ -1,0 +1,81 @@
+name: Kaynakları eptran-source'a kopyala
+
+# Ocak 2027: kaynak epub/pdf'ler private eptran-source reposuna taşınıyor (scripts/lib/source_store.py).
+# Bu iş eptran main'deki input/ altındaki kaynak dosyaları AYNI yollarla eptran-source'un main dalına yazar
+# ve git blob sha'larıyla birebir doğrular. eptran'a hiçbir şey yazmaz; tekrar çalıştırmak zararsız (aynı
+# içerik yeni commit üretmez). Uygulama eptran-source'a kurulu değilse ilk adımda düşer.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-migrate
+  cancel-in-progress: false
+
+# Takılan indirme kesilsin: 60 sn boyunca 1 KB/sn'nin altında kalan git aktarımı iptal olur.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Generate source token
+        id: source-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: eptran-source
+
+      # Yalnızca input/ iner (output/ yüzlerce MB, gerekmez).
+      - name: Checkout eptran (input/)
+        uses: actions/checkout@v4
+        with:
+          path: eptran
+          sparse-checkout: input
+
+      - name: Kopyala, gönder ve doğrula
+        env:
+          TOKEN: ${{ steps.source-token.outputs.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${TOKEN}@github.com/${OWNER}/eptran-source.git"
+          git clone --quiet "$url" source 2>/dev/null || { mkdir -p source; git -C source init -q; git -C source remote add origin "$url"; }
+          git -C source checkout -q -B main
+          git -C source config user.name "eptran-source-migrate"
+          git -C source config user.email "source-migrate@eptran.local"
+
+          git -C eptran ls-files -z input | tr '\0' '\n' | grep -Ei '\.(epub|pdf)$' > files.txt || true
+          echo "Kaynak dosya: $(wc -l < files.txt)"
+          while IFS= read -r f; do
+            mkdir -p "source/$(dirname "$f")"
+            cp -f "eptran/$f" "source/$f"
+          done < files.txt
+
+          git -C source add -A
+          if git -C source diff --cached --quiet; then
+            echo "eptran-source zaten güncel, commit yok."
+          else
+            git -C source commit -q -m "eptran input/ kaynak dosyaları ($(wc -l < files.txt) dosya)"
+            git -C source push -q origin main
+            echo "eptran-source main'e gönderildi: $(git -C source rev-parse --short HEAD)"
+          fi
+
+          # Doğrulama: her dosyanın blob sha'sı iki repoda aynı olmalı (gönderilen dal üzerinden).
+          git -C source fetch -q origin main
+          bad=0
+          while IFS= read -r f; do
+            a=$(git -C eptran ls-files -s -- "$f" | awk '{print $2}')
+            b=$(git -C source ls-tree origin/main -- "$f" | awk '{print $3}')
+            if [ -z "$b" ] || [ "$a" != "$b" ]; then echo "UYUMSUZ: $f"; bad=1; fi
+          done < files.txt
+          size=$(git -C source ls-tree -r -l origin/main | awk '{s+=$4} END {print s}')
+          echo "eptran-source: $(git -C source ls-tree -r origin/main | wc -l) dosya, ${size} bayt"
+          [ "$bad" = 0 ] && echo "Doğrulama tamam: hepsi birebir aynı." || { echo "::error::doğrulama başarısız"; exit 1; }
