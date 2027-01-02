@@ -251,9 +251,10 @@ def main(argv=None) -> int:
     slug = _slug(args.slug)
     deadline = time.time() + TIME_BUDGET_SECONDS
 
-    original = f"input/.originals/{slug}.epub"
-    if not os.path.isfile(original):
-        print(f"HATA: {original} yok (yalnızca epub kaynaklı, merge edilmiş kitaplar).")
+    from lib import source_store   # yerelde yoksa private eptran-source'tan
+    original = source_store.find(slug, exts=(".epub",))
+    if not original:
+        print(f"HATA: input/.originals/{slug}.epub yok (yalnızca epub kaynaklı, merge edilmiş kitaplar).")
         return 1
 
     tmp = tempfile.mkdtemp(prefix="eptran-retranslate-")

@@ -142,6 +142,30 @@ class PendingBooksTest(unittest.TestCase):
         self.assertNotIn("guncellendi", {k for b in books for k in b})
         self.assertIn("guncellendi", data)
 
+    def test_kaynak_dalda_yoksa_private_eptran_sourcetan_okunur(self):
+        # Ocak 2027: epub'lar private eptran-source'ta. Süren kitabın dalında kaynak yok; sıradaki kitabın
+        # dalında epub yerine işaret dosyası var (input/<ad>.kaynak.json -> eptran-source'taki yol).
+        class PointerGitHub(FakeGitHub):
+            def read_json(self, path, ref):
+                value = self.b[ref].get("files", {}).get(path)
+                return value if isinstance(value, dict) else super().read_json(path, ref)
+
+        private = {"input/.originals/knh-3.epub": self.files["knh-3"], "queue/knh-06.epub": self.files["knh-04"]}
+        api = PointerGitHub({
+            "main": {},
+            "book/knh-3": {"status": {"status": "running", "book": "knh-3", "started_at": "2026-12-22T23:14:26Z"}},
+            "queue/knh-06": {"date": "2027-01-02T10:00:00Z",
+                             "files": {"input/knh-06.epub.kaynak.json": {"path": "queue/knh-06.epub"}}},
+        })
+        from lib import source_store
+        with mock.patch.object(source_store, "locate", lambda path: private.get(path)):
+            self.assertTrue(pb.run(api, os.path.join(self.tmp, "w1")))
+        out, data = self.read_branch()
+        books = {b["slug"]: b for b in data["kitaplar"]}
+        self.assertEqual(books["knh-3"]["kapak"], "knh-3/kapak.jpg")
+        self.assertEqual(books["knh-06"]["baslik"], "The Apothecary Diaries: Volume 4")
+        self.assertEqual(api.downloads, [], "kaynak eptran'ın dallarından indirilmedi")
+
     def test_ikinci_calistirma_epub_indirmez_ve_degisiklik_yoksa_commit_yok(self):
         self.assertTrue(pb.run(self.api(), os.path.join(self.tmp, "w1")))
         api = self.api()

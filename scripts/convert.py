@@ -123,10 +123,9 @@ def _placeholder_images(chapters, original_epub_path) -> dict:
 
 
 def find_original_epub(book_slug):
-    backup_path = f"input/.originals/{book_slug}.epub"
-    if os.path.exists(backup_path):
-        return backup_path
-    return None
+    # Kaynak private eptran-source'ta (lib/source_store): yerelde yoksa oradan önbelleğe iner.
+    from lib import source_store
+    return source_store.find(book_slug, exts=(".epub",))
 
 
 def get_book_metadata(book_slug, original_epub_path):

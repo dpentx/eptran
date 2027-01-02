@@ -416,8 +416,8 @@ def _en_body(chapter: dict) -> str:
 
 def source_chapters(slug: str, originals_dir: str = "input/.originals") -> list:
     """Kitabın İngilizce bölümleri [{"title", "text"}]; n. eleman n+1 numaralı bölümdür. Kaynak yoksa []."""
-    src = next((os.path.join(originals_dir, slug + ext) for ext in (".epub", ".pdf")
-                if os.path.exists(os.path.join(originals_dir, slug + ext))), None)
+    from . import source_store   # yerelde yoksa private eptran-source'tan
+    src = source_store.find(slug, originals_dir)
     if not src:
         return []
     import translate   # ağır bağımlılıklar (ebooklib, fitz) yalnızca gerektiğinde

@@ -356,9 +356,12 @@ def check_titles(work: str, vols: dict, report: Report, originals_dir: str, extr
     olduğu halde çeviride yalnızca "Bölüm N" kalan bölüm var mı."""
     from lib import chapter_titles as ct
     for slug, (series, _) in sorted(vols.items()):
-        original = os.path.join(originals_dir, f"{slug}.epub")
         book = os.path.join(work, series, slug)
-        if not os.path.isfile(original) or not os.path.isdir(book):
+        if not os.path.isdir(book):
+            continue
+        from lib import source_store   # yerelde yoksa private eptran-source'tan
+        original = source_store.find(slug, originals_dir, exts=(".epub",))
+        if not original:
             continue
         try:
             titles = extract(original)

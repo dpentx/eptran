@@ -47,9 +47,8 @@ def main():
     print()
 
     for slug, book_dir in books:
-        original_epub_path = f"input/.originals/{slug}.epub"
-        if not os.path.exists(original_epub_path):
-            original_epub_path = None
+        from lib import source_store   # yerelde yoksa private eptran-source'tan
+        original_epub_path = source_store.find(slug, exts=(".epub",))
         title, author = get_book_metadata(slug, original_epub_path)
         chapters = load_txt_chapters(book_dir)
         print(f"→ {slug}  (\"{title}\"{f' — {author}' if author else ''}, "
