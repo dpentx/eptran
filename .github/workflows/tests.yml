@@ -1,14 +1,15 @@
 name: Tests
 
 # scripts/ ve manga/ altındaki birim testleri (python -m unittest). API anahtarı istemez, ağa çıkmaz.
+# api/upload.js'in testleri de buradan koşar (scripts/tests/test_upload_api.py → node --test).
 # Kod main'e girmeden önce (PR) ve girdikten sonra (push) çalışır; kitap dalları scripts/'e
 # dokunmadığı için bu iş onlarda tetiklenmez.
 on:
   pull_request:
-    paths: ["scripts/**", "series/**", "manga/**", "requirements.txt", ".github/workflows/tests.yml"]
+    paths: ["scripts/**", "series/**", "manga/**", "api/**", "requirements.txt", ".github/workflows/tests.yml"]
   push:
     branches: [main]
-    paths: ["scripts/**", "series/**", "manga/**", "requirements.txt", ".github/workflows/tests.yml"]
+    paths: ["scripts/**", "series/**", "manga/**", "api/**", "requirements.txt", ".github/workflows/tests.yml"]
   workflow_dispatch:
 
 permissions:

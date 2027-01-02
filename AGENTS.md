@@ -72,6 +72,18 @@ yeni bir dersi bulunca buraya ekle.
 - Hiçbir otomasyon `main`'e doğrudan yazmaz. Yükleme: `api/upload.js` →
   `queue/<slug>` → `translate.py` kitabı `book/<slug>` dalına taşır → çeviri,
   review, QA, ciltleme hepsi o dalda → `convert.py` tek bir PR açar.
+- Kaynak epub/pdf'ler (İngilizce) Ocak 2027'den beri private `dpentx/eptran-source`'ta:
+  `input/.originals/<slug><uzantı>` (kitabın yedeği) ve `queue/<dosya adı>` (yüklenmiş, çeviriye henüz
+  alınmamış). Okuyan her yer `lib/source_store` üstünden önce yerel dosyaya, yoksa oraya bakar; indirilen
+  dosya repo klasörüne değil `RUNNER_TEMP`'e yazılır (yoksa `git add -A` onu public repoya commit'ler).
+  Kaynak okuyan her iş akışının başında iki adım var: yalnızca eptran-source için uygulama token'ı
+  (`continue-on-error`) ve `EPTRAN_SOURCE_TOKEN`'a aktarımı. Kaynak okuyan yeni bir iş akışına ikisini de koy.
+  Yükleme: Vercel'de `EPTRAN_SOURCE_REPO` tanımlıysa tarayıcının token'ı yalnızca eptran-source'a yazabilir,
+  dosya oraya gider, `finalize` kuyruk dalına `input/<ad>.kaynak.json` işaretini (yol, boyut, sha) yazar;
+  `translate.py` işareti görünce dosyayı indirir, yedeği eptran-source'a yazar (yazamazsa kuyruk dalına
+  dokunmadan durur) ve kuyruk kopyasını siler. Tanımsızsa eski yol (dosya eptran'ın kuyruk dalına).
+  Uygulamanın eptran-source'a da kurulu olması gerekir; değilse token adımı düşer, her şey eski yoldan
+  sürer. Testler: `tests/test_kaynak_yazma.py`, `tests/js/upload_api_test.mjs`.
 - Kuyruk: sistem doluyken yüklenen kitaplar `queue/<slug>` dalında bekler;
   `scripts/start_next_queue.py` HÂLÂ ÇEVRİLEN kitap yoksa en eskisini başlatır.
   "Çevriliyor" = `status.json`'da `status` veya `review_status` "completed" olmayan

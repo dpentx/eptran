@@ -22,6 +22,7 @@ class FakeGitHub:
     def __init__(self, files=None):
         self.files = dict(files or {})
         self.requests = []
+        self.conflict_on_delete = False
 
     def __call__(self, req, timeout=None):
         url, method = req.full_url, req.get_method()
@@ -42,6 +43,8 @@ class FakeGitHub:
             self.files[path] = base64.b64decode(body["content"])
             return io.BytesIO(b"{}")
         if method == "DELETE":
+            if self.conflict_on_delete:
+                raise HTTPError(url, 409, "değişti", {}, io.BytesIO(b""))
             assert body["sha"] == f"sha-{path}"
             del self.files[path]
             return io.BytesIO(b"{}")
@@ -105,6 +108,28 @@ class SourceStoreTest(GeciciKlasorTestCase):
         self.assertTrue(ss.delete("input/.originals/yeni.epub", "sil"))
         self.assertNotIn("input/.originals/yeni.epub", self.gh.files)
         self.assertFalse(ss.delete("input/.originals/yeni.epub", "sil"))
+
+    def test_sha_verilince_yalniz_o_surum_silinir(self):
+        # Kuyruk dosyası işlenirken aynı adla yeniden yüklendiyse yeni sürüm kalmalı.
+        self.gh.files["queue/knh-17.epub"] = b"yeni"
+        self.assertFalse(ss.delete("queue/knh-17.epub", "sil", sha="eski-sha"))
+        self.assertIn("queue/knh-17.epub", self.gh.files)
+        self.assertNotIn("DELETE", [r[0] for r in self.gh.requests])
+        self.assertTrue(ss.delete("queue/knh-17.epub", "sil", sha="sha-queue/knh-17.epub"))
+        self.assertNotIn("queue/knh-17.epub", self.gh.files)
+
+    def test_silerken_yaris_409_dosya_kalir(self):
+        self.gh.files["queue/knh-17.epub"] = b"x"
+        self.gh.conflict_on_delete = True
+        self.assertFalse(ss.delete("queue/knh-17.epub", "sil"))
+        self.assertIn("queue/knh-17.epub", self.gh.files)
+
+    def test_blob_sha_git_ile_ayni(self):
+        # git hash-object ile hesaplanan değer ("hello\n" için iyi bilinen sha).
+        self.assertEqual(ss.blob_sha(b"hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
+        self.assertTrue(ss.available())
+        with mock.patch.dict(os.environ, {"EPTRAN_SOURCE_TOKEN": " "}):
+            self.assertFalse(ss.available())
 
     def test_yazarken_token_yoksa_hata(self):
         with mock.patch.dict(os.environ, {"EPTRAN_SOURCE_TOKEN": ""}):
