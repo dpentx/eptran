@@ -225,6 +225,48 @@
       font-size: 1.25rem;
     }
 
+    /* Toplu yükleme: seçilen dosyaların sırası ve her birinin durumu */
+    #file-list {
+      list-style: none;
+      margin: 1.2rem 0 0;
+      padding: 0.5rem 0;
+      background: var(--md-secondary-container);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--md-on-secondary-container);
+      max-height: 16rem;
+      overflow-y: auto;
+    }
+
+    #file-list.hidden {
+      display: none;
+    }
+
+    #file-list li {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.35rem 1rem;
+    }
+
+    #file-list .fl-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #file-list .fl-state {
+      flex-shrink: 0;
+      font-size: 0.78rem;
+      opacity: 0.85;
+    }
+
+    #file-list li.ok .fl-state { color: var(--md-primary); opacity: 1; }
+    #file-list li.err .fl-state { color: var(--md-error, #b3261e); opacity: 1; }
+    #file-list li.active { font-weight: 500; }
+
     #feedback-box {
       display: none;
       margin-top: 1.2rem;
@@ -706,11 +748,11 @@
   <div class="card-title">kitap yükle</div>
 
   <div id="drop-zone">
-    <input type="file" id="file-input" accept=".epub,.pdf" />
+    <input type="file" id="file-input" accept=".epub,.pdf" multiple />
     <span class="icon">📖</span>
     <div class="label">
       <strong>epub veya pdf seç</strong><br>
-      ya da sürükle bırak
+      ya da sürükle bırak · birden fazla da olur
     </div>
   </div>
 
@@ -718,6 +760,8 @@
     <i class="ti ti-file"></i>
     <span id="file-name-label"></span>
   </div>
+
+  <ol id="file-list" class="hidden"></ol>
 
   <div id="feedback-box">
     <i class="ti ti-info-circle"></i>
@@ -813,37 +857,69 @@
   const statusCard  = document.getElementById('status-card');
   const outputSection = document.getElementById('output-section');
 
-  let selectedFile = null;
+  let selectedFiles = [];
   let pollInterval = null;
   let busy = false; // çevrilen/bekleyen kitap var mı? (butonu 'Sıraya Ekle' yapar)
+  let uploading = false;
+  const fileList = document.getElementById('file-list');
+  // Ciltler dosya adına göre SAYI sırasıyla yüklenir (knh-2 < knh-10): kuyruk yükleme sırasıyla
+  // çevirdiği için önceki cildin hafızası bir sonrakine doğru sırayla geçer.
+  const naturalOrder = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' });
 
   dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
   dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
   dropZone.addEventListener('drop', e => {
     e.preventDefault();
     dropZone.classList.remove('drag-over');
-    const file = e.dataTransfer.files[0];
-    if (file) setFile(file);
+    if (e.dataTransfer.files.length) setFiles(e.dataTransfer.files);
   });
 
   fileInput.addEventListener('change', () => {
-    if (fileInput.files[0]) setFile(fileInput.files[0]);
+    if (fileInput.files.length) setFiles(fileInput.files);
   });
 
-  function setFile(file) {
-    if (!file.name.endsWith('.epub') && !file.name.endsWith('.pdf')) {
+  function isBookFile(name) {
+    return name.endsWith('.epub') || name.endsWith('.pdf');
+  }
+
+  function setFiles(list) {
+    if (uploading) return;
+    const all = Array.from(list);
+    const seen = new Set();
+    const files = all.filter(f => isBookFile(f.name))
+      .sort((a, b) => naturalOrder.compare(a.name, b.name))
+      .filter(f => !seen.has(f.name) && seen.add(f.name));
+    if (!files.length) {
       showFeedback('Sadece .epub ve .pdf dosyaları destekleniyor.', 'error');
       return;
     }
-    selectedFile = file;
-    fileNameLabel.textContent = file.name;
-    fileInfo.classList.remove('hidden');
+    selectedFiles = files.map(file => ({ file, state: 'bekliyor', kind: 'wait' }));
+    renderFiles();
     submitBtn.disabled = false;
-    hideFeedback();
+    refreshSubmitLabel();
+    const skipped = all.length - files.length;
+    if (skipped > 0) showFeedback(`${skipped} dosya atlandı: yalnızca .epub ve .pdf (ya da aynı dosya iki kez seçildi).`, 'error');
+    else hideFeedback();
+  }
+
+  function renderFiles() {
+    const many = selectedFiles.length > 1;
+    fileInfo.classList.toggle('hidden', selectedFiles.length !== 1);
+    fileList.classList.toggle('hidden', !many);
+    if (selectedFiles.length === 1) fileNameLabel.textContent = selectedFiles[0].file.name;
+    if (!many) { fileList.innerHTML = ''; return; }
+    fileList.innerHTML = selectedFiles.map((item, i) => {
+      const cls = item.kind === 'ok' ? 'ok' : (item.kind === 'err' || item.kind === 'full') ? 'err'
+        : item.kind === 'active' ? 'active' : '';
+      return `<li class="${cls}"><span class="fl-name">${i + 1}. ${escapeHtml(item.file.name)}</span>`
+        + `<span class="fl-state">${escapeHtml(item.state)}</span></li>`;
+    }).join('');
   }
 
   function refreshSubmitLabel() {
-    submitBtn.textContent = busy ? 'Sıraya Ekle' : 'Çeviriyi Başlat';
+    const n = selectedFiles.length;
+    if (n > 1) submitBtn.textContent = `Toplu Yükle (${n} kitap)`;
+    else submitBtn.textContent = busy ? 'Sıraya Ekle' : 'Çeviriyi Başlat';
   }
 
   function escapeHtml(str) {
@@ -867,114 +943,208 @@
     return secret;
   }
 
+  // Tek dosyanın yüklenmesinde çıkan hatanın türü toplu yüklemenin ne yapacağını belirler:
+  // auth (şifre yanlış) ve fatal (sunucu/GitHub hatası) → dur; full (sıra dolu) → kalanları beklet;
+  // skip (zaten sırada/çevriliyor, üzerine yazma reddedildi) → o dosyayı atla, devam et.
+  class UploadError extends Error {
+    constructor(message, kind) { super(message); this.kind = kind; }
+  }
+
+  async function readJson(res) {
+    try { return await res.json(); } catch (_) { return {}; }
+  }
+
+  // Bir kitabın yüklenmesi (üç aşama). step(metin, yüzde) ilerlemeyi bildirir.
+  async function uploadOne(file, secret, step) {
+    // AŞAMA 1: /api/upload'a SADECE dosya adını gönderiyoruz (dosya
+    // içeriği YOK — Vercel Function'ın 4.5MB istek sınırına takılmamak
+    // için). Sunucu main'e hiç dokunmadan queue/<slug> dalını açar ve
+    // bize kısa ömürlü (yaklaşık 1 saat), SADECE bu repoya, SADECE
+    // Contents+Actions iznine sahip bir GitHub App token'ı döner.
+    // Kalıcı GH_PAT hiçbir zaman tarayıcıya çıkmıyor.
+    step('Hazırlanıyor...');
+    const startUpload = (overwrite) => fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, secret, overwrite: !!overwrite }),
+    });
+    let startRes = await startUpload(false);
+    let startData = await readJson(startRes);
+    // Bu cilt zaten çevrilmişse eski çevirinin üstüne sessizce yazmayalım: onay iste.
+    if (startRes.status === 409 && startData.code === 'exists') {
+      if (!window.confirm(`${file.name}\n\n${startData.error}\n\nEski çeviri yeni çeviriyle değiştirilecek.`)) {
+        throw new UploadError('İptal edildi (mevcut çeviri korundu).', 'skip');
+      }
+      startRes = await startUpload(true);
+      startData = await readJson(startRes);
+    }
+    if (startRes.status === 401) {
+      sessionStorage.removeItem('eptran_upload_secret');
+      throw new UploadError('Şifre yanlış — tekrar dene.', 'auth');
+    }
+    if (startRes.status === 409) {
+      const msg = startData.error || 'Yüklenemedi';
+      throw new UploadError(msg, /Sıra dolu/.test(msg) ? 'full' : 'skip');
+    }
+    if (!startRes.ok) throw new UploadError(startData.error || 'Yükleme başlatılamadı', 'fatal');
+    const { repo, branch, token } = startData;
+
+    step('Dosya okunuyor...');
+    const base64 = await toBase64(file);
+
+    // AŞAMA 2: Dosyanın kendisi tarayıcıdan DOĞRUDAN GitHub'a gidiyor
+    // (Vercel'i hiç aşmıyor) — GitHub Contents API'nin sınırı
+    // (~50-100MB) Vercel'inkinden çok daha yüksek olduğu için büyük
+    // epub'lar burada takılmıyor. Kısa ömürlü token'la commit'leniyor.
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', `https://api.github.com/repos/${repo}/contents/input/${encodeURIComponent(file.name)}`);
+      xhr.setRequestHeader('Authorization', `token ${token}`);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) step(`GitHub'a yükleniyor...`, Math.round((e.loaded / e.total) * 100));
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve();
+        } else {
+          let data;
+          try { data = JSON.parse(xhr.responseText); } catch { data = null; }
+          reject(new UploadError((data && data.message) || `GitHub yükleme başarısız (Kod: ${xhr.status})`, 'fatal'));
+        }
+      };
+
+      xhr.onerror = () => reject(new UploadError('Ağ hatası oluştu.', 'fatal'));
+      xhr.send(JSON.stringify({
+        message: `upload: ${file.name}`,
+        content: base64,
+        branch,
+      }));
+    });
+
+    // AŞAMA 3: dosya artık queue/<slug> dalında — sunucudan (küçük,
+    // içeriksiz bir istekle) translate.yml'i o dalla tetiklemesini
+    // istiyoruz.
+    step('Çeviri başlatılıyor...');
+    const finalizeRes = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'finalize', branch, secret }),
+    });
+    const finalizeData = await readJson(finalizeRes);
+    if (!finalizeRes.ok) throw new UploadError(finalizeData.error || 'Workflow tetiklenemedi', 'fatal');
+    // Sunucu, sistem doluysa kitabı sıraya alıp workflow'u TETİKLEMEZ
+    // (queued: true) — öndeki kitap bitince otomatik başlar.
+    return finalizeData;
+  }
+
+  function doneText(result) {
+    return result.queued ? `Sıraya eklendi ✓ (önünde ${result.ahead || 0} kitap var)` : 'Çeviri başladı ✓';
+  }
+
+  function resetSelection() {
+    selectedFiles = [];
+    fileInput.value = '';
+    renderFiles();
+    submitBtn.disabled = true;
+    refreshSubmitLabel();
+  }
+
+  async function uploadSingle(file, secret) {
+    const result = await uploadOne(file, secret, (msg, pct) => {
+      if (pct === undefined) { showFeedback(msg, msg.startsWith('Çeviri') ? 'translating' : 'uploading'); return; }
+      feedbackProgressFill.style.width = pct + '%';
+      feedbackProgress.textContent = `%${pct}`;
+      showFeedback(msg, 'uploading', true);
+    });
+    showFeedback(doneText(result), 'completed');
+    // Başka bir kitap eklenebilsin diye seçimi sıfırla.
+    resetSelection();
+  }
+
+  // Toplu yükleme: dosyalar sırayla, tek tek ve aynı üç aşamayla yüklenir (sunucu tarafı aynı).
+  // Sıra dolarsa ya da bir hata çıkarsa durur; yüklenemeyenler seçili kalır, aynı düğmeyle yeniden denenir.
+  async function uploadBatch(secret) {
+    const total = selectedFiles.length;
+    let ok = 0, skipped = 0, stopped = null;
+    for (let i = 0; i < total; i++) {
+      const item = selectedFiles[i];
+      if (stopped) {
+        item.state = stopped === 'full' ? 'sıra dolu, sonra' : 'yüklenmedi';
+        item.kind = 'wait';
+        item.retry = true;
+        continue;
+      }
+      item.kind = 'active';
+      try {
+        const result = await uploadOne(item.file, secret, (msg, pct) => {
+          item.state = pct === undefined ? msg.replace(/\.\.\.$/, '') : `%${pct}`;
+          renderFiles();
+          if (pct !== undefined) {
+            feedbackProgressFill.style.width = pct + '%';
+            feedbackProgress.textContent = `%${pct}`;
+          }
+          showFeedback(`Toplu yükleme ${i + 1}/${total}: ${item.file.name}`, 'uploading', pct !== undefined);
+        });
+        item.state = result.queued ? `sıraya eklendi (önünde ${result.ahead || 0})` : 'çeviri başladı';
+        item.kind = 'ok';
+        ok++;
+      } catch (err) {
+        const kind = err.kind || 'fatal';
+        item.state = kind === 'full' ? 'sıra dolu, sonra' : err.message;
+        item.kind = kind === 'full' ? 'full' : 'err';
+        if (kind === 'skip') {
+          skipped++;
+        } else {
+          stopped = kind;
+          item.retry = true;
+        }
+      }
+      renderFiles();
+    }
+    const retry = selectedFiles.filter(it => it.retry);
+    const parts = [`${ok} kitap yüklendi`];
+    if (skipped) parts.push(`${skipped} atlandı`);
+    if (stopped === 'full') parts.push(`sıra doldu: ${retry.length} kitap bekliyor, yer açılınca tekrar bas`);
+    else if (stopped === 'auth') parts.push('şifre yanlış, durduruldu');
+    else if (stopped) parts.push(`hata yüzünden durduruldu (${retry.length} kitap yüklenmedi)`);
+    showFeedback(parts.join(' · '), stopped ? 'error' : 'completed');
+    fileInput.value = '';
+    if (retry.length) {
+      // Yüklenemeyenler seçili kalır; sonuçlar listede görünür.
+      renderFiles();
+      selectedFiles = retry.map(it => ({ file: it.file, state: 'bekliyor', kind: 'wait' }));
+      submitBtn.disabled = false;
+    } else {
+      // Her şey bitti: sonuç listesi ekranda kalır, seçim boşalır.
+      selectedFiles = [];
+      submitBtn.disabled = true;
+    }
+    refreshSubmitLabel();
+    return { ok, skipped, stopped };
+  }
+
   submitBtn.addEventListener('click', async () => {
-    if (!selectedFile) return;
+    if (!selectedFiles.length || uploading) return;
+    uploading = true;
     submitBtn.disabled = true;
     hideFeedback();
 
     try {
       const secret = getUploadSecret();
-      showFeedback('Hazırlanıyor...', 'uploading');
-
-      // AŞAMA 1: /api/upload'a SADECE dosya adını gönderiyoruz (dosya
-      // içeriği YOK — Vercel Function'ın 4.5MB istek sınırına takılmamak
-      // için). Sunucu main'e hiç dokunmadan queue/<slug> dalını açar ve
-      // bize kısa ömürlü (yaklaşık 1 saat), SADECE bu repoya, SADECE
-      // Contents+Actions iznine sahip bir GitHub App token'ı döner.
-      // Kalıcı GH_PAT hiçbir zaman tarayıcıya çıkmıyor.
-      const startUpload = (overwrite) => fetch('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: selectedFile.name, secret, overwrite: !!overwrite }),
-      });
-      let startRes = await startUpload(false);
-      let startData = await startRes.json();
-      // Bu cilt zaten çevrilmişse eski çevirinin üstüne sessizce yazmayalım: onay iste.
-      if (startRes.status === 409 && startData.code === 'exists') {
-        if (!window.confirm(startData.error + '\n\nEski çeviri yeni çeviriyle değiştirilecek.')) {
-          throw new Error('Yükleme iptal edildi (mevcut çeviri korundu).');
-        }
-        startRes = await startUpload(true);
-        startData = await startRes.json();
-      }
-      if (startRes.status === 401) {
-        sessionStorage.removeItem('eptran_upload_secret');
-        throw new Error('Şifre yanlış — tekrar dene.');
-      }
-      if (!startRes.ok) throw new Error(startData.error || 'Yükleme başlatılamadı');
-      const { repo, branch, token } = startData;
-
-      showFeedback('Dosya okunuyor...', 'uploading');
-      const base64 = await toBase64(selectedFile);
-
-      // AŞAMA 2: Dosyanın kendisi tarayıcıdan DOĞRUDAN GitHub'a gidiyor
-      // (Vercel'i hiç aşmıyor) — GitHub Contents API'nin sınırı
-      // (~50-100MB) Vercel'inkinden çok daha yüksek olduğu için büyük
-      // epub'lar burada takılmıyor. Kısa ömürlü token'la commit'leniyor.
-      await new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('PUT', `https://api.github.com/repos/${repo}/contents/input/${selectedFile.name}`);
-        xhr.setRequestHeader('Authorization', `token ${token}`);
-        xhr.setRequestHeader('Content-Type', 'application/json');
-
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            const percent = Math.round((e.loaded / e.total) * 100);
-            feedbackProgressFill.style.width = percent + '%';
-            feedbackProgress.textContent = `%${percent}`;
-            showFeedback(`GitHub'a yükleniyor...`, 'uploading', true);
-          }
-        };
-
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            resolve();
-          } else {
-            let data;
-            try { data = JSON.parse(xhr.responseText); } catch { data = null; }
-            reject(new Error((data && data.message) || `GitHub yükleme başarısız (Kod: ${xhr.status})`));
-          }
-        };
-
-        xhr.onerror = () => reject(new Error('Ağ hatası oluştu.'));
-        xhr.send(JSON.stringify({
-          message: `upload: ${selectedFile.name}`,
-          content: base64,
-          branch,
-        }));
-      });
-
-      // AŞAMA 3: dosya artık queue/<slug> dalında — sunucudan (küçük,
-      // içeriksiz bir istekle) translate.yml'i o dalla tetiklemesini
-      // istiyoruz.
-      showFeedback('Çeviri başlatılıyor...', 'translating');
-      const finalizeRes = await fetch('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'finalize', branch, secret }),
-      });
-      const finalizeData = await finalizeRes.json();
-      if (!finalizeRes.ok) throw new Error(finalizeData.error || 'Workflow tetiklenemedi');
-
-      // Sunucu, sistem doluysa kitabı sıraya alıp workflow'u TETİKLEMEZ
-      // (queued: true) — öndeki kitap bitince otomatik başlar.
-      if (finalizeData.queued) {
-        const n = finalizeData.ahead || 0;
-        showFeedback(`Sıraya eklendi ✓ (önünde ${n} kitap var)`, 'completed');
+      if (selectedFiles.length === 1) {
+        await uploadSingle(selectedFiles[0].file, secret);
       } else {
-        showFeedback('Çeviri başladı ✓', 'completed');
+        await uploadBatch(secret);
       }
-
-      // Başka bir kitap eklenebilsin diye seçimi sıfırla.
-      selectedFile = null;
-      fileInput.value = '';
-      fileInfo.classList.add('hidden');
-      submitBtn.disabled = true;
-
       setTimeout(() => startPolling(), 500);
     } catch (err) {
       showFeedback('Hata: ' + err.message, 'error');
       submitBtn.disabled = false;
+    } finally {
+      uploading = false;
     }
   });
 
