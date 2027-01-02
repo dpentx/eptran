@@ -1,9 +1,10 @@
-name: Kaynakları eptran-source'a kopyala
+name: "eptran-source: kopyala ve erişimi dene"
 
-# Ocak 2027: kaynak epub/pdf'ler private eptran-source reposuna taşınıyor (scripts/lib/source_store.py).
-# Bu iş eptran main'deki input/ altındaki kaynak dosyaları AYNI yollarla eptran-source'un main dalına yazar
-# ve git blob sha'larıyla birebir doğrular. eptran'a hiçbir şey yazmaz; tekrar çalıştırmak zararsız (aynı
-# içerik yeni commit üretmez). Uygulama eptran-source'a kurulu değilse ilk adımda düşer.
+# Ocak 2027: kaynak epub/pdf'ler private eptran-source reposuna taşındı (scripts/lib/source_store.py).
+# Bu iş önce eptran main'de input/ altında kalan kaynak dosyaları (taşımadan sonra normalde hiç yok) AYNI
+# yollarla eptran-source'un main dalına yazar ve git blob sha'larıyla birebir doğrular, sonra okuma/yazma
+# yolunu gerçek API ile dener. eptran'a hiçbir şey yazmaz; tekrar çalıştırmak zararsız (aynı içerik yeni
+# commit üretmez). Uygulama eptran-source'a kurulu değilse ilk adımda düşer: erişim denetimi olarak da çalıştır.
 on:
   workflow_dispatch:
 
@@ -48,14 +49,17 @@ jobs:
           OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
+          git -C eptran ls-files -z input | tr '\0' '\n' | grep -Ei '\.(epub|pdf)$' > files.txt || true
+          echo "Kaynak dosya: $(wc -l < files.txt)"
+          # Taşımadan sonra eptran'da kaynak kalmaz: eptran-source'u (yüzlerce MB) boş yere klonlama.
+          if [ ! -s files.txt ]; then echo "Kopyalanacak kaynak yok."; exit 0; fi
+
           url="https://x-access-token:${TOKEN}@github.com/${OWNER}/eptran-source.git"
           git clone --quiet "$url" source 2>/dev/null || { mkdir -p source; git -C source init -q; git -C source remote add origin "$url"; }
           git -C source checkout -q -B main
           git -C source config user.name "eptran-source-migrate"
           git -C source config user.email "source-migrate@eptran.local"
 
-          git -C eptran ls-files -z input | tr '\0' '\n' | grep -Ei '\.(epub|pdf)$' > files.txt || true
-          echo "Kaynak dosya: $(wc -l < files.txt)"
           while IFS= read -r f; do
             mkdir -p "source/$(dirname "$f")"
             cp -f "eptran/$f" "source/$f"

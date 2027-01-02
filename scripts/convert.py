@@ -457,6 +457,13 @@ def main():
     title, author = get_book_metadata(book_slug, original_epub_path)
     push_book(book_slug, chapters, title, author)
 
+    # Kaynak kitap dalında duruyorsa (eski yükleme yolu ya da translate.py yedeği eptran-source'a yazamamıştı)
+    # PR'dan önce private eptran-source'a taşınır: merge edilince public main'e girmesin (lib/source_store).
+    # Taşınamazsa pr_check kırmızı olur.
+    from lib import source_store
+    if source_store.offload_local(book_slug):
+        write_status(status, "convert: kaynak eptran-source'a taşındı")
+
     # Kitap tamamen bitti: çeviri + review + ciltleme. Bu, tüm sürecin TEK
     # onay noktası — kitap dalından (book/<slug>) main'e bir PR açılıyor.
     # convert.yml PR'ı library yayınından SONRA açar (CONVERT_DEFER_PR=1); elle
