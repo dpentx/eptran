@@ -24,6 +24,7 @@ Zincir başka bir nedenle koparsa (zaman aşımı, tetikleme hatası) saatlik
 queue-nudge.yml ve translate.yml'in 6 saatlik taraması güvenlik ağıdır.
 """
 import glob
+import hashlib
 import json
 import os
 import re
@@ -82,6 +83,51 @@ def _retry_failed_part(status: dict, part_key: str) -> None:
     print(f"Parça çevrilemedi — {wait // 60} dk sonra queue-retry.yml yeniden deneyecek "
           f"({tries}/{limit}).")
     trigger_workflow("queue-retry.yml", branch=current_branch(), wait_seconds=str(wait))
+
+
+# Gözden geçirme anahtarlar kilitliyken ATLANMAZ: parçanın çevirisi taslak olarak saklanır, kilit açılınca
+# (queue-retry.yml) çeviri isteği atılmadan yalnızca gözden geçirme yapılır. Düşünme açık gözden geçirme
+# (REVIEW_REASONING=medium) uzun yanıtlarıyla OTPM'e sık çarpıyor; atlamak kaliteyi sessizce düşürürdü
+# (eval/README.md, Ocak 2027). Sonsuz ertelemeye karşı: bu kadar ertelenen parça gözden geçirilmeden yazılır.
+MAX_REVIEW_DEFERRALS = 3
+
+
+def _draft_path(translated_dir: str, chapter_idx: int, part_idx: int) -> str:
+    # .txt değil: _next_part ve bölüm birleştirme yalnızca NNN_PP.txt'yi "bitti" sayar.
+    return f"{translated_dir}/{chapter_idx:03d}_{part_idx:02d}.taslak.json"
+
+
+def _source_key(chunk_text: str) -> str:
+    return hashlib.sha256(chunk_text.encode("utf-8")).hexdigest()[:16]
+
+
+def _drop_draft(path: str) -> None:
+    if os.path.exists(path):
+        os.remove(path)
+        subprocess.run(["git", "rm", "-f", "--ignore-unmatch", path])
+
+
+def _load_draft(path: str, chunk_text: str):
+    """Gözden geçirmesi bekleyen taslak; kaynak parça değiştiyse (yeniden bölünme) geçersizdir, silinir."""
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            draft = json.load(f)
+    except (OSError, ValueError):
+        draft = None
+    if not isinstance(draft, dict) or draft.get("kaynak") != _source_key(chunk_text) or not draft.get("ceviri"):
+        print("Uyarı: gözden geçirme taslağı bu parçaya ait değil ya da bozuk; yok sayılıyor.")
+        _drop_draft(path)
+        return None
+    return draft
+
+
+def _save_draft(path: str, chunk_text: str, translation: str, deferrals: int) -> None:
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"kaynak": _source_key(chunk_text), "erteleme": deferrals, "ceviri": translation},
+                  f, ensure_ascii=False, indent=2)
+    subprocess.run(["git", "add", path])
 
 
 def _translate_subtitle(clients, key_index, subtitle: str) -> str:
@@ -478,18 +524,25 @@ def main():
                 prev_text = f.read().strip()
             prev_tail = prev_text[-600:]
 
-    print(f"[{chapter_idx+1}/{total}] Çevriliyor: {title} "
-          f"— parça {part_idx+1}/{total_parts}")
     status["current_chapter"] = title
-    try:
-        translated = translate_chapter(
-            {"title": title, "text": chunk_text}, clients, key_index,
-            memory_ctx, protected_str, part_idx, total_parts,
-            prev_tail=prev_tail,
-        )
-    except gc.AllKeysLockedError as e:
-        _schedule_retry(e.wait_seconds, "bu parça bu run'da çevrilemedi")
-        return
+    draft_path = _draft_path(translated_dir, chapter_idx, part_idx)
+    draft = _load_draft(draft_path, chunk_text)
+    if draft:
+        translated = draft["ceviri"]
+        print(f"[{chapter_idx+1}/{total}] Gözden geçirmesi bekleyen taslak: {title} — parça "
+              f"{part_idx+1}/{total_parts} (çeviri isteği atılmıyor, {draft.get('erteleme', 0)}. erteleme)")
+    else:
+        print(f"[{chapter_idx+1}/{total}] Çevriliyor: {title} "
+              f"— parça {part_idx+1}/{total_parts}")
+        try:
+            translated = translate_chapter(
+                {"title": title, "text": chunk_text}, clients, key_index,
+                memory_ctx, protected_str, part_idx, total_parts,
+                prev_tail=prev_tail,
+            )
+        except gc.AllKeysLockedError as e:
+            _schedule_retry(e.wait_seconds, "bu parça bu run'da çevrilemedi")
+            return
 
     if translated is None:
         print("Hata: parça çevrilemedi (model ısrarla boş/kesik yanıt döndürdü).")
@@ -513,6 +566,7 @@ def main():
     # korur); burada AYRICA sarmalıyoruz ki öngörülmedik bir hata bile
     # olsa bu OPSİYONEL iyileştirme adımı ana çeviri akışını ASLA
     # bozamasın — translated zaten başarıyla üretildi, kaybedilmemeli.
+    deferrals = int(draft.get("erteleme", 0)) if draft else 0
     try:
         mode = refine_mode()
         if mode != "off":
@@ -520,11 +574,21 @@ def main():
             # Başka model: paylar model başına, kilit durumu da ayrı tutulmalı (ayrı istemci listesi).
             rclients, rkey = ((clients, key_index) if rmodel == gc.MODEL
                               else (gc.get_clients(quiet=True), [0]))
+            if mode == "apply" and deferrals >= MAX_REVIEW_DEFERRALS:
+                print(f"    Gözden geçirme {deferrals} kez ertelendi; anahtarlar yine kilitliyse atlanacak.")
             translated = refine_translation(
                 chunk_text, translated, rclients, rkey, title,
                 memory_ctx=review_ctx, protected_str=protected_str,
                 model=rmodel, dry_run=(mode == "dry"),
+                defer_on_lock=(mode == "apply" and deferrals < MAX_REVIEW_DEFERRALS),
             )
+    except gc.AllKeysLockedError as e:
+        # Yalnızca defer_on_lock ile gelir: çeviri kaybolmasın, gözden geçirme de atlanmasın.
+        _save_draft(draft_path, chunk_text, translated, deferrals + 1)
+        write_status(status, f"parça: bölüm {chapter_idx+1}/{total} - {part_idx+1}/{total_parts} çevrildi, "
+                             f"gözden geçirme bekliyor ({deferrals + 1}/{MAX_REVIEW_DEFERRALS})")
+        _schedule_retry(e.wait_seconds, "gözden geçirme yapılamadı, çeviri taslak olarak saklandı")
+        return
     except Exception as e:
         print(f"    Uyarı: gözden geçirme adımında beklenmeyen hata ({e}), "
               f"orijinal çeviri korunuyor.")
@@ -532,6 +596,7 @@ def main():
     with open(translated_path, "w", encoding="utf-8") as f:
         f.write(translated)
     subprocess.run(["git", "add", translated_path])
+    _drop_draft(draft_path)
     queue_state.clear(status)
     write_status(status, f"parça: bölüm {chapter_idx+1}/{total} "
                           f"- {part_idx+1}/{total_parts}")
