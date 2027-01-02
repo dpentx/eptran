@@ -1,0 +1,48 @@
+{
+  "series": "Monogatari",
+  "kisa_ad": "Monogatari",
+  "book_prefix": "mono",
+  "aliases": [
+    "Monogatari"
+  ],
+  "characters": {
+    "Koyomi Araragi": "Koyomi Araragi",
+    "Araragi": "Araragi",
+    "Koyomi": "Koyomi",
+    "Tsubasa Hanekawa": "Tsubasa Hanekawa",
+    "Hanekawa": "Hanekawa",
+    "Tsubasa": "Tsubasa",
+    "Black Hanekawa": "Black Hanekawa",
+    "Hitagi Senjogahara": "Hitagi Senjogahara",
+    "Senjogahara": "Senjogahara",
+    "Hitagi": "Hitagi",
+    "Karen Araragi": "Karen Araragi",
+    "Karen": "Karen",
+    "Tsukihi Araragi": "Tsukihi Araragi",
+    "Tsukihi": "Tsukihi",
+    "Suruga Kanbaru": "Suruga Kanbaru",
+    "Kanbaru": "Kanbaru",
+    "Suruga": "Suruga",
+    "Nadeko Sengoku": "Nadeko Sengoku",
+    "Sengoku": "Sengoku",
+    "Mayoi Hachikuji": "Mayoi Hachikuji",
+    "Hachikuji": "Hachikuji",
+    "Meme Oshino": "Meme Oshino",
+    "Oshino": "Oshino",
+    "Shinobu Oshino": "Shinobu Oshino",
+    "Shinobu": "Shinobu",
+    "Kissshot Acerolaorion Heartunderblade": "Kissshot Acerolaorion Heartunderblade",
+    "Izuko Gaen": "Izuko Gaen",
+    "Gaen": "Gaen",
+    "Deishu Kaiki": "Deishu Kaiki",
+    "Kaiki": "Kaiki"
+  },
+  "terms": {
+    "vampire": "vampir",
+    "Golden Week": "Altın Hafta",
+    "class president": "sınıf başkanı",
+    "class vice president": "sınıf başkan yardımcısı",
+    "energy drain": "enerji emme"
+  },
+  "notes": []
+}
