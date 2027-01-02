@@ -40,7 +40,7 @@ class MonogatariSeriTest(unittest.TestCase):
         chars = data["characters"]
         for en, tr in chars.items():
             if en.split()[0] in ("Miss", "Mister", "Missus"):
-                self.assertEqual(tr, en.split(" ", 1)[1] + "-san", en)
+                self.assertEqual(tr, en.split(" ", 1)[1] + "-san", en)  # Miss H → H-san de
             elif en not in ("Cat", "Tiger"):
                 self.assertEqual(tr, en, "adlar çevrilmez")
         self.assertEqual((chars["Cat"], chars["Tiger"]), ("Kedi", "Kaplan"))
@@ -61,6 +61,9 @@ class MonogatariSeriTest(unittest.TestCase):
         self.assertIn("'Kedi' ve 'Kaplan'", ctx)
         self.assertIn("Hanekawa → Senjogahara: sen", ctx)
         self.assertNotIn("Oshino → Hanekawa", ctx, "ilgisiz çift girmez")
+        ctx = mem.build_context(m, source_text="I told Miss H. about Mr. Samsa.")
+        self.assertIn("Miss H → H-san", ctx)
+        self.assertIn("'Mr. Samsa' → 'Bay Samsa'", ctx, "Batılı adlar kural dışı")
 
 
 if __name__ == "__main__":
