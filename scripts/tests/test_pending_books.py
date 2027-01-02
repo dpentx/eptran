@@ -166,6 +166,36 @@ class PendingBooksTest(unittest.TestCase):
         self.assertEqual(books["knh-06"]["baslik"], "The Apothecary Diaries: Volume 4")
         self.assertEqual(api.downloads, [], "kaynak eptran'ın dallarından indirilmedi")
 
+    def test_buyuk_harfli_kuyruk_adi_listeye_kucuk_harfle_girer(self):
+        # Ocak 2027, Nekomonogatari Beyaz: kuyruk dalının adı dosya adından geliyor, büyük harf içeriyor.
+        # Eskiden listeye hiç girmiyordu. KOReader eklentisi ve yükleme sitesi yalnızca küçük harfli adları
+        # (ve kapak yollarını) kabul ediyor; dalın asıl adı "kuyruk"ta, site sıradaki kitabı onunla eşler.
+        raw = "Monogatari_Series_v08_-_NEKOMONOGATARI__WHITE___Vertical___LuCaZ_"
+        api = self.api(**{f"queue/{raw}": {
+            "date": "2026-12-21T19:30:00Z",
+            "files": {"input/Monogatari Series v08 - NEKOMONOGATARI (WHITE) [Vertical] [LuCaZ].epub":
+                      self.files["knh-05"]}}})
+        self.assertTrue(pb.run(api, os.path.join(self.tmp, "w1")))
+        out, data = self.read_branch()
+        row = data["kitaplar"][-1]
+        key = raw.lower()
+        self.assertEqual((row["slug"], row["kuyruk"], row["sira"], row["cilt"]), (key, raw, 4, 8))
+        self.assertEqual(row["kapak_saat"], f"{key}/kapak-saat.jpg")
+        self.assertTrue(os.path.exists(os.path.join(out, key, "kapak.jpg")))
+        self.assertNotIn("kuyruk", data["kitaplar"][1], "küçük harfli adlarda alan yok, liste eskisi gibi")
+        # KOReader eklentisinin kuralları (eptran-library koreader/eptran.koplugin/eptranlib.lua):
+        # PENDING_SLUG ^[%l%d][%l%d%-_%.]*$ ve kapak yolu <ad>/<dosya>.jpg, hepsi küçük harf.
+        self.assertRegex(row["slug"], r"^[a-z0-9][a-z0-9._-]*$")
+        self.assertRegex(row["kapak_saat"], r"^[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*\.jpe?g$")
+
+    def test_kuyruk_adindan_cilt_numarasi(self):
+        for raw, vol in (("knh-04", 4), ("Monogatari_Series_v08_-_NEKOMONOGATARI__WHITE___Vertical___LuCaZ_", 8),
+                         ("Kusuriya_no_Hitorigoto_Vol_12_", 12), ("Seri-Volume-3-Son", 3), ("v2ray_rehber", None),
+                         ("belge", None)):
+            self.assertEqual(pb._volume_of(raw), vol, raw)
+        self.assertEqual(pb._queue_key("_LuCaZ__Kitap"), "lucaz__kitap")
+        self.assertIsNone(pb._queue_key("___"))
+
     def test_ikinci_calistirma_epub_indirmez_ve_degisiklik_yoksa_commit_yok(self):
         self.assertTrue(pb.run(self.api(), os.path.join(self.tmp, "w1")))
         api = self.api()
