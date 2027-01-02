@@ -9,7 +9,7 @@ from lxml import etree
 from lib.git_utils import read_status, write_status, open_pr, current_branch
 from lib.chapter_format import parse_chapter
 from lib.web_ingest import push_book
-from lib import epub_patch
+from lib import epub_patch, epub_read
 
 STATUS_FILE = "status.json"
 
@@ -143,7 +143,7 @@ def get_book_metadata(book_slug, original_epub_path):
     kaba bir başlık olur.
     """
     if original_epub_path and os.path.exists(original_epub_path):
-        original_book = epub.read_epub(original_epub_path)
+        original_book = epub_read.read_epub(original_epub_path)
         title_meta = original_book.get_metadata('DC', 'title')
         author_meta = original_book.get_metadata('DC', 'creator')
         title = title_meta[0][0] if title_meta else book_slug.replace("_", " ")
@@ -182,7 +182,7 @@ def build_epub(book_slug, chapters, original_epub_path, output_path, series=None
     epub_items = []
 
     if original_epub_path and os.path.exists(original_epub_path):
-        original_book = epub.read_epub(original_epub_path)
+        original_book = epub_read.read_epub(original_epub_path)
 
         title_meta = original_book.get_metadata('DC', 'title')
         book_title = title_meta[0][0] if title_meta else book_slug.replace("_", " ")
