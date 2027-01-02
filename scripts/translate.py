@@ -594,7 +594,7 @@ def refine_translation(source_text: str, translation: str, clients: list,
                        key_index: list, chapter_title: str,
                        memory_ctx: str = "", protected_str: str = "",
                        model: str | None = None, dry_run: bool = False,
-                       reasoning_effort: str | None = None) -> str:
+                       reasoning_effort: str | None = None, defer_on_lock: bool = False) -> str:
     """
     İlk çeviriyi kaynakla KARŞILAŞTIRIP gözden geçiren, AYRI ve ODAKLI
     bir ikinci geçiş. translate_chapter()'ın hemen ardından çağrılır.
@@ -641,6 +641,11 @@ def refine_translation(source_text: str, translation: str, clients: list,
                         reasoning_effort=effort, max_out=review_max_out(effort, model),
                         retries=0, model=model)
     except gc.AllKeysLockedError:
+        # defer_on_lock: çağıran (queue_worker) çeviriyi taslak olarak saklayıp gözden geçirmeyi kilit
+        # açılınca yapar; düşünme açık gözden geçirme OTPM'e sık çarptığı için atlamak kaliteyi
+        # sessizce düşürüyordu (eval/README.md, Ocak 2027).
+        if defer_on_lock:
+            raise
         # Bu adım opsiyonel bir İYİLEŞTİRME — ana çeviri zaten başarıyla
         # tamamlanmıştı, keyler kilitliyse burada run'ı durdurmuyoruz,
         # sadece gözden geçirmeden vazgeçip orijinali koruyoruz.

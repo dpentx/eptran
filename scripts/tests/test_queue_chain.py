@@ -175,7 +175,7 @@ class ScheduleRetryTest(unittest.TestCase):
     def test_kilit_yakalanan_her_yer_yeniden_denemeye_baglanir(self):
         src = open(os.path.join(ROOT, "scripts", "queue_worker.py"), encoding="utf-8").read()
         blocks = re.findall(r"except gc\.AllKeysLockedError as e:\n(.*?)\n\s*return", src, re.S)
-        self.assertEqual(len(blocks), 3, "hafıza, NER ve çeviri: üç yer")
+        self.assertEqual(len(blocks), 4, "hafıza, NER, çeviri ve ertelenen gözden geçirme: dört yer")
         for block in blocks:
             self.assertIn("_schedule_retry(e.wait_seconds", block)
 
