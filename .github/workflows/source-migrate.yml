@@ -58,8 +58,8 @@ jobs:
           url="https://x-access-token:${TOKEN}@github.com/${OWNER}/eptran-source.git"
           git clone --quiet "$url" source 2>/dev/null || { mkdir -p source; git -C source init -q; git -C source remote add origin "$url"; }
           git -C source checkout -q -B main
-          git -C source config user.name "eptran-source-migrate"
-          git -C source config user.email "source-migrate@eptran.local"
+          git -C source config user.name "ononoki-dp[bot]"
+          git -C source config user.email "ononoki-dp[bot]@users.noreply.github.com"
 
           while IFS= read -r f; do
             mkdir -p "source/$(dirname "$f")"
