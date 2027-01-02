@@ -84,8 +84,9 @@ yeni bir dersi bulunca buraya ekle.
   Uygulamanın eptran-source'a da kurulu olması gerekir; değilse token adımı düşer, her şey eski yoldan
   sürer. Kitap dalında yerel kopya kaldıysa (eski yol ya da o an yazılamayan yedek) `convert.py` PR'dan önce
   eptran-source'a taşır (`source_store.offload_local`); taşıyamazsa `pr_check` kırmızıdır, merge edilirse
-  epub public main'e girerdi. Erişimi ve okuma/yazma yolunu gerçek API ile denemek için `source-migrate.yml`'i
-  çalıştır (kopyalanacak dosya yoksa yalnızca dener). Testler: `tests/test_kaynak_yazma.py`,
+  epub public main'e girerdi. Erişimi, okuma/yazma yolunu ve yüklemenin ilk yarısını (start + tarayıcının
+  PUT'u, token'ın eptran'a yazamadığı) gerçek API ile denemek için `source-migrate.yml`'i çalıştır
+  (kopyalanacak dosya yoksa yalnızca dener; `tests/js/upload_smoke.mjs`). Testler: `tests/test_kaynak_yazma.py`,
   `tests/test_kaynak_tasima.py`, `tests/js/upload_api_test.mjs`.
 - Kuyruk: sistem doluyken yüklenen kitaplar `queue/<slug>` dalında bekler;
   `scripts/start_next_queue.py` HÂLÂ ÇEVRİLEN kitap yoksa en eskisini başlatır.
