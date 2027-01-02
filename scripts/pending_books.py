@@ -294,6 +294,42 @@ def clock_badge(img):
     return img
 
 
+def _detect_series(info: dict, entry: dict):
+    """Sıradaki kitabın serisi (library klasörü): epub başlığı/yazarı ve dosya adından, seri dosyalarının takma
+    adlarıyla (lib/series.detect_from_metadata; tek ve net eşleşme yoksa None). Süren kitabın serisi status.json'da
+    duruyor; sıradakininki yoktu, KOReader eklentisi onu serisinin klasörüne koyamıyordu (Nekomonogatari Beyaz)."""
+    from lib import series as series_lib
+    from lib.library_publish import _slug
+    name = " ".join(x for x in (info.get("kaynak"), entry.get("kuyruk") or entry["slug"]) if x)
+    try:
+        slug = series_lib.detect_from_metadata(info.get("baslik") or "", info.get("yazar") or "", name)
+    except Exception as e:
+        print(f"  Uyarı: {entry['slug']} serisi bulunamadı: {e}")
+        return None
+    return _slug(slug) if slug else None
+
+
+def series_names(entries: list) -> dict:
+    """Listede geçen serilerin adı: {library klasörü: {"ad", "kisa_ad"}}, seri dosyasından (series/<seri>.json).
+    KOReader eklentisi katalogda henüz olmayan (ilk cildi yayımlanmamış) bir seriyi bu adla kendi klasöründe
+    toplar; katalogda olan serinin adını katalogdan alır. Seri dosyası olmayan klasör listeye girmez."""
+    from lib import series as series_lib
+    from lib.epub_meta import _series_file
+    from lib.library_publish import _slug
+    wanted = {e["seri"] for e in entries if e.get("seri")}
+    out = {}
+    for slug in sorted(series_lib._list_slugs()):
+        key = _slug(slug)
+        if key not in wanted or key in out:
+            continue
+        data = _series_file(slug)
+        ad, kisa = data.get("series"), data.get("kisa_ad")
+        row = {k: v.strip() for k, v in (("ad", ad), ("kisa_ad", kisa)) if isinstance(v, str) and v.strip()}
+        if row:
+            out[key] = row
+    return out
+
+
 def make_assets(api, entry: dict, folder: str) -> dict:
     """<folder>/kapak.jpg, kapak-saat.jpg ve bilgi.json'ı yazar (yoksa). Döner: bilgi (başlık/yazar)."""
     info_path = os.path.join(folder, INFO)
@@ -347,7 +383,7 @@ def make_assets(api, entry: dict, folder: str) -> dict:
     return info
 
 
-def manifest(entries: list, work: str) -> dict:
+def manifest(entries: list, work: str, names: dict | None = None) -> dict:
     out = []
     for e in entries:
         folder = os.path.join(work, e["slug"])
@@ -370,7 +406,10 @@ def manifest(entries: list, work: str) -> dict:
         if e.get("kuyruk"):
             row["kuyruk"] = e["kuyruk"]
         out.append(row)
-    return {"surum": 1, "kitaplar": out}
+    data = {"surum": 1, "kitaplar": out}
+    if names:
+        data["seriler"] = names
+    return data
 
 
 # ---------------------------------------------------------------- library dalı
@@ -475,14 +514,17 @@ def run(api, root: str, attempts: int = 2) -> bool:
             with open(os.path.join(work, "README.md"), "w", encoding="utf-8") as f:
                 f.write(README)
         for e in entries:
+            info = {}
             try:
-                make_assets(api, e, os.path.join(work, e["slug"]))
+                info = make_assets(api, e, os.path.join(work, e["slug"])) or {}
             except Exception as ex:   # bir kitabın kapağı listeyi bozmasın
                 print(f"  Uyarı: {e['slug']} kapağı hazırlanamadı: {ex}")
+            if not e.get("seri"):
+                e["seri"] = _detect_series(info, e)
         removed = prune(work, {e["slug"] for e in entries})
         if removed:
             print(f"  Listeden düşenler: {', '.join(removed)}")
-        write(work, manifest(entries, work))
+        write(work, manifest(entries, work, series_names(entries)))
         if not commit(work, f"bekleyenler: {len(entries)} kitap"):
             return False
         if push(work):

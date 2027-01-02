@@ -152,6 +152,9 @@ yeni bir dersi bulunca buraya ekle.
   kitabın klasörü silinir. Bu dala başka hiçbir şey yazmaz. Kuyruk dalının adı dosya adından gelir ve büyük
   harf içerebilir; KOReader eklentisi ve site listede yalnızca küçük harfli ad ve kapak yolu kabul ettiği için
   listeye küçük harfli karşılığı girer, dalın asıl adı `kuyruk` alanındadır (`api/status.js` onunla eşler).
+  Sıradaki kitabın serisi epub başlığı/yazarı ve dosya adından, seri dosyalarının takma adlarıyla bulunur;
+  listede `seriler` (seri dosyasındaki ad) durur. KOReader eklentisi (1.10.0) ilk cildi henüz yayımlanmamış
+  seriyi bu adla kendi klasöründe toplar; eskiden böyle bir serinin ciltleri rafta tek tek duruyordu.
 - Merge sonrası TEK workflow, iki SIRALI iş: `library-promote.yml` → `promote` (`staging/<slug>` →
   library `main`, **yayın biçimine** çevirir, Release'i yayımlar, staging'i siler; staging yoksa ve
   kitap ana dalda zaten varsa yalnızca Release'i yayımlar, yani tekrar çalıştırmak zararsız) ve
