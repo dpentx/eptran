@@ -131,6 +131,39 @@ class SourceStoreTest(GeciciKlasorTestCase):
         with mock.patch.dict(os.environ, {"EPTRAN_SOURCE_TOKEN": " "}):
             self.assertFalse(ss.available())
 
+    def test_kitap_dalindaki_kopya_tasinir(self):
+        os.makedirs("input/.originals")
+        with open("input/.originals/knh-17.epub", "wb") as f:
+            f.write(b"PK-17")
+        self.assertEqual(ss.offload_local("knh-17"), [os.path.join("input/.originals", "knh-17.epub")])
+        self.assertEqual(self.gh.files["input/.originals/knh-17.epub"], b"PK-17")
+        self.assertFalse(os.path.exists("input/.originals/knh-17.epub"), "public dala girmesin")
+        with open(ss.find("knh-17"), "rb") as f:
+            self.assertEqual(f.read(), b"PK-17", "sonraki okuma önbellekten")
+
+    def test_orada_ayni_icerik_varsa_yeniden_yuklenmez(self):
+        os.makedirs("input/.originals")
+        with open("input/.originals/knh-15.epub", "wb") as f:
+            f.write(b"PK-epub")
+        with mock.patch.object(ss, "_meta", return_value=ss.blob_sha(b"PK-epub")):
+            self.assertEqual(len(ss.offload_local("knh-15")), 1)
+        self.assertNotIn("PUT", [r[0] for r in self.gh.requests])
+        self.assertFalse(os.path.exists("input/.originals/knh-15.epub"))
+        self.assertIsNotNone(ss.find("knh-15"))
+        self.assertEqual([r[0] for r in self.gh.requests], [], "önbellekten, ağa çıkmadan")
+
+    def test_tasinamazsa_ya_da_token_yoksa_dokunulmaz(self):
+        os.makedirs("input/.originals")
+        with open("input/.originals/knh-17.pdf", "wb") as f:
+            f.write(b"%PDF")
+        with mock.patch.object(ss, "put", side_effect=RuntimeError("HTTP 403")):
+            self.assertEqual(ss.offload_local("knh-17"), [])
+        self.assertTrue(os.path.exists("input/.originals/knh-17.pdf"))
+        with mock.patch.dict(os.environ, {"EPTRAN_SOURCE_TOKEN": ""}):
+            self.assertEqual(ss.offload_local("knh-17"), [])
+        self.assertTrue(os.path.exists("input/.originals/knh-17.pdf"))
+        self.assertEqual(ss.offload_local("olmayan"), [])
+
     def test_yazarken_token_yoksa_hata(self):
         with mock.patch.dict(os.environ, {"EPTRAN_SOURCE_TOKEN": ""}):
             with self.assertRaises(RuntimeError):

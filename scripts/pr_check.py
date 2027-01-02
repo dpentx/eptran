@@ -88,6 +88,14 @@ def check_book(slug: str) -> list:
         if status.get("review_status") != "completed":
             problems.append(f"status.json: review_status={status.get('review_status')!r} (completed değil).")
 
+    # 1b) Kaynak dosya kitap dalında mı? Merge edilirse İngilizce epub public main'e girer (Ocak 2027'den beri
+    #     kaynaklar private eptran-source'ta). convert.py PR'dan önce taşır (source_store.offload_local);
+    #     burada kaldıysa taşıyamamıştır.
+    left = [p for p in (f"input/.originals/{slug}{ext}" for ext in (".epub", ".pdf")) if os.path.isfile(p)]
+    if left:
+        problems.append(f"Kaynak dosya kitap dalında: {', '.join(left)} — merge edilirse public main'e girer. "
+                        "convert.yml'i force ile yeniden çalıştır, eptran-source'a taşısın.")
+
     txt_files = sorted(f for f in os.listdir(output_dir) if re.match(r"^\d{3}_.+\.txt$", f))
     if not txt_files:
         problems.append("Hiç çeviri (.txt) dosyası bulunamadı.")
