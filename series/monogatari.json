@@ -1,10 +1,6 @@
 {
   "series": "Monogatari",
   "kisa_ad": "Monogatari",
-  "book_prefix": "mono",
-  "aliases": [
-    "Monogatari"
-  ],
   "characters": {
     "Koyomi Araragi": "Koyomi Araragi",
     "Araragi": "Araragi",
@@ -35,14 +31,130 @@
     "Izuko Gaen": "Izuko Gaen",
     "Gaen": "Gaen",
     "Deishu Kaiki": "Deishu Kaiki",
-    "Kaiki": "Kaiki"
+    "Kaiki": "Kaiki",
+    "Miss Senjogahara": "Senjogahara-san",
+    "Miss Hanekawa": "Hanekawa-san",
+    "Miss Kanbaru": "Kanbaru-san",
+    "Mister Oshino": "Oshino-san",
+    "Miss Gaen": "Gaen-san",
+    "Mister Araragi": "Araragi-san",
+    "Mister Senjogahara": "Senjogahara-san",
+    "Mister Kaiki": "Kaiki-san",
+    "Missus Hanekawa": "Hanekawa-san",
+    "Cat": "Kedi",
+    "Tiger": "Kaplan"
   },
   "terms": {
     "vampire": "vampir",
     "Golden Week": "Altın Hafta",
     "class president": "sınıf başkanı",
     "class vice president": "sınıf başkan yardımcısı",
-    "energy drain": "enerji emme"
+    "energy drain": "enerji emme",
+    "aberration": "tuhaflık"
   },
-  "notes": []
+  "notes": [
+    "'aberration' (Japonca kaii) serinin temel terimi: her yerde 'tuhaflık', çoğulu 'tuhaflıklar'. 'tuhaf' sözcüğü ona ayrılsın: 'strange', 'weird', 'odd' için 'garip', 'acayip', 'alışılmadık' gibi karşılıklar seç.",
+    "İngilizce baskı Japoncadaki '-san' hitabını 'Miss X', 'Mister X', 'Missus X' diye çevirmiş: Türkçede 'X-san' yaz (Miss Senjogahara → Senjogahara-san, Mister Oshino → Oshino-san). 'Bayan/Bay', 'Hanım/Bey' kullanma; İngilizcede hitap yoksa ekleme.",
+    "Büyük harfle geçen 'Cat' ve 'Tiger' tuhaflıkların adıdır: 'Kedi' ve 'Kaplan' diye büyük harfle yaz. Küçük harfli 'cat' ve 'tiger' sıradan kedi ve kaplandır."
+  ],
+  "aliases": [
+    "Monogatari"
+  ],
+  "book_prefix": "mono",
+  "_hitap_aciklama": "Taslak (2 Ocak 2027): yalnızca tartışmasız çiftler; kardeşler ve sınıf arkadaşları 'sen', yetişkinlere karşı kibar Hanekawa 'siz'. Repo sahibi gözden geçirir.",
+  "hitap": [
+    {
+      "kim": "Araragi",
+      "kime": "Karen",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Karen",
+      "kime": "Araragi",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Araragi",
+      "kime": "Tsukihi",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Tsukihi",
+      "kime": "Araragi",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Karen",
+      "kime": "Tsukihi",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Tsukihi",
+      "kime": "Karen",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Araragi",
+      "kime": "Hanekawa",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Hanekawa",
+      "kime": "Araragi",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Araragi",
+      "kime": "Senjogahara",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Senjogahara",
+      "kime": "Araragi",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Hanekawa",
+      "kime": "Senjogahara",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Senjogahara",
+      "kime": "Hanekawa",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Oshino",
+      "kime": "Araragi",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Oshino",
+      "kime": "Hanekawa",
+      "bicim": "sen"
+    },
+    {
+      "kim": "Araragi",
+      "kime": "Oshino",
+      "bicim": "sen",
+      "not": "asıldaki gibi laubali"
+    },
+    {
+      "kim": "Hanekawa",
+      "kime": "Oshino",
+      "bicim": "siz",
+      "not": "Oshino-san"
+    },
+    {
+      "kim": "Hanekawa",
+      "kime": "Gaen",
+      "bicim": "siz",
+      "not": "Gaen-san"
+    },
+    {
+      "kim": "Gaen",
+      "kime": "Hanekawa",
+      "bicim": "sen"
+    }
+  ]
 }
