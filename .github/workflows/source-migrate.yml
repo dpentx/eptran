@@ -34,14 +34,15 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: eptran-source
 
-      # Yalnızca input/ ve scripts/ iner (output/ yüzlerce MB, gerekmez).
-      - name: Checkout eptran (input/, scripts/)
+      # Yalnızca input/, scripts/ ve api/ iner (geçmişteki epub'lar gerekmez).
+      - name: Checkout eptran (input/, scripts/, api/)
         uses: actions/checkout@v4
         with:
           path: eptran
           sparse-checkout: |
             input
             scripts
+            api
 
       - name: Kopyala, gönder ve doğrula
         env:
@@ -124,3 +125,29 @@ jobs:
           assert ss._meta(test) is None, "silindikten sonra hâlâ duruyor"
           print("yazma ve silme tamam")
           EOF
+
+      # Yükleme sitesinin sunucu tarafını (api/upload.js) GERÇEK GitHub ile dener: start kaynak reposunu
+      # göstermeli, tarayıcıya verilen token oraya yazabilmeli ama eptran'a YAZAMAMALI. finalize'a gidilmez:
+      # işaret dosyası pending-books'u, sistem boşsa çeviriyi tetiklerdi. Deneme dalı ve dosyası geri silinir
+      # (scripts/tests/js/upload_smoke.mjs). GH_PAT yerine uygulamanın eptran token'ı kullanılır.
+      - name: Generate eptran token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: |
+            eptran
+            eptran-library
+
+      - name: Yükleme (api/upload.js) denemesi
+        working-directory: eptran
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_PAT: ${{ steps.app-token.outputs.token }}
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          EPTRAN_SOURCE_REPO: ${{ github.repository_owner }}/eptran-source
+          RUN_ID: ${{ github.run_id }}
+        run: node scripts/tests/js/upload_smoke.mjs
