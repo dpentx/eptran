@@ -45,17 +45,27 @@ jobs:
           PR: ${{ inputs.pr }}
           SHA: ${{ inputs.sha }}
         run: |
+          # Ortak ata denetimi için main'in geçmişi gerekli (blob'suz, küçük).
+          git fetch --unshallow --filter=blob:none origin main
           if [ -n "$SHA" ]; then
             # Dal silinince refs/pull/<n>/head da yeni dalın SHA'sına kayabilir; bu durumda
             # eski commit'i SHA ile çekeriz.
-            git fetch --depth 1 origin "$SHA"
+            git fetch --filter=blob:none origin "$SHA"
             sha="$(git rev-parse FETCH_HEAD)"
           else
-            git fetch origin "+refs/pull/${PR}/head:refs/remotes/pr/${PR}"
+            git fetch --filter=blob:none origin "+refs/pull/${PR}/head:refs/remotes/pr/${PR}"
             sha="$(git rev-parse "refs/remotes/pr/${PR}")"
           fi
           echo "head: ${sha}"
           git log -3 --format='%h %ad %s' --date=iso "${sha}" || true
+          # Geçmiş 2 Ocak 2027'de yeniden yazıldı (AGENTS.md §1): ondan önceki PR'ların ref'leri eski geçmişi
+          # gösterir. Öyle bir commit geri getirilirse silinen kaynak epub'lar, görseller ve eski yazar adları
+          # dallara (merge edilirse main'e) döner. Yeni geçmişte main'le her zaman ortak ata vardır.
+          if ! base="$(git merge-base origin/main "${sha}")"; then
+            echo "::error::${sha} temizlikten önceki geçmişe ait (main'le ortak atası yok), geri getirilmedi. Gerekiyorsa dosyaları yeni bir commit'le main üzerine uygula."
+            exit 1
+          fi
+          echo "ortak ata: ${base}"
           if git push --force origin "${sha}:refs/heads/${BRANCH}"; then
             echo "Geri getirildi: ${BRANCH} -> ${sha}"
             exit 0
@@ -66,13 +76,9 @@ jobs:
           # geri yazılamaz. Dalın VERİ dosyalarını (.github dışı) güncel main üzerine yeniden
           # uygularız: sonuç = main + dalın değiştirdiği dosyalar (workflow'lara dokunulmaz).
           echo "Doğrudan push reddedildi; veri dosyaları main üzerine yeniden uygulanıyor."
-          git fetch --unshallow --filter=blob:none origin main
-          git fetch --filter=blob:none origin "${sha}"
-          base="$(git merge-base origin/main "${sha}")"
-          echo "ortak ata: ${base}"
           git checkout -B restored origin/main
           git diff --name-only -z --diff-filter=ACMRT --no-renames "${base}" "${sha}" -- . ':(exclude).github' | xargs -0 -r git checkout "${sha}" --
           git diff --name-only -z --diff-filter=D --no-renames "${base}" "${sha}" -- . ':(exclude).github' | xargs -0 -r git rm -q
-          git -c user.name="eptran-restore" -c user.email="restore@users.noreply.github.com" commit -m "restore: ${BRANCH} (veri dosyaları main üzerine yeniden uygulandı, kaynak ${sha})"
+          git -c user.name="ononoki-dp[bot]" -c user.email="ononoki-dp[bot]@users.noreply.github.com" commit -m "restore: ${BRANCH} (veri dosyaları main üzerine yeniden uygulandı, kaynak ${sha})"
           git push --force origin "restored:refs/heads/${BRANCH}"
           echo "Geri getirildi (yeniden uygulanarak): ${BRANCH}"

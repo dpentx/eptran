@@ -3,37 +3,39 @@
 Bu dosya, repoda araçla (GitHub MCP, sandbox) çalışan ajanlar içindir. Kısa tut,
 yeni bir dersi bulunca buraya ekle.
 
-## 1. ÖNCE BUNU OKU: geçmiş şişkin, timeout buradan çıkıyor
+## 1. ÖNCE BUNU OKU: geçmiş 2 Ocak 2027'de yeniden yazıldı
 
-- `main`'in ağacı Ocak 2027'den beri küçük: kitap metinleri library'de (Aralık 2026'da `output/`'tan
-  taşındı, yalnızca birkaç `memory.json` kaldı), kaynak epub'lar private eptran-source'ta (§3). Ama GEÇMİŞ
-  şişkin: eski commit'lerde 20-30 MB'lık epub'lar ve yüzlerce görsel duruyor, `.git` ~470 MB. Tam klon
-  dakikalar sürer; sandbox'ta ve araç çağrılarında zaman aşımına yol açar. Eski kitap dallarının ağacı da
-  büyük olabilir.
-- YAPMA:
-  - `get_file_contents` ile epub/jpg okuma ya da eski bir kitap dalında `output/<kitap>/` gibi büyük
-    klasörleri listeleme (yüzlerce kayıt).
-  - Düz `git clone` (tam geçmiş).
-  - Büyük araç çıktılarını bağlama dökme. `| head`, `cut -c1-200`, `max_chars` kullan.
-- YAP: sparse + partial klon (≈1 sn, <1 MB):
-  ```
-  git clone --depth 1 --filter=blob:none --sparse https://github.com/dpentx/eptran.git
-  cd eptran && git sparse-checkout set scripts .github api eval series dictionary
-  ```
-  Kitap verisinden tek dosya lazımsa `git show origin/main:output/<slug>/001_x.txt`
-  (yalnızca o blob inen) ya da `get_file_contents` ile TEK dosya yolu. Bir kitabın
-  klasörünü `sparse-checkout add` ile açma: epub ve görseller de iner.
+- Repo sahibinin isteğiyle TÜM dalların geçmişi `git filter-repo` ile temizlendi: kaynak epub/pdf'ler
+  (private eptran-source'ta, §3), eski Türkçe epub'lar ve `output/*/images` görselleri geçmişten silindi.
+  Tam klon artık ~22 MB, birkaç saniye (eskiden ~740 MB). Dalların o günkü içeriği değişmedi; yalnızca
+  epub/görsel ekleyip silen commit'ler düştü. Temizlikten önce yalnızca geçmişte kalan 10 eski kaynak dosya
+  (eski NGNL ciltleri, deneme kitapları) eptran-source'ta `arsiv/` altında.
+- Yazarlar iki kimlikte toplandı: repo sahibi `Kehribar <103407696+dpentx@users.noreply.github.com>` ve
+  `ononoki-dp[bot] <ononoki-dp[bot]@users.noreply.github.com>`. Katkıcı listesi bu ikisi kalsın:
+  - Elle atılan commit'ler (ajanlar dahil) repo sahibinin kimliğiyle. Claude, eptran-review, eptran-bot gibi
+    başka ad ya da `Co-authored-by` satırı ekleme.
+  - İş akışları uygulama token'ının `app-slug`'ıyla ya da sabit `ononoki-dp[bot]` kimliğiyle commit'ler
+    (`scripts/tests/test_commit_kimligi.py` denetler).
+- Temizlikten önce açılmış PR'ların ref'leri (`refs/pull/1…188/head`) ve o günden önce alınmış klonlar ESKİ
+  geçmişi taşır. Oradan dal geri getirme, cherry-pick, merge ya da push yapma: silinen büyük ve telifli
+  dosyalarla eski adlar geri gelir. Eski klonu sil, yeniden klonla. `restore-branch.yml` main'le ortak atası
+  olmayan commit'i reddeder. Eski nesneler GitHub'da PR ref'leri yüzünden bir süre daha durur; repo boyutu
+  ancak GitHub Support temizlerse düşer.
+- YAPMA: `get_file_contents` ile epub/jpg okuma; büyük araç çıktılarını bağlama dökme (`| head`,
+  `cut -c1-200`, `max_chars` kullan).
+- Kitap verisinden tek dosya lazımsa `git show origin/main:output/<slug>/001_x.txt` ya da `get_file_contents`
+  ile TEK dosya yolu.
 - `LIBRARY_SYNC=1` ile kitapların bölümleri library'ye, epub'ı library Release'ine gidiyor (aşağıda §3);
-  kaynak epub'lar eptran-source'ta. Geçmişi temizlemek (`git filter-repo` TÜM dalların geçmişini yeniden
-  yazar) yapılmadı: yalnızca repo sahibi açıkça isterse. `backfill_ingest.py` hâlâ `output/` içinden okur;
-  orada artık kitap yok, yeniden gerekirse library'den okuyacak şekilde uyarlanmalı.
+  kaynak epub'lar eptran-source'ta. `backfill_ingest.py` hâlâ `output/` içinden okur; orada artık kitap yok,
+  yeniden gerekirse library'den okuyacak şekilde uyarlanmalı.
 
 ## 2. Çalışma biçimi
 
-- `main` korumalı: doğrudan push yok, her konu için dal + PR. Zorunlu check:
-  "Kitap Bütünlük Kontrolü" (sadece `book/*` PR'larında gerçekten çalışır, diğerlerinde
-  atlanır ama kaydı birkaç sn gecikebilir). Merge "405 … expected" verirse ~30 sn
-  bekleyip tekrar dene.
+- `main`'e doğrudan push yok, her konu için dal + PR. Bu bir çalışma kuralı: `koruma` ruleset'i
+  Kasım 2026'dan beri kapalı (enforcement: disabled), GitHub engellemiyor diye kuralı çiğneme.
+  Kitap PR'larında "Kitap Bütünlük Kontrolü" yeşil olmadan merge etme (sadece `book/*` PR'larında
+  gerçekten çalışır, diğerlerinde atlanır ama kaydı birkaç sn gecikebilir). Merge "405 … expected"
+  verirse ~30 sn bekleyip tekrar dene.
 - PR'ı repo sahibi istemeden merge etme (istediğinde et). Canlı siteye giden repolarda
   (eptran-web) önce Vercel preview READY mi diye bak.
 - Yazma yolları (M mcp): küçük değişiklikte `edit_file` (yalnızca değişen kısım gider), yeni ya da
