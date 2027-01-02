@@ -21,9 +21,35 @@ function checkSecret(provided) {
 }
 
 // Kitap slug'ı — translate.py'deki book_slug hesabıyla BİREBİR aynı mantık.
-function slugify(filename) {
+export function slugify(filename) {
   const noExt = filename.replace(/\.(epub|pdf)$/i, "");
   return noExt.replace(/[^\w-]/g, "_");
+}
+
+// Kaynak dosyalar (İngilizce epub/pdf) Ocak 2027'den beri private bir repoda durabilir: Vercel ortam
+// değişkeni EPTRAN_SOURCE_REPO (ör. dpentx/eptran-source; bkz. scripts/lib/source_store.py). Tanımlıysa:
+//  - start, tarayıcıya YALNIZCA o repoya yazabilen token verir; dosya oraya `queue/<dosya adı>` olarak gider,
+//  - finalize dosyanın orada durduğunu doğrular ve eptran'ın queue/<slug> dalına küçük bir işaret dosyası
+//    (input/<dosya adı>.kaynak.json: repo, yol, boyut, sha) yazar. Kuyruğun "hazır" mantığı (dal main'in
+//    önünde mi) değişmez, epub public repoya hiç girmez; translate.py işareti görünce dosyayı oradan indirir.
+// Tanımsızsa eski yol: dosya doğrudan eptran'ın kuyruk dalına (input/<dosya adı>).
+export const POINTER_SUFFIX = ".kaynak.json";
+
+// Dosya adı iki repoda da yol parçası olarak kullanılıyor: alt klasör ya da gizli dosya açamasın.
+export function safeFilename(name) {
+  return (
+    typeof name === "string" &&
+    name.length > 0 &&
+    name.length <= 200 &&
+    !/[\/\\\u0000-\u001f]/.test(name) &&
+    !name.startsWith(".") &&
+    (name.endsWith(".epub") || name.endsWith(".pdf"))
+  );
+}
+
+// Contents API yolu: her parça ayrı kodlanır, "/" ayraç olarak kalır.
+function encodePath(path) {
+  return path.split("/").map(encodeURIComponent).join("/");
 }
 
 // Library ağacında '<seri>/<slug>/NNN.txt' yollarını eşleyen regex (nokta öneklileri, ör.
@@ -77,10 +103,10 @@ function buildAppJwt(appId, privateKey) {
   return `${unsigned}.${base64url(signature)}`;
 }
 
-// Sadece BU repo'ya, sadece Contents+Actions yazma iznine sahip, ~1 saat
-// sonra kendiliğinden ölen bir kurulum token'ı üretir. APP_ID/
-// APP_PRIVATE_KEY tanımlı değilse null döner (çağıran taraf ele alır).
-async function getScopedUploadToken(repo) {
+// Sadece verilen repo(lar)a, sadece istenen izinlere sahip, ~1 saat sonra
+// kendiliğinden ölen bir kurulum token'ı üretir. APP_ID/APP_PRIVATE_KEY
+// tanımlı değilse null döner (çağıran taraf ele alır).
+async function getScopedToken(repos, permissions) {
   const appId = process.env.APP_ID;
   const privateKey = (process.env.APP_PRIVATE_KEY || "").replace(/\\n/g, "\n");
   if (!appId || !privateKey) return null;
@@ -105,13 +131,72 @@ async function getScopedUploadToken(repo) {
   const tokenRes = await ghApp(`/app/installations/${installationId}/access_tokens`, {
     method: "POST",
     body: JSON.stringify({
-      repositories: [repo.split("/")[1]],
-      permissions: { contents: "write", actions: "write" },
+      repositories: repos.map((r) => r.split("/")[1]),
+      permissions,
     }),
   });
-  if (!tokenRes.ok) throw new Error("Kurulum token'ı alınamadı");
+  if (!tokenRes.ok) {
+    // Uygulama repoya kurulu değilse GitHub 422 ve "not accessible to the parent installation" der.
+    const detail = await tokenRes.json().catch(() => ({}));
+    throw new Error(`Kurulum token'ı alınamadı (HTTP ${tokenRes.status}${detail.message ? ": " + detail.message : ""})`);
+  }
   const tokenData = await tokenRes.json();
   return tokenData.token;
+}
+
+// Kaynak reposunda queue/<dosya adı> var mı: {sha, size} ya da null. Klasör listesi kullanılıyor, çünkü
+// 1 MB'tan büyük dosyanın kendisini içerik API'si varsayılan biçimde vermiyor; liste her boyutta sha ve boyut
+// taşır. Repo boşsa ya da klasör yoksa 404 → null.
+async function findQueuedSource(token, sourceRepo, sourceBranch, filename) {
+  const r = await fetch(
+    `https://api.github.com/repos/${sourceRepo}/contents/queue?ref=${encodeURIComponent(sourceBranch)}`,
+    { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } }
+  );
+  if (!r.ok) return null;
+  const items = await r.json().catch(() => []);
+  const hit = Array.isArray(items) && items.find((i) => i && i.type === "file" && i.name === filename);
+  return hit ? { sha: hit.sha, size: hit.size } : null;
+}
+
+// finalize (kaynaklar private repodayken): dosyanın orada GERÇEKTEN durduğunu doğrular ve kuyruk dalına işaret
+// dosyasını yazar. Token iki repoya açık (doğrulama + commit) ve tarayıcıya hiç çıkmaz. Commit'i uygulama
+// atar (eski yolda epub'ı tarayıcı aynı uygulamanın token'ıyla commit'liyordu): queue/** push'u
+// pending-books.yml'i yine tetikler; GH_PAT sahibinin adı da commit'e girmez.
+async function linkQueuedSource({ repo, sourceRepo, sourceBranch, branch, filename }) {
+  let token;
+  try {
+    token = await getScopedToken([repo, sourceRepo], { contents: "write" });
+  } catch (e) {
+    return { status: 500, error: `Kaynak reposuna bakılamadı (${e.message})` };
+  }
+  if (!token) return { status: 500, error: "APP_ID / APP_PRIVATE_KEY Vercel'de tanımlı değil" };
+
+  const src = await findQueuedSource(token, sourceRepo, sourceBranch, filename);
+  if (!src) return { status: 409, error: "Dosya kaynak reposunda bulunamadı — yükleme tamamlanmamış" };
+
+  const pointer = { repo: sourceRepo, path: `queue/${filename}`, boyut: src.size, sha: src.sha };
+  const put = await fetch(
+    `https://api.github.com/repos/${repo}/contents/${encodePath(`input/${filename}${POINTER_SUFFIX}`)}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message: `upload: ${filename}`,
+        content: Buffer.from(JSON.stringify(pointer, null, 2) + "\n").toString("base64"),
+        branch,
+      }),
+    }
+  );
+  // 422: işaret zaten var (aynı finalize iki kez geldi); karar çağıranın uploadInfo'sunda.
+  if (!put.ok && put.status !== 422) {
+    const detail = await put.json().catch(() => ({}));
+    return { status: 502, error: `İşaret dosyası yazılamadı (HTTP ${put.status}: ${detail.message || "?"})` };
+  }
+  return {};
 }
 
 async function listBranchNames(gh) {
@@ -154,6 +239,13 @@ async function uploadInfo(gh, mainBranch, name) {
   return { name, ready, date };
 }
 
+// finalize, tarayıcının az önceki commit'i GitHub'ın dal/karşılaştırma yanıtlarına yansısın diye kısa bir
+// süre bekler. Testler UPLOAD_FINALIZE_DELAY_MS=0 ile beklemez.
+function finalizeDelayMs() {
+  const v = Number(process.env.UPLOAD_FINALIZE_DELAY_MS);
+  return Number.isFinite(v) && v >= 0 ? v : 1500;
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST")
     return res.status(405).json({ error: "Method not allowed" });
@@ -161,6 +253,9 @@ export default async function handler(req, res) {
   const REPO = process.env.GH_REPO;
   const TOKEN = process.env.GH_PAT;
   const MAIN_BRANCH = process.env.GH_BRANCH || "main";
+  // Boşsa eski yol (dosya eptran'ın kuyruk dalına). Bkz. POINTER_SUFFIX üstündeki not.
+  const SOURCE_REPO = (process.env.EPTRAN_SOURCE_REPO || "").trim();
+  const SOURCE_BRANCH = process.env.EPTRAN_SOURCE_BRANCH || "main";
 
   if (!REPO || !TOKEN)
     return res.status(500).json({ error: "Sunucu yapılandırması eksik" });
@@ -197,17 +292,28 @@ export default async function handler(req, res) {
     // sistem boşsa workflow'u burada, uzun ömürlü sunucu token'ıyla
     // (GH_PAT) tetikliyoruz.
     if (body.action === "finalize") {
-      const { branch } = body;
+      const { branch, filename } = body;
       if (!branch || !branch.startsWith("queue/"))
         return res.status(400).json({ error: "Geçerli bir queue dalı gerekli" });
+      // Kaynak private repodayken işaret dosyası bu addan yazılır: ad dala ait olmalı (başka bir kitabın
+      // dalına işaret yazılamasın).
+      if (SOURCE_REPO && !(safeFilename(filename) && `queue/${slugify(filename)}` === branch))
+        return res.status(400).json({ error: "Geçerli bir dosya adı gerekli" });
 
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, finalizeDelayMs()));
 
       const names = await listBranchNames(gh);
       if (!names.includes(branch))
         return res.status(404).json({ error: "Kuyruk dalı bulunamadı" });
 
-      const mine = await uploadInfo(gh, MAIN_BRANCH, branch);
+      let mine = await uploadInfo(gh, MAIN_BRANCH, branch);
+      if (!mine.ready && SOURCE_REPO) {
+        const linked = await linkQueuedSource({
+          repo: REPO, sourceRepo: SOURCE_REPO, sourceBranch: SOURCE_BRANCH, branch, filename,
+        });
+        if (linked.error) return res.status(linked.status).json({ error: linked.error });
+        mine = await uploadInfo(gh, MAIN_BRANCH, branch);
+      }
       if (!mine.ready)
         return res.status(409).json({ error: "Dosya dalda bulunamadı — yükleme tamamlanmamış" });
 
@@ -259,6 +365,8 @@ export default async function handler(req, res) {
     const isPdf = filename.endsWith(".pdf");
     if (!isEpub && !isPdf)
       return res.status(400).json({ error: "Sadece .epub ve .pdf dosyaları kabul edilir" });
+    if (!safeFilename(filename))
+      return res.status(400).json({ error: "Dosya adında / \\ olamaz, nokta ile başlayamaz (en çok 200 karakter)" });
 
     const slug = slugify(filename);
     const queueBranch = `queue/${slug}`;
@@ -323,12 +431,21 @@ export default async function handler(req, res) {
       }
     };
 
+    // Kaynak private repodaysa token YALNIZCA oraya ve yalnızca içerik yazma izniyle (eptran'a hiç
+    // yazamaz); eski yolda eptran'a, eskisi gibi.
+    const uploadRepo = SOURCE_REPO || REPO;
     let uploadToken;
     try {
-      uploadToken = await getScopedUploadToken(REPO);
+      uploadToken = await getScopedToken(
+        [uploadRepo],
+        SOURCE_REPO ? { contents: "write" } : { contents: "write", actions: "write" }
+      );
     } catch (e) {
       await cleanupBranch();
-      return res.status(500).json({ error: "Geçici yükleme token'ı üretilemedi", detail: e.message });
+      const hint = SOURCE_REPO
+        ? ` — uygulamanın ${SOURCE_REPO} reposuna erişimi var mı? (GitHub → Settings → Applications → uygulama → Configure → Repository access)`
+        : "";
+      return res.status(500).json({ error: `Geçici yükleme token'ı üretilemedi (${e.message})${hint}`, detail: e.message });
     }
     if (!uploadToken) {
       await cleanupBranch();
@@ -342,8 +459,11 @@ export default async function handler(req, res) {
     // 33MB'lık dosya yüklenirken, anlaşılması zor bir hata olarak ortaya
     // çıkıyordu. Yetim bir dal yeniden kullanıldıysa da, yeni açıldıysa da
     // `input/` klasörü o dalda vardır (main'den açılıyor).
+    // Kaynak reposunda ise reponun kendisine bakılır (boş olabilir, klasör henüz olmayabilir).
     const probe = await fetch(
-      `https://api.github.com/repos/${REPO}/contents/input?ref=${encodeURIComponent(queueBranch)}`,
+      SOURCE_REPO
+        ? `https://api.github.com/repos/${SOURCE_REPO}`
+        : `https://api.github.com/repos/${REPO}/contents/input?ref=${encodeURIComponent(queueBranch)}`,
       { headers: { Authorization: `Bearer ${uploadToken}`, Accept: "application/vnd.github+json" } }
     );
     if (!probe.ok) {
@@ -357,10 +477,22 @@ export default async function handler(req, res) {
       });
     }
 
+    // Tarayıcı dosyayı `put`'un gösterdiği yere yükler. Kaynak reposunda aynı adla yarım kalmış bir
+    // yüklemenin dosyası varsa sha'sı da gider: içerik API'si üstüne yazmak için onu ister.
+    let put = { repo: REPO, path: `input/${filename}`, branch: queueBranch };
+    if (SOURCE_REPO) {
+      put = { repo: SOURCE_REPO, path: `queue/${filename}`, branch: SOURCE_BRANCH };
+      const orphan = await findQueuedSource(uploadToken, SOURCE_REPO, SOURCE_BRANCH, filename);
+      if (orphan) put.sha = orphan.sha;
+    }
+
     return res.json({
+      // repo/branch: kuyruk (eptran queue/<slug>). Eski sayfa `repo`'ya yüklüyordu; kaynak private repodayken
+      // token eptran'a yazamadığı için eski sayfa hata verir, dosya public repoya gitmez.
       repo: REPO,
       branch: queueBranch,
       token: uploadToken,
+      put,
       queued: hasActiveBook || waitingCount > 0,
       position: waitingCount + 1,
     });
