@@ -13,6 +13,10 @@
   "volume": 7,
   "source_name": "Monogatari_Series_v07_-_NEKOMONOGATARI__BLACK___Vertical___LuCaZ_",
   "intake": "gemini",
-  "updated_at": "2027-01-02T13:33:41.172271+00:00",
-  "library_series": "monogatari"
+  "updated_at": "2027-01-02T14:58:24.807809+00:00",
+  "library_series": "monogatari",
+  "takilan_parca": {
+    "parca": "011_04",
+    "deneme": 1
+  }
 }
