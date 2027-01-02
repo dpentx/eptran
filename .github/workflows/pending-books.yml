@@ -4,13 +4,14 @@ name: Pending books
 # yazar (scripts/pending_books.py). Yükleme sitesi sıradaki kitapların kapağını, KOReader eklentisi
 # bekleyen kitapları (saatli kapakla) oradan gösterir. Başka hiçbir işin ön koşulu değil.
 #
-# Tetikleyiciler: yükleme (queue/** dalına epub/pdf), çevirinin başlaması (translate.py),
+# Tetikleyiciler: yükleme (queue/** dalına epub/pdf ya da kaynak private repodayken işaret dosyası
+# input/<ad>.kaynak.json, bkz. api/upload.js), çevirinin başlaması (translate.py),
 # PR kapanınca (delete-merged-book-branch.yml), 3 saatte bir güvenlik ağı (GitHub cron'u düzensiz)
 # ve elle. Her çalıştırma listeyi dalların o anki hâlinden baştan kurar; tekrar çalıştırmak zararsız.
 on:
   push:
     branches: ["queue/**"]
-    paths: ["input/*.epub", "input/*.pdf"]
+    paths: ["input/*.epub", "input/*.pdf", "input/*.kaynak.json"]
   workflow_dispatch:
   schedule:
     - cron: "41 */3 * * *"

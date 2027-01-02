@@ -8,7 +8,9 @@ eptran'da kalmaz. Kaynağı okuyan her yer buradan geçer:
   locate(path)          -> aynı şey, tek yol için
   exists(path)          -> yerelde ya da eptran-source'ta var mı
   put(path, data, msg)  -> eptran-source'a yaz (varsa üstüne)
-  delete(path, msg)     -> eptran-source'tan sil
+  delete(path, msg)     -> eptran-source'tan sil (sha verilirse yalnızca o sürümü)
+  available()           -> token var mı (yazma denenebilir mi)
+  blob_sha(data)        -> git blob sha'sı (GitHub'ın verdiği "sha" ile karşılaştırmak için)
 
 Önce çalışma klasörüne bakılır: geçiş döneminde ve eski kitap dallarında dosya hâlâ orada olabilir.
 Yoksa eptran-source'tan AYNI yol indirilir. İndirilen dosya repo klasörüne DEĞİL, RUNNER_TEMP altındaki
@@ -22,6 +24,7 @@ Token: EPTRAN_SOURCE_TOKEN (iş akışlarında uygulamanın yalnızca eptran-sou
 Repo: EPTRAN_SOURCE_REPO (varsayılan dpentx/eptran-source), dal: EPTRAN_SOURCE_BRANCH (varsayılan main).
 """
 import base64
+import hashlib
 import json
 import os
 import tempfile
@@ -48,6 +51,17 @@ def branch() -> str:
 
 def _token() -> str:
     return (os.environ.get("EPTRAN_SOURCE_TOKEN") or "").strip()
+
+
+def available() -> bool:
+    """Token var mı: yoksa hiçbir ağ isteği atılmaz (uygulama eptran-source'a kurulu değil ya da yerel çalışma)."""
+    return bool(_token())
+
+
+def blob_sha(data: bytes) -> str:
+    """git'in blob sha'sı; GitHub içerik API'sinin her dosya için verdiği "sha" bu. İndirilen dosyanın işaret
+    dosyasındakiyle aynı sürüm olduğunu doğrulamak ve yalnızca o sürümü silmek için."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
 def cache_dir() -> str:
@@ -162,17 +176,29 @@ def put(path: str, data: bytes, message: str) -> None:
         f.write(data)
 
 
-def delete(path: str, message: str) -> bool:
-    """eptran-source'tan siler. Dosya yoksa False; token yoksa ya da GitHub reddederse hata fırlatır."""
+def delete(path: str, message: str, sha: str | None = None) -> bool:
+    """eptran-source'tan siler. Dosya yoksa False. sha verilirse yalnızca o sürüm silinir: dosya bu arada
+    değiştiyse (aynı adla yeniden yüklendiyse) dokunulmaz, False. Token yoksa ya da GitHub başka bir sebeple
+    reddederse hata fırlatır."""
     if not _token():
         raise RuntimeError("EPTRAN_SOURCE_TOKEN yok: eptran-source'tan silinemez")
     rel = _normalize(path)
-    sha = _meta(rel)
-    if not sha:
+    current = _meta(rel)
+    if not current:
         return False
-    with _request("DELETE", rel, "application/vnd.github+json",
-                  body={"message": message, "sha": sha, "branch": branch()}) as resp:
-        resp.read()
+    if sha and current != sha:
+        print(f"  {rel} bu arada değişmiş (yeniden yüklenmiş olabilir), silinmiyor.")
+        return False
+    try:
+        with _request("DELETE", rel, "application/vnd.github+json",
+                      body={"message": message, "sha": current, "branch": branch()}) as resp:
+            resp.read()
+    except HTTPError as e:
+        # 409: sha ile silme arasında dosya değişti (yarış). Yeni sürüm kalır.
+        if e.code == 409:
+            print(f"  {rel} silinirken değişti, silinmedi.")
+            return False
+        raise
     cached = os.path.join(cache_dir(), rel)
     if os.path.isfile(cached):
         os.remove(cached)

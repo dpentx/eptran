@@ -17,7 +17,7 @@ import ebooklib
 from ebooklib import epub
 from bs4 import BeautifulSoup
 
-from lib import auto_fixes, boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state, typography
+from lib import auto_fixes, boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state, typography, source_store
 from lib.git_utils import (
     write_status, trigger_workflow, create_book_branch,
     list_active_book_branches, peek_remote_file, is_stale_running, git_push,
@@ -920,17 +920,86 @@ def _scan_and_nudge_active_books() -> None:
             trigger_workflow("convert.yml", branch=branch)
 
 
+def _pick_input(input_dir: str = "input"):
+    """Kuyruk dalındaki kitap. İki biçim:
+      - gerçek dosya: input/<ad>.epub|.pdf (eski yükleme yolu, GitHub web'den elle bırakılan dosya);
+      - işaret dosyası: input/<ad>.epub.kaynak.json (Ocak 2027'den beri, api/upload.js). Epub private
+        eptran-source'ta durur, public repoya hiç girmez; işaret onun yolunu ve sha'sını taşır.
+    Döner: {"name": yüklenen dosya adı, "path": okunacak yerel yol, "queue_path": kuyruk dalından silinecek
+    dosya, "pointer": işaret içeriği ya da None, "sha": indirilen dosyanın blob sha'sı}; kitap yoksa None.
+    İşaretin gösterdiği dosya indirilemezse SystemExit: dala dokunulmaz, sonraki deneme aynı yerden başlar."""
+    names = sorted(os.listdir(input_dir))
+    files = [f for f in names if f.endswith(".epub") or f.endswith(".pdf")]
+    if files:
+        path = f"{input_dir}/{files[0]}"
+        return {"name": files[0], "path": path, "queue_path": path, "pointer": None, "sha": None}
+    suffix = source_store.POINTER_SUFFIX
+    pointers = [f for f in names if f.endswith(suffix) and f[:-len(suffix)].endswith((".epub", ".pdf"))]
+    if not pointers:
+        return None
+    pointer_path = f"{input_dir}/{pointers[0]}"
+    with open(pointer_path, encoding="utf-8") as f:
+        pointer = json.load(f)
+    src = str(pointer.get("path") or "")
+    if (not src or src.startswith("/") or ".." in src.split("/")
+            or (pointer.get("repo") and pointer["repo"] != source_store.repo())):
+        raise SystemExit(f"HATA: {pointer_path} geçersiz (repo={pointer.get('repo')!r}, path={src!r}).")
+    local = source_store.locate(src)
+    if not local:
+        raise SystemExit(f"HATA: {pointer_path} kaynağı {source_store.repo()}:{src} indirilemedi "
+                         "(uygulamanın oraya erişimi var mı?). Kuyruk dalına dokunulmadı.")
+    with open(local, "rb") as f:
+        sha = source_store.blob_sha(f.read())
+    if pointer.get("sha") and pointer["sha"] != sha:
+        print(f"Uyarı: {src} işaret dosyasındaki sürüm değil (yükleme sonrası değişmiş); indirilen kullanılıyor.")
+    return {"name": pointers[0][:-len(suffix)], "path": local, "queue_path": pointer_path,
+            "pointer": pointer, "sha": sha}
+
+
+def _store_original(book_slug: str, file_ext: str, data: bytes, required: bool) -> bool:
+    """Orijinali private eptran-source'a input/.originals/<slug><uzantı> olarak yedekler. Kitap dalındaki ve
+    sonraki her iş (ciltleme, PR kontrolü, review, yeniden çeviri...) onu oradan okur (lib/source_store.find).
+    True: yazıldı. Yazılamazsa: required (işaretli yükleme, dosya hiç public olmadı) ise SystemExit, kuyruk
+    dalına henüz dokunulmadığı için sonraki deneme aynı yerden başlar; değilse False ve eski yol: yedek kitap
+    dalına yazılır (gerçek dosya zaten public repoya yüklenmişti)."""
+    if not required and not source_store.available():
+        return False
+    path = f"{source_store.ORIGINALS_DIR}/{book_slug}{file_ext}"
+    try:
+        source_store.put(path, data, f"yedek: {book_slug}{file_ext}")
+    except Exception as e:
+        if required:
+            raise SystemExit(f"HATA: orijinal eptran-source'a yedeklenemedi ({type(e).__name__}: {e}). "
+                             "Kuyruk dalına dokunulmadı.")
+        print(f"Uyarı: orijinal eptran-source'a yedeklenemedi ({type(e).__name__}: {e}); yedek kitap dalına yazılıyor.")
+        return False
+    print(f"Orijinal eptran-source'a yedeklendi: {path}")
+    return True
+
+
+def _drop_queue_source(picked: dict) -> None:
+    """İşaretli yüklemede eptran-source'taki kuyruk dosyasını (queue/<ad>) siler; yedek artık
+    input/.originals/ altında. Yalnızca işlenen sürüm silinir (sha): bu arada aynı adla yeniden yüklenen dosya
+    kalır. Silinemezse yalnızca uyarı: aynı adla sonraki yükleme üstüne yazar (api/upload.js sha'sını verir)."""
+    src = picked["pointer"]["path"]
+    try:
+        if source_store.delete(src, f"kuyruktan alındı: {picked['name']}", sha=picked["sha"]):
+            print(f"Kuyruk dosyası eptran-source'tan silindi: {src}")
+    except Exception as e:
+        print(f"Uyarı: {src} eptran-source'tan silinemedi ({type(e).__name__}: {e}).")
+
+
 def main():
     _scan_and_nudge_active_books()
 
-    input_files = [f for f in os.listdir("input")
-                   if f.endswith(".epub") or f.endswith(".pdf")]
-    if not input_files:
+    picked = _pick_input()
+    if not picked:
         print("input/ klasöründe yeni epub/pdf yok.")
         return
 
-    input_file = input_files[0]
-    file_path = f"input/{input_file}"
+    input_file = picked["name"]
+    file_path = picked["path"]
+    pointer = picked["pointer"]
     book_slug = re.sub(r"[^\w\-]", "_",
                        re.sub(r'\.(epub|pdf)$', '', input_file, flags=re.IGNORECASE))
     file_ext = os.path.splitext(input_file)[1].lower()
@@ -1004,17 +1073,22 @@ def main():
             branch = f"book/{book_slug}"
 
     # Orijinal dosyanın baytlarını sil MEDEN önce belleğe al — az sonra
-    # kitap dalına yedek olarak yazılacak.
+    # yedeklenecek.
     with open(file_path, "rb") as f:
         original_bytes = f.read()
 
-    # input/, henüz işlenmemiş kitapların kuyruğu — main dalında yaşıyor.
-    # Bir kitap işlenmeye alınır alınmaz kuyruktan (main'den) hemen
+    # Yedek private eptran-source'a (kısa ad artık kesin). Kuyruk dalına dokunmadan ÖNCE: işaretli yüklemede
+    # yazılamazsa burada durulur, dosya hiçbir yerde kaybolmaz.
+    stored_remote = _store_original(book_slug, file_ext, original_bytes, required=pointer is not None)
+
+    # input/, henüz işlenmemiş kitapların kuyruğu (queue/<slug> dalında).
+    # Bir kitap işlenmeye alınır alınmaz kuyruktan hemen
     # ÇIKARILIP push'lanmalı; yoksa bir sonraki cron tetiklemesi aynı
     # dosyayı TEKRAR bulur ve book/<slug> dalı zaten var olduğu için
-    # `git checkout -b` çakışmasına yol açar.
-    os.remove(file_path)
-    subprocess.run(["git", "rm", file_path], check=True)
+    # `git checkout -b` çakışmasına yol açar. İşaretli yüklemede silinen işaret dosyasıdır.
+    queue_path = picked["queue_path"]
+    os.remove(queue_path)
+    subprocess.run(["git", "rm", queue_path], check=True)
     git_push(f"input'tan alındı: {input_file}")
 
     # Bu kitap için main'den ayrı, kendine ait bir dal oluştur. Tüm ara
@@ -1057,12 +1131,13 @@ def main():
             with open(os.path.join(images_dir, name), "wb") as f:
                 f.write(data)
 
-    # Orijinali (bellekte tuttuğumuz baytlardan) bu dala yedekle —
-    # convert.py bu dosyayı find_original_epub() ile burada arayacak.
-    backup_dir = "input/.originals"
-    os.makedirs(backup_dir, exist_ok=True)
-    with open(f"{backup_dir}/{book_slug}{file_ext}", "wb") as f:
-        f.write(original_bytes)
+    # Yedek eptran-source'a yazılamadıysa (uygulama orada kurulu değil, eski yükleme yolu) eskisi gibi bu dala:
+    # convert.py ve diğerleri find_original_epub() / source_store.find() ile önce burada arar.
+    if not stored_remote:
+        backup_dir = "input/.originals"
+        os.makedirs(backup_dir, exist_ok=True)
+        with open(f"{backup_dir}/{book_slug}{file_ext}", "wb") as f:
+            f.write(original_bytes)
 
     # Ön-bölme: her bölümü kelime-hedefli parçalara ayır, .originals/'a yaz.
     # NER/hafıza context'i BURADA hesaplanmıyor — queue_worker.py, her
@@ -1122,6 +1197,9 @@ def main():
     # Bu dalın ilk push'u — git_utils.git_push() remote'ta bu dal henüz
     # yokken otomatik '-u origin <branch>' ile push eder.
     write_status(status, f"kuyruğa alındı: {total} bölüm, {total_parts_all} parça")
+    # Kitap dalı push'landı, yedek input/.originals/ altında: eptran-source'taki kuyruk kopyası artık gereksiz.
+    if pointer is not None:
+        _drop_queue_source(picked)
     print(f"Queue-worker tetikleniyor (dal: {branch})...")
     trigger_workflow("queue-worker.yml", branch=branch)
     # Bekleyenler listesi (library `bekleyenler` dalı): kitap "sırada"dan "çevriliyor"a geçti, sıradakilerin

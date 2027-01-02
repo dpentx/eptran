@@ -1,7 +1,8 @@
 name: Cleanup old book output
 
 # Admin aracı: belirtilen kitap slug'larının output/ klasörünü ve
-# input/.originals/<slug>.epub yedeğini main'den TAMAMEN siler.
+# input/.originals/<slug>.epub|.pdf yedeğini main'den TAMAMEN siler; kaynağın
+# private eptran-source'taki kopyasını da (Ocak 2027'den beri kaynaklar orada).
 # workflow_dispatch dışında hiçbir otomatik tetikleyici yok — sadece
 # elle, açıkça istendiğinde çalışır. M mcp'nin (ve genel olarak GitHub
 # Contents API sarmalayıcılarının) push/update yapabilip dosya/klasör
@@ -36,6 +37,24 @@ jobs:
       pull-requests: write
 
     steps:
+      # Kaynak epub/pdf'ler private eptran-source'ta (scripts/lib/source_store.py). Uygulama orada kurulu
+      # değilse bu adım düşer ama iş sürer: yalnızca eptran tarafı silinir.
+      - name: Generate source token
+        id: source-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: eptran-source
+
+      - name: Export source token
+        if: steps.source-token.outputs.token != ''
+        env:
+          TOKEN: ${{ steps.source-token.outputs.token }}
+        run: echo "EPTRAN_SOURCE_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+
       - name: Generate app token
         id: app-token
         uses: actions/create-github-app-token@v1
@@ -65,8 +84,29 @@ jobs:
             if [ -z "$slug" ]; then continue; fi
             echo "Siliniyor: $slug"
             git rm -r --ignore-unmatch "output/$slug"
-            git rm -f --ignore-unmatch "input/.originals/$slug.epub"
+            git rm -f --ignore-unmatch "input/.originals/$slug.epub" "input/.originals/$slug.pdf"
           done
+
+      # Kaynağın private eptran-source'taki kopyası da silinir. Silme orada bir commit olarak kalır (geçmişten
+      # geri alınabilir); eptran tarafı yine aşağıdaki PR'ı bekler.
+      - name: Delete sources in eptran-source
+        if: env.EPTRAN_SOURCE_TOKEN != ''
+        working-directory: scripts
+        env:
+          SLUGS: ${{ inputs.slugs }}
+        run: |
+          python3 - <<'EOF'
+          import os
+          from lib import source_store
+          for raw in os.environ["SLUGS"].split(","):
+              slug = raw.strip()
+              if not slug:
+                  continue
+              for ext in source_store.SOURCE_EXTS:
+                  path = f"{source_store.ORIGINALS_DIR}/{slug}{ext}"
+                  if source_store.delete(path, f"cleanup.yml: {slug}{ext} silindi"):
+                      print(f"eptran-source'tan silindi: {path}")
+          EOF
 
       - name: Commit, push and open PR
         env:

@@ -959,9 +959,10 @@
     // AŞAMA 1: /api/upload'a SADECE dosya adını gönderiyoruz (dosya
     // içeriği YOK — Vercel Function'ın 4.5MB istek sınırına takılmamak
     // için). Sunucu main'e hiç dokunmadan queue/<slug> dalını açar ve
-    // bize kısa ömürlü (yaklaşık 1 saat), SADECE bu repoya, SADECE
-    // Contents+Actions iznine sahip bir GitHub App token'ı döner.
-    // Kalıcı GH_PAT hiçbir zaman tarayıcıya çıkmıyor.
+    // bize kısa ömürlü (yaklaşık 1 saat), SADECE yükleme reposuna yazabilen
+    // bir GitHub App token'ı ve dosyanın gideceği yeri (`put`) döner:
+    // kaynaklar private repodaysa (EPTRAN_SOURCE_REPO) oraya, değilse
+    // eptran'ın kuyruk dalına. Kalıcı GH_PAT hiçbir zaman tarayıcıya çıkmıyor.
     step('Hazırlanıyor...');
     const startUpload = (overwrite) => fetch('/api/upload', {
       method: 'POST',
@@ -987,7 +988,10 @@
       throw new UploadError(msg, /Sıra dolu/.test(msg) ? 'full' : 'skip');
     }
     if (!startRes.ok) throw new UploadError(startData.error || 'Yükleme başlatılamadı', 'fatal');
-    const { repo, branch, token } = startData;
+    const { branch, token } = startData;
+    // Eski sunucu `put` göndermez: dosya kuyruk dalının input/ klasörüne.
+    const put = startData.put || { repo: startData.repo, path: `input/${file.name}`, branch };
+    const putPath = put.path.split('/').map(encodeURIComponent).join('/');
 
     step('Dosya okunuyor...');
     const base64 = await toBase64(file);
@@ -998,7 +1002,7 @@
     // epub'lar burada takılmıyor. Kısa ömürlü token'la commit'leniyor.
     await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open('PUT', `https://api.github.com/repos/${repo}/contents/input/${encodeURIComponent(file.name)}`);
+      xhr.open('PUT', `https://api.github.com/repos/${put.repo}/contents/${putPath}`);
       xhr.setRequestHeader('Authorization', `token ${token}`);
       xhr.setRequestHeader('Content-Type', 'application/json');
 
@@ -1017,21 +1021,21 @@
       };
 
       xhr.onerror = () => reject(new UploadError('Ağ hatası oluştu.', 'fatal'));
-      xhr.send(JSON.stringify({
-        message: `upload: ${file.name}`,
-        content: base64,
-        branch,
-      }));
+      const payload = { message: `upload: ${file.name}`, content: base64, branch: put.branch };
+      // Aynı adla yarım kalmış bir yüklemenin dosyası duruyorsa içerik API'si üstüne yazmak için sha'sını ister.
+      if (put.sha) payload.sha = put.sha;
+      xhr.send(JSON.stringify(payload));
     });
 
-    // AŞAMA 3: dosya artık queue/<slug> dalında — sunucudan (küçük,
-    // içeriksiz bir istekle) translate.yml'i o dalla tetiklemesini
-    // istiyoruz.
+    // AŞAMA 3: dosya yüklendi — sunucudan (küçük, içeriksiz bir istekle)
+    // kitabı sıraya koymasını ve sistem boşsa translate.yml'i o dalla
+    // tetiklemesini istiyoruz. Kaynak private repodaysa sunucu dosyayı
+    // orada doğrulayıp kuyruk dalına işaret dosyasını yazar (adı bu yüzden gidiyor).
     step('Çeviri başlatılıyor...');
     const finalizeRes = await fetch('/api/upload', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'finalize', branch, secret }),
+      body: JSON.stringify({ action: 'finalize', branch, filename: file.name, secret }),
     });
     const finalizeData = await readJson(finalizeRes);
     if (!finalizeRes.ok) throw new UploadError(finalizeData.error || 'Workflow tetiklenemedi', 'fatal');
