@@ -177,11 +177,8 @@ def _verify_issues(issues, src_text: str, tr_text: str, chapter_no: int) -> list
 
 
 def _find_original(slug: str) -> str | None:
-    for ext in (".epub", ".pdf"):
-        path = f"input/.originals/{slug}{ext}"
-        if os.path.exists(path):
-            return path
-    return None
+    from lib import source_store   # yerelde yoksa private eptran-source'tan
+    return source_store.find(slug)
 
 
 def _progress_path(output_dir: str) -> str:
