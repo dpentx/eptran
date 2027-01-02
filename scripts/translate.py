@@ -17,7 +17,7 @@ import ebooklib
 from ebooklib import epub
 from bs4 import BeautifulSoup
 
-from lib import auto_fixes, boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state, typography, source_store
+from lib import auto_fixes, boilerplate, groq_client as gc, unicode_cleaner, series as series_lib, pitfalls, qa_mode, existing_books, queue_state, typography, source_store, epub_read
 from lib.git_utils import (
     write_status, trigger_workflow, create_book_branch,
     list_active_book_branches, peek_remote_file, is_stale_running, git_push,
@@ -122,7 +122,7 @@ def extract_epub(epub_path: str) -> tuple:
 
     Döner: (chapters, images) — images = {dosya_adı: bytes}
     """
-    book = epub.read_epub(epub_path)
+    book = epub_read.read_epub(epub_path)
 
     # Kitabın başlık/yazar metadata'sı — seri otomatik tanıma için
     # (bkz. lib/series.py: detect_from_metadata). DC metadata yoksa

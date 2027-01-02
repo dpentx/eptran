@@ -209,6 +209,10 @@ yeni bir dersi bulunca buraya ekle.
   (önce/sonra çiftleri + bağlam). Kayıt PR'ın içinde olduğu için yalnızca birleşince (insan onayı)
   havuza girer. Havuz HİÇBİR prompta kendiliğinden girmez; çiftleri `fewshot.json` ya da
   `common_pitfalls.json`'a taşımak insan kararıdır (tek kişinin tercihi çıta sayılmasın).
+- Kaynak epub'ı `lib/epub_read.read_epub` ile oku, `ebooklib.epub.read_epub` ile değil: ebooklib manifest'te
+  olup arşivde olmayan tek bir dosyada bütün kitabı bırakıyor. Kobo'dan geçmiş epub'larda manifest `../js/kobo.js`'i
+  gösteriyor, dosya yok (Ocak 2027, Nekomonogatari Kara/Beyaz çeviri başlarken düştü). `epub_read` eksik girdileri
+  çıkarılmış geçici bir kopyayı okur, asıl dosyaya dokunmaz (`tests/test_epub_read.py`).
 - Tipografi tek yerde: `lib/typography.py` (`parse_chapter` her okumada uygular; öneri eşleştirme
   tırnak/tire farkına toleranslıdır). Yeni bir metin yolu açarsan `parse_chapter`'dan geç.
 - Ciltler arası bağlam: cilt bitince `ozet.json` + `hafiza.json` library'ye yazılır; yeni cildin

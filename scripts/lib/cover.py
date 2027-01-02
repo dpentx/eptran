@@ -13,7 +13,8 @@ from urllib.parse import unquote
 
 import ebooklib
 from bs4 import BeautifulSoup
-from ebooklib import epub
+
+from . import epub_read
 
 
 def _image_from_spine_pages(book, pages=3):
@@ -95,7 +96,7 @@ def load_cover(book_slug: str, originals_dir: str = "input/.originals"):
         return None
 
     try:
-        book = epub.read_epub(path)
+        book = epub_read.read_epub(path)
 
         # Epub'daki kapakla AYNI kural (find_cover_item). Eskiden burada ayrı ve daha zayıf bir
         # kopya vardı: kapak bulunamayınca "ilk resim" seçiliyordu (knh-15'te bir ek illüstrasyon).

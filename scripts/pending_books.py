@@ -216,9 +216,9 @@ def _source_path(api, entry: dict):
 # ---------------------------------------------------------------- kapak ve bilgi
 
 def _epub_info(path: str) -> dict:
-    from ebooklib import epub
+    from lib import epub_read
 
-    book = epub.read_epub(path)
+    book = epub_read.read_epub(path)
 
     def first(name):
         vals = book.get_metadata("DC", name) or []
