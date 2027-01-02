@@ -177,6 +177,23 @@ def collect(api) -> list:
     return books + queue
 
 
+def _private_source(api, entry: dict):
+    """Kaynak private eptran-source'taysa (lib/source_store) okunabilir yerel kopyası: süren kitapta
+    input/.originals/<slug>, sıradakinde kuyruk dalındaki işaret dosyasının gösterdiği yol."""
+    from lib import source_store
+    if entry["_source"]:
+        return source_store.find(entry["slug"])
+    try:
+        names = sorted(n for n in api.list_dir("input", entry["dal"]) if n.endswith(source_store.POINTER_SUFFIX))
+    except Exception:
+        return None
+    for name in names:
+        path = (api.read_json(f"input/{name}", entry["dal"]) or {}).get("path")
+        if path:
+            return source_store.locate(path)
+    return None
+
+
 def _source_path(api, entry: dict):
     if entry["_source"]:
         names = set()
@@ -267,17 +284,21 @@ def make_assets(api, entry: dict, folder: str) -> dict:
         except (OSError, ValueError):
             pass
     src = _source_path(api, entry)
-    if not src:
+    private = None if src else _private_source(api, entry)
+    if not src and not private:
         print(f"  {entry['slug']}: kaynak dosya bulunamadı, kapaksız listeleniyor.")
         return {}
     os.makedirs(folder, exist_ok=True)
-    info = {"kaynak": os.path.basename(src)}
+    info = {"kaynak": os.path.basename(src or private)}
     with tempfile.TemporaryDirectory() as tmp:
-        local = os.path.join(tmp, entry["slug"] + os.path.splitext(src)[1].lower())
+        local = os.path.join(tmp, entry["slug"] + os.path.splitext(src or private)[1].lower())
         try:
-            api.download(src, entry["dal"], local)
+            if private:
+                shutil.copyfile(private, local)
+            else:
+                api.download(src, entry["dal"], local)
         except Exception as e:
-            print(f"  Uyarı: {entry['dal']}:{src} indirilemedi: {e}")
+            print(f"  Uyarı: {entry['dal']}:{src or private} indirilemedi: {e}")
             return {}
         if local.endswith(".epub"):
             try:
