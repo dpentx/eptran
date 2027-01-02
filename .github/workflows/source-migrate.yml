@@ -33,12 +33,14 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: eptran-source
 
-      # Yalnızca input/ iner (output/ yüzlerce MB, gerekmez).
-      - name: Checkout eptran (input/)
+      # Yalnızca input/ ve scripts/ iner (output/ yüzlerce MB, gerekmez).
+      - name: Checkout eptran (input/, scripts/)
         uses: actions/checkout@v4
         with:
           path: eptran
-          sparse-checkout: input
+          sparse-checkout: |
+            input
+            scripts
 
       - name: Kopyala, gönder ve doğrula
         env:
@@ -79,3 +81,42 @@ jobs:
           size=$(git -C source ls-tree -r -l origin/main | awk '{s+=$4} END {print s}')
           echo "eptran-source: $(git -C source ls-tree -r origin/main | wc -l) dosya, ${size} bayt"
           [ "$bad" = 0 ] && echo "Doğrulama tamam: hepsi birebir aynı." || { echo "::error::doğrulama başarısız"; exit 1; }
+
+      # Okuyan ve yazan kodu (scripts/lib/source_store.py) GERÇEK API ile dener: en küçük epub'ı ham içerik olarak
+      # indirip boyutunu ve sha'sını listeyle karşılaştırır; küçük bir dosyayı queue/ altına yazıp görür, yanlış
+      # sha ile silinmediğini ve doğrusuyla silindiğini sınar. eptran-source'ta iki küçük commit bırakır, başka
+      # hiçbir şeye dokunmaz. Kaynaklar eptran'dan kaldırıldıktan sonra da (kopyalanacak dosya yokken) çalışır:
+      # erişim denetimi olarak yeniden koşturulabilir.
+      - name: source_store ile okuma ve yazma denemesi
+        working-directory: eptran/scripts
+        env:
+          EPTRAN_SOURCE_TOKEN: ${{ steps.source-token.outputs.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          from lib import source_store as ss
+
+          with ss._request("GET", ss.ORIGINALS_DIR, "application/vnd.github+json", query="?ref=" + ss.branch()) as r:
+              items = [i for i in json.load(r) if i.get("type") == "file"]
+          print(f"eptran-source {ss.ORIGINALS_DIR}: {len(items)} dosya")
+          if items:
+              e = min(items, key=lambda i: i["size"])
+              path = ss.locate(e["path"])
+              assert path and path.startswith(ss.cache_dir()), f"indirilemedi ya da önbellek dışında: {path}"
+              with open(path, "rb") as f:
+                  data = f.read()
+              assert len(data) == e["size"] and ss.blob_sha(data) == e["sha"], "indirilen dosya listeyle tutmuyor"
+              print(f"okuma tamam: {e['path']} ({e['size']} bayt, sha tutuyor)")
+
+          test = f"queue/_kontrol-{os.environ['RUN_ID']}.txt"
+          body = b"eptran-source erisim denemesi\n"
+          ss.put(test, body, "kontrol: yazma")
+          sha = ss._meta(test)
+          assert sha == ss.blob_sha(body), f"yazılan dosyanın sha'sı tutmuyor: {sha}"
+          assert not ss.delete(test, "kontrol: silme", sha="0" * 40), "yanlış sha ile silinmemeli"
+          assert ss.delete(test, "kontrol: silme", sha=sha), "silinemedi"
+          assert ss._meta(test) is None, "silindikten sonra hâlâ duruyor"
+          print("yazma ve silme tamam")
+          EOF
