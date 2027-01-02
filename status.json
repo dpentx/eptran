@@ -1,18 +1,18 @@
 {
-  "status": "running",
+  "status": "completed",
   "book": "mono-7",
   "epub_file": "Monogatari Series v07 - NEKOMONOGATARI (BLACK) [Vertical] [LuCaZ].epub",
   "branch": "book/mono-7",
   "source_type": "epub",
   "total": 14,
   "completed": 14,
-  "current_chapter": "Afterword",
+  "current_chapter": "",
   "started_at": "2027-01-02T10:32:31.239484+00:00",
   "queue_mode": true,
   "series": "monogatari",
   "volume": 7,
   "source_name": "Monogatari_Series_v07_-_NEKOMONOGATARI__BLACK___Vertical___LuCaZ_",
   "intake": "gemini",
-  "updated_at": "2027-01-02T18:51:44.341115+00:00",
+  "updated_at": "2027-01-02T18:51:48.039714+00:00",
   "library_series": "monogatari"
 }
